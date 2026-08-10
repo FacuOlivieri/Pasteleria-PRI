@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.dto;
 
+import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,6 +26,12 @@ public class ClientDTO {
     private String phoneDTO;
     private String emailDTO;
     private String passwordDTO;
+
+    // Mapped entity -> DTO only, for the same reason as idClientDTO above but
+    // with sharper teeth: a role that could travel DTO -> entity would let the
+    // sign-up form choose its own privileges.
+    private ClientRole roleDTO;
+
     private List<OrderDTO> ordersDTO;
 
 }

@@ -2,9 +2,11 @@ package com.pasteleriaPri.Pasteleria.service;
 
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
+import com.pasteleriaPri.Pasteleria.entity.ProductType;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
+import com.pasteleriaPri.Pasteleria.repository.ProductTypeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,9 +21,17 @@ public class ProductService implements IProductService {
     @Autowired
     private ProductRepository productRepository;
 
+    @Autowired
+    private ProductTypeRepository productTypeRepository;
+
     @Override
+    @Transactional
     public ProductDTO save(ProductDTO productDTO) {
         Product newProduct = Mapper.toProduct(productDTO);
+        // Mapper.toProduct deliberately does not map the category, so without this
+        // every product saved through the service landed with productType = null
+        // and vanished from every catalog filter - silently, with no error.
+        newProduct.setProductType(resolveProductType(productDTO));
         productRepository.save(newProduct);
         return Mapper.toProductDTO(newProduct);
     }
@@ -60,6 +70,7 @@ public class ProductService implements IProductService {
     }
 
     @Override
+    @Transactional
     public ProductDTO update(Long id, ProductDTO product) {
         Product productToUpdate = productRepository.findById(id).orElseThrow(() -> new NotFoundException("Product not found"));
 
@@ -69,11 +80,32 @@ public class ProductService implements IProductService {
         productToUpdate.setImages(product.getImagesDTO() != null
                 ? new ArrayList<>(product.getImagesDTO())
                 : new ArrayList<>());
-        productToUpdate.setProductType(Mapper.toProductType(product.getProductTypeDTO()));
+        productToUpdate.setProductType(resolveProductType(product));
 
         productRepository.save(productToUpdate);
         return Mapper.toProductDTO(productToUpdate);
 
+    }
+
+    /**
+     * Looks the category up by id instead of building one from the DTO.
+     *
+     * This used to be {@code Mapper.toProductType(dto)}, which returns a detached
+     * ProductType with no id - so every save inserted a fresh duplicate category
+     * row. Edit one product three times and the shop has three "Tortas".
+     *
+     * @return null when the DTO carries no category, which is a legal state for a
+     *         product; NotFoundException when it names one that does not exist.
+     */
+    private ProductType resolveProductType(ProductDTO productDTO) {
+        if (productDTO.getProductTypeDTO() == null
+                || productDTO.getProductTypeDTO().getIdProductTypeDTO() == null) {
+            return null;
+        }
+
+        Long productTypeId = productDTO.getProductTypeDTO().getIdProductTypeDTO();
+        return productTypeRepository.findById(productTypeId)
+                .orElseThrow(() -> new NotFoundException("Product type not found with id: " + productTypeId));
     }
 
     @Override

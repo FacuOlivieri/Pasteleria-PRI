@@ -1,0 +1,126 @@
+package com.pasteleriaPri.Pasteleria.service;
+
+import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
+import com.pasteleriaPri.Pasteleria.dto.ProductTypeDTO;
+import com.pasteleriaPri.Pasteleria.entity.Product;
+import com.pasteleriaPri.Pasteleria.entity.ProductType;
+import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
+import com.pasteleriaPri.Pasteleria.repository.ProductTypeRepository;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+/**
+ * Covers how a product gets its category, which was broken in two different ways
+ * before the admin panel existed:
+ *
+ *  - save() went through Mapper.toProduct(), which does not map the category at
+ *    all, so every product created through the service landed uncategorised.
+ *  - update() built a ProductType from the DTO, producing a detached row with no
+ *    id that Hibernate inserted as a brand new category on every single edit.
+ */
+@ExtendWith(MockitoExtension.class)
+public class ProductServiceTest {
+
+    @Mock
+    private ProductRepository productRepoMock;
+
+    @Mock
+    private ProductTypeRepository productTypeRepoMock;
+
+    @InjectMocks
+    private ProductService productService;
+
+    @Captor
+    private ArgumentCaptor<Product> productCaptor;
+
+    @Test
+    void saveAttachesTheCategoryLookedUpById() {
+        ProductType cakes = productType(1L, "Tortas");
+        when(productTypeRepoMock.findById(1L)).thenReturn(Optional.of(cakes));
+        when(productRepoMock.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+
+        productService.save(dto("Torta Violeta", 18500.0, 1L));
+
+        verify(productRepoMock).save(productCaptor.capture());
+        // The exact row from the database, not a copy built from the DTO.
+        assertSame(cakes, productCaptor.getValue().getProductType());
+    }
+
+    @Test
+    void updateReusesTheExistingCategoryRowInsteadOfCreatingOne() {
+        ProductType cupcakes = productType(2L, "Cupcakes");
+        Product stored = Product.builder().idProduct(9L).prodName("Viejo").prodPrice(1.0).build();
+
+        when(productRepoMock.findById(9L)).thenReturn(Optional.of(stored));
+        when(productTypeRepoMock.findById(2L)).thenReturn(Optional.of(cupcakes));
+        when(productRepoMock.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+
+        productService.update(9L, dto("Nuevo nombre", 2600.0, 2L));
+
+        verify(productRepoMock).save(productCaptor.capture());
+        Product saved = productCaptor.getValue();
+
+        assertSame(cupcakes, saved.getProductType());
+        assertNotNull(saved.getProductType().getIdProductType(),
+                "a category with no id is a category Hibernate will insert as a duplicate");
+        assertEquals("Nuevo nombre", saved.getProdName());
+        // Nothing here may create categories - only read them.
+        verify(productTypeRepoMock, never()).save(any(ProductType.class));
+    }
+
+    /** A product with no category is legal; it just has none. */
+    @Test
+    void aProductWithoutACategoryIsSavedWithNull() {
+        when(productRepoMock.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+
+        productService.save(dto("Sin categoria", 100.0, null));
+
+        verify(productRepoMock).save(productCaptor.capture());
+        assertNull(productCaptor.getValue().getProductType());
+        verifyNoInteractions(productTypeRepoMock);
+    }
+
+    @Test
+    void anUnknownCategoryIsRejected() {
+        when(productTypeRepoMock.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> productService.save(dto("Fantasma", 100.0, 99L)));
+
+        verify(productRepoMock, never()).save(any(Product.class));
+    }
+
+    /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
+
+    private ProductDTO dto(String name, Double price, Long productTypeId) {
+        return ProductDTO.builder()
+                .prodNameDTO(name)
+                .prodPriceDTO(price)
+                .prodDescriptionDTO("Una descripcion")
+                .imagesDTO(List.of("/images/croissant.svg"))
+                .productTypeDTO(productTypeId != null
+                        ? ProductTypeDTO.builder().idProductTypeDTO(productTypeId).build()
+                        : null)
+                .build();
+    }
+
+    private ProductType productType(Long id, String name) {
+        ProductType productType = new ProductType();
+        productType.setIdProductType(id);
+        productType.setProductTypeName(name);
+        return productType;
+    }
+}

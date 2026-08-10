@@ -1,7 +1,10 @@
 package com.pasteleriaPri.Pasteleria.config;
 
+import com.pasteleriaPri.Pasteleria.entity.Client;
+import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.entity.ProductType;
+import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductTypeRepository;
 import org.springframework.boot.CommandLineRunner;
@@ -21,15 +24,48 @@ import java.util.List;
  * below means it seeds once, on an empty catalog, and never again. It is not
  * active under "test", which builds its own fixtures.
  *
- * This writes through the repositories rather than ProductService on purpose:
- * Mapper.toProduct() deliberately drops the product type (see Mapper), so
- * ProductService.save() cannot attach a category. A seeder is infrastructure,
- * not a web controller, so the "call the service layer only" rule of
- * THYMELEAF-CONVENTIONS.md does not apply to it.
+ * This writes through the repositories rather than the services on purpose: the
+ * admin account below needs a role that ClientService.save() refuses to accept
+ * from a DTO, by design. A seeder is infrastructure, not a web controller, so
+ * the "call the service layer only" rule of THYMELEAF-CONVENTIONS.md does not
+ * apply to it.
  */
 @Configuration
 @Profile({"dev", "local"})
 public class DevDataSeeder {
+
+    /**
+     * The pastry shop's own account, so the admin panel is reachable in dev.
+     *
+     * It exists here and not in the registration flow because ClientService.save()
+     * always writes CLIENT: an ADMIN is made deliberately. On a real database this
+     * is the same job, done once, with an UPDATE by hand.
+     */
+    @Bean
+    public CommandLineRunner seedAdmin(ClientRepository clientRepository) {
+        return args -> {
+            String adminEmail = "pastelera@pasteleriapri.com";
+
+            if (clientRepository.findByEmail(adminEmail).isPresent()) {
+                return;
+            }
+
+            clientRepository.save(Client.builder()
+                    .username("Pri")
+                    .surname("Pastelera")
+                    .email(adminEmail)
+                    // Plain text, like every other password in this project - there
+                    // is no hashing anywhere yet. Fine for an in-memory dev profile,
+                    // and one more reason this account must never reach production
+                    // as-is.
+                    .password("Pasteleria1!")
+                    .phone("1100000000")
+                    .address("Av. Corrientes 1234")
+                    .city("Buenos Aires")
+                    .role(ClientRole.ADMIN)
+                    .build());
+        };
+    }
 
     @Bean
     public CommandLineRunner seedCatalog(ProductTypeRepository productTypeRepository,

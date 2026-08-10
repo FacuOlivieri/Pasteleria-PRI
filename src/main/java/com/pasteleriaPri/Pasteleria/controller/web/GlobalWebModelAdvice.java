@@ -1,6 +1,7 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
+import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.service.ICartService;
 import com.pasteleriaPri.Pasteleria.service.IClientService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
  * New web controllers have to be added to this list.
  */
 @ControllerAdvice(assignableTypes = {
+        AdminWebController.class,
         HomeWebController.class,
         ProductWebController.class,
         CartWebController.class,
@@ -47,5 +49,20 @@ public class GlobalWebModelAdvice {
     @ModelAttribute("loggedClient")
     public ClientDTO loggedClient() {
         return clientService.getLoggedClient();
+    }
+
+    /**
+     * Whether the pastry shop itself is signed in. The header keys its whole
+     * shape off this, so it lives here instead of being spelled out as
+     * {@code loggedClient.roleDTO.name() == 'ADMIN'} in three places in the
+     * template - three places is three chances to write it differently.
+     *
+     * This decides what a page SHOWS, never what it ALLOWS: AdminInterceptor is
+     * what actually guards the admin routes.
+     */
+    @ModelAttribute("isAdmin")
+    public boolean isAdmin() {
+        ClientDTO loggedClient = clientService.getLoggedClient();
+        return loggedClient != null && loggedClient.getRoleDTO() == ClientRole.ADMIN;
     }
 }

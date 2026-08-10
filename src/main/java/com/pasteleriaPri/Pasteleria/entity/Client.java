@@ -32,6 +32,12 @@ public class Client {
 
     private String password;
 
+    // Never set from a DTO - see Mapper.toClient and ClientService.save. If this
+    // could travel in from a request, registering as the pastry shop would be a
+    // matter of adding one field to the sign-up form post.
+    @Enumerated(EnumType.STRING)
+    private ClientRole role;
+
     @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Order> orders;
 }

@@ -295,7 +295,10 @@ a { color: var(--color-primary); }
 
 .page-alert {
     max-width: var(--max-width);
-    margin: 1.5rem auto 0;
+    /* The bottom gap is wider than the top one on purpose: the alert sits above
+       whatever it is talking about, and a cramped gap reads as if it belonged to
+       the button underneath it. */
+    margin: 1.5rem auto 2.5rem;
     padding: .9rem 1.25rem;
     border-radius: var(--radius-sm);
     border-left: 4px solid var(--color-primary);

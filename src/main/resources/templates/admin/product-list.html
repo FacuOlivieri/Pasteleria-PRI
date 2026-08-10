@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Productos', 'admin.css')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+
+    <section class="page-head" data-hero>
+        <div class="page-head__inner">
+            <p class="section__eyebrow" data-hero-item>Panel</p>
+            <h1 class="page-head__title" data-hero-item>Productos</h1>
+        </div>
+    </section>
+
+    <section class="section" data-reveal>
+        <div class="section__inner">
+
+            <p class="page-alert page-alert--ok" th:if="${adminMessage}" th:text="${adminMessage}"></p>
+
+            <div class="admin-toolbar">
+                <a class="btn btn--quiet" th:href="@{/pasteleria/admin}">&larr; Volver al panel</a>
+                <a class="btn btn--primary" th:href="@{/pasteleria/admin/product/new}">Nuevo producto</a>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(products)}">
+                <h2>Todavía no hay productos</h2>
+                <p>Cargá el primero y va a aparecer en la tienda.</p>
+                <a class="btn btn--primary" th:href="@{/pasteleria/admin/product/new}">Nuevo producto</a>
+            </div>
+
+            <div class="admin-table__scroll" th:unless="${#lists.isEmpty(products)}">
+                <table class="admin-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Foto</th>
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Categoría</th>
+                        <th scope="col">Precio</th>
+                        <th scope="col">Imágenes</th>
+                        <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="product : ${products}">
+
+                        <td>
+                            <span class="admin-thumb">
+                                <img th:if="${!#lists.isEmpty(product.imagesDTO)}"
+                                     th:src="${product.imagesDTO[0]}" th:alt="${product.prodNameDTO}">
+                                <span th:if="${#lists.isEmpty(product.imagesDTO)}" aria-hidden="true"
+                                      th:text="${#strings.substring(product.prodNameDTO, 0, 1)}">P</span>
+                            </span>
+                        </td>
+
+                        <td th:text="${product.prodNameDTO}">Nombre</td>
+
+                        <td>
+                            <span th:if="${product.productTypeDTO != null}"
+                                  th:text="${product.productTypeDTO.productTypeNameDTO}">Categoría</span>
+                            <span class="admin-table__empty" th:if="${product.productTypeDTO == null}">Sin categoría</span>
+                        </td>
+
+                        <td th:text="'$ ' + ${#numbers.formatDecimal(product.prodPriceDTO, 1, 'POINT', 2, 'COMMA')}">
+                            $ 0,00
+                        </td>
+
+                        <td th:text="${#lists.size(product.imagesDTO)}">0</td>
+
+                        <td>
+                            <div class="admin-row-actions">
+                                <a class="btn btn--quiet"
+                                   th:href="@{/pasteleria/admin/product/{id}/edit(id=${product.idProductDTO})}">Editar</a>
+
+                                <!--
+                                  Un form, no un link: borrar cambia el estado, y un GET
+                                  lo dispararía cualquier prefetch del navegador.
+                                -->
+                                <form method="post"
+                                      th:action="@{/pasteleria/admin/product/{id}/delete(id=${product.idProductDTO})}"
+                                      th:data-confirm="'¿Eliminar ' + ${product.prodNameDTO} + '? No se puede deshacer.'">
+                                    <button class="btn btn--ghost" type="submit">Eliminar</button>
+                                </form>
+                            </div>
+                        </td>
+
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/admin.js}"></script>
+
+</body>
+</html>

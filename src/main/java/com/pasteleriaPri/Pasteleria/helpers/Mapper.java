@@ -21,13 +21,16 @@ public class Mapper {
                 .phoneDTO(client.getPhone())
                 .addressDTO(client.getAddress())
                 .cityDTO(client.getCity())
+                .roleDTO(client.getRole())
                 .build();
     }
 
-    // idClientDTO is mapped entity -> DTO only, never DTO -> entity. Same reasoning
-    // as toProduct() below: an id carried back into the entity would make
-    // ClientService.save() a silent update of whatever row holds that id, instead
-    // of the insert it is supposed to be.
+    // idClientDTO and roleDTO are mapped entity -> DTO only, never DTO -> entity.
+    // For the id, same reasoning as toProduct() below: an id carried back into the
+    // entity would make ClientService.save() a silent update of whatever row holds
+    // that id, instead of the insert it is supposed to be. For the role the stakes
+    // are higher - accepting it from a DTO would turn the public sign-up form into
+    // a way to grant yourself the admin panel. ClientService.save() sets it.
     public static Client toClient(ClientDTO clientDTO) {
         return Client.builder()
                 .username(clientDTO.getUsernameDTO())

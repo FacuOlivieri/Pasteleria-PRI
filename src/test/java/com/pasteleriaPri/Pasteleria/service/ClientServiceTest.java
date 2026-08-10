@@ -2,6 +2,7 @@ package com.pasteleriaPri.Pasteleria.service;
 
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
+import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
@@ -128,8 +129,8 @@ public class ClientServiceTest {
 
     @Test
     void getAllClients(){
-        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", null);
-        Client client2 = new Client(2L,"Fede","Lopez","Jujuy 3030", "San Justo", "15450200","fede@gmail.com", "5263", null);
+        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null);
+        Client client2 = new Client(2L,"Fede","Lopez","Jujuy 3030", "San Justo", "15450200","fede@gmail.com", "5263", ClientRole.CLIENT, null);
         when(clientRepoMock.findAll()).thenReturn(Arrays.asList(client1,client2));
 
         List<ClientDTO> lista = clientService.findAll();
@@ -143,7 +144,7 @@ public class ClientServiceTest {
 
     @Test
     void deleteClientSuccessfully(){
-        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", null);
+        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null);
         when(clientRepoMock.findById(1L)).thenReturn(Optional.of(client1));
 
         clientService.deleteById(1L);
@@ -161,7 +162,7 @@ public class ClientServiceTest {
 
     @Test
     void loginSucceedsWhenEmailAndPasswordMatch(){
-        Client client = new Client(7L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", null);
+        Client client = new Client(7L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", ClientRole.CLIENT, null);
         when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(client));
 
         Optional<ClientDTO> result = clientService.login("facu@gmail.com", "1234");
@@ -177,7 +178,7 @@ public class ClientServiceTest {
 
     @Test
     void loginFailsWhenPasswordIsWrong(){
-        Client client = new Client(7L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", null);
+        Client client = new Client(7L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", ClientRole.CLIENT, null);
         when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(client));
 
         Optional<ClientDTO> result = clientService.login("facu@gmail.com", "wrong-password");
@@ -201,7 +202,7 @@ public class ClientServiceTest {
 
     @Test
     void saveRejectsDuplicateEmail(){
-        Client existing = new Client(1L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", null);
+        Client existing = new Client(1L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", ClientRole.CLIENT, null);
         when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(existing));
 
         ClientDTO clientDTO = ClientDTO.builder()
@@ -220,7 +221,7 @@ public class ClientServiceTest {
     @Test
     void emailExistsReflectsTheRepository(){
         when(clientRepoMock.findByEmail("facu@gmail.com"))
-                .thenReturn(Optional.of(new Client(1L,"Facu","Lopez",null,null,null,"facu@gmail.com","1234", null)));
+                .thenReturn(Optional.of(new Client(1L,"Facu","Lopez",null,null,null,"facu@gmail.com","1234", ClientRole.CLIENT, null)));
 
         assertTrue(clientService.emailExists("facu@gmail.com"));
     }

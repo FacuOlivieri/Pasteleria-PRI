@@ -44,7 +44,23 @@
             <span class="brand__name">Pasteleria&nbsp;Pri</span>
         </a>
 
-        <nav class="nav" aria-label="Navegación principal">
+        <!--
+          Two different navbars, not one with pieces hidden.
+
+          The pastry shop signed in is not a shopper: browsing, the cart and the
+          account links are noise to her, so her header is the logo and a way out
+          and nothing else. isAdmin comes from GlobalWebModelAdvice.
+
+          Hiding links is presentation, never permission - AdminInterceptor is
+          what actually guards the admin routes.
+        -->
+        <nav class="nav nav--admin" aria-label="Navegación del panel" th:if="${isAdmin}">
+            <form class="nav__logout" method="post" th:action="@{/pasteleria/logout}">
+                <button class="btn btn--ghost nav__cta" type="submit">Cerrar sesión</button>
+            </form>
+        </nav>
+
+        <nav class="nav" aria-label="Navegación principal" th:unless="${isAdmin}">
             <a class="nav__link" th:href="@{/pasteleria}">Inicio</a>
             <a class="nav__link" th:href="@{/pasteleria/product}">Tienda</a>
 
@@ -93,7 +109,12 @@
             </p>
         </div>
 
-        <div class="site-footer__column">
+        <!--
+          Same reasoning as the admin navbar: explorar el catálogo, el carrito y
+          crear una cuenta son cosas de quien compra. Se va la columna entera y no
+          solo los enlaces - un título "Ayuda" sin nada debajo es peor que nada.
+        -->
+        <div class="site-footer__column" th:unless="${isAdmin}">
             <h2 class="site-footer__title">Ayuda</h2>
             <ul class="site-footer__list">
                 <li><a th:href="@{/pasteleria/product}">Explorar el catálogo</a></li>

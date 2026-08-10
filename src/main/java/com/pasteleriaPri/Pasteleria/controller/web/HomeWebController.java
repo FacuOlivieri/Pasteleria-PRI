@@ -1,6 +1,9 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.ContactFormDTO;
+import com.pasteleriaPri.Pasteleria.entity.ClientRole;
+import com.pasteleriaPri.Pasteleria.service.IClientService;
 import com.pasteleriaPri.Pasteleria.service.IEmailService;
 import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,8 +27,20 @@ public class HomeWebController {
     @Autowired
     private IEmailService emailService;
 
+    @Autowired
+    private IClientService clientService;
+
     @GetMapping({"/", "/pasteleria"})
     public String home(Model model) {
+        // The pastry shop's front door is her panel, not the shop window. The
+        // landing page sells cakes to visitors; she is the one baking them.
+        // Side effect worth knowing: while signed in as ADMIN there is no way to
+        // see the public landing page - signing out is the way back to it.
+        ClientDTO loggedClient = clientService.getLoggedClient();
+        if (loggedClient != null && loggedClient.getRoleDTO() == ClientRole.ADMIN) {
+            return "redirect:/pasteleria/admin";
+        }
+
         // A failed submit redirects back with the filled DTO as a flash attribute,
         // so only seed an empty one when there is nothing to restore.
         if (!model.containsAttribute("contactFormDTO")) {

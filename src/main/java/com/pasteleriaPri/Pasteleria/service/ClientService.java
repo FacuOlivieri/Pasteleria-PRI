@@ -2,6 +2,7 @@ package com.pasteleriaPri.Pasteleria.service;
 
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
+import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
@@ -38,6 +39,12 @@ public class ClientService implements IClientService{
             throw new DuplicateEmailException("Ya existe una cuenta con ese email");
         }
         Client newClient = Mapper.toClient(clientDTO);
+
+        // Set here, not carried from the DTO. Public registration always produces
+        // a CLIENT; an ADMIN is made deliberately (the dev seeder, or SQL against
+        // the real database), never by whatever arrived in a form post.
+        newClient.setRole(ClientRole.CLIENT);
+
         return Mapper.toClientDTO(clientRepository.save(newClient));
     }
 
@@ -65,6 +72,9 @@ public class ClientService implements IClientService{
                 .phoneDTO(clientDTO.getPhoneDTO())
                 .addressDTO(clientDTO.getAddressDTO())
                 .cityDTO(clientDTO.getCityDTO())
+                // Without this the session copy would carry a null role and the
+                // admin interceptor would never let the pastry shop in.
+                .roleDTO(clientDTO.getRoleDTO())
                 .build();
     }
 
@@ -110,6 +120,8 @@ public class ClientService implements IClientService{
         foundClient.setCity(clientDTO.getCityDTO());
         foundClient.setAddress(clientDTO.getAddressDTO());
         foundClient.setPhone(clientDTO.getPhoneDTO());
+        // Role is deliberately not updated here: an edit-profile form must not be
+        // able to promote its own account.
         clientRepository.save(foundClient);
 
         return Mapper.toClientDTO(foundClient);

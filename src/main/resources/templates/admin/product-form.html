@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Producto', 'admin.css')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+
+    <section class="page-head" data-hero>
+        <div class="page-head__inner">
+            <p class="section__eyebrow" data-hero-item>Panel</p>
+            <h1 class="page-head__title" data-hero-item
+                th:text="${productForm.idDTO == null} ? 'Nuevo producto' : 'Editar producto'">
+                Nuevo producto
+            </h1>
+        </div>
+    </section>
+
+    <section class="section" data-reveal>
+        <div class="section__inner section__inner--narrow">
+
+            <!--
+              Un solo endpoint para alta y edición: el id viaja en un hidden y el
+              service decide entre save y update a partir de eso.
+            -->
+            <form class="admin-form" method="post"
+                  th:action="@{/pasteleria/admin/product}"
+                  th:object="${productForm}">
+
+                <input type="hidden" th:field="*{idDTO}">
+
+                <div class="field">
+                    <label for="prodName">Nombre</label>
+                    <input type="text" id="prodName" th:field="*{prodNameDTO}" required maxlength="120">
+                </div>
+
+                <div class="field-row">
+                    <div class="field">
+                        <label for="prodPrice">Precio</label>
+                        <input type="number" id="prodPrice" th:field="*{prodPriceDTO}"
+                               required min="0" step="0.01">
+                    </div>
+                    <div class="field">
+                        <label for="productType">Categoría</label>
+                        <select id="productType" th:field="*{productTypeIdDTO}">
+                            <option value="">Sin categoría</option>
+                            <option th:each="type : ${productTypes}"
+                                    th:value="${type.idProductTypeDTO}"
+                                    th:text="${type.productTypeNameDTO}">Tortas</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="prodDescription">Descripción</label>
+                    <textarea id="prodDescription" th:field="*{prodDescriptionDTO}"
+                              rows="4" maxlength="255"></textarea>
+                    <small class="field__hint">Hasta 255 caracteres: es lo que entra en la columna.</small>
+                </div>
+
+                <fieldset class="admin-images">
+                    <legend>Imágenes</legend>
+                    <p class="field__hint admin-images__hint">
+                        Rutas dentro de <code>/images</code>, por ejemplo
+                        <code>/images/red-velvet-cake.svg</code>. La primera es la que se ve
+                        en el catálogo y abre el slider. Las filas vacías se descartan.
+                    </p>
+
+                    <div data-image-rows>
+                        <div class="admin-images__row" th:each="image, iter : *{imagesDTO}">
+                            <input type="text" th:field="*{imagesDTO[__${iter.index}__]}"
+                                   maxlength="255" placeholder="/images/archivo.svg">
+                            <button type="button" class="btn btn--ghost" data-image-remove
+                                    aria-label="Quitar esta imagen">&times;</button>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn btn--outline" data-image-add>Agregar otra imagen</button>
+                </fieldset>
+
+                <div class="admin-form__actions">
+                    <button class="btn btn--primary" type="submit">Guardar</button>
+                    <a class="btn btn--quiet" th:href="@{/pasteleria/admin/product}">Cancelar</a>
+                </div>
+            </form>
+
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:src="@{/js/admin.js}"></script>
+
+</body>
+</html>
