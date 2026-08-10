@@ -24,13 +24,37 @@
 
             <div class="product-detail__layout">
 
-                <div class="product-detail__media" data-hero-item>
-                    <img th:if="${product.imgDTO != null and !product.imgDTO.isEmpty()}"
-                         th:src="${product.imgDTO}" th:alt="${product.prodNameDTO}">
-                    <span th:unless="${product.imgDTO != null and !product.imgDTO.isEmpty()}"
+                <div class="product-detail__media" data-hero-item data-slider>
+
+                    <div class="slider__track" data-slider-track
+                         th:unless="${#lists.isEmpty(product.imagesDTO)}">
+                        <div class="slider__slide" th:each="image, iter : ${product.imagesDTO}">
+                            <img th:src="${image}"
+                                 th:alt="${#lists.size(product.imagesDTO) > 1}
+                                         ? ${product.prodNameDTO + ', imagen ' + iter.count + ' de ' + #lists.size(product.imagesDTO)}
+                                         : ${product.prodNameDTO}">
+                        </div>
+                    </div>
+
+                    <span th:if="${#lists.isEmpty(product.imagesDTO)}"
                           class="product-detail__placeholder"
                           th:text="${#strings.substring(product.prodNameDTO, 0, 1)}"
                           aria-hidden="true">P</span>
+
+                    <th:block th:if="${#lists.size(product.imagesDTO) > 1}">
+                        <button type="button" class="slider__arrow slider__arrow--prev"
+                                data-slider-prev aria-label="Imagen anterior">&#8249;</button>
+                        <button type="button" class="slider__arrow slider__arrow--next"
+                                data-slider-next aria-label="Imagen siguiente">&#8250;</button>
+
+                        <div class="slider__dots" aria-label="Elegir imagen">
+                            <button type="button" class="slider__dot"
+                                    th:each="image, iter : ${product.imagesDTO}"
+                                    data-slider-dot
+                                    th:attr="aria-label='Ver imagen ' + ${iter.count}"></button>
+                        </div>
+                    </th:block>
+
                 </div>
 
                 <div class="product-detail__info" data-hero-item>

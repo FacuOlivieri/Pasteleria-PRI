@@ -9,6 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -44,33 +45,46 @@ public class DevDataSeeder {
             ProductType chocolates = saveType(productTypeRepository, "Bombones");
 
             productRepository.saveAll(List.of(
-                    product("Torta Violeta", 18500.0, 6, cakes,
-                            "Three layers of vanilla sponge, wild berry cream and a violet glaze mirror finish."),
-                    product("Torta Selva Negra", 21000.0, 4, cakes,
-                            "Dark chocolate sponge soaked in cherry syrup, chantilly cream and shaved chocolate."),
-                    product("Torta Red Velvet", 22500.0, 3, cakes,
-                            "The classic red velvet with a cream cheese frosting we whip fresh every morning."),
-                    product("Cheesecake de Frutos Rojos", 19800.0, 5, cakes,
-                            "Baked cheesecake on a butter biscuit base, crowned with a warm red fruit compote."),
+                    product("Torta Violeta", 18500.0, cakes,
+                            "Three layers of vanilla sponge, wild berry cream and a violet glaze mirror finish.",
+                            "/images/red-velvet-cake.svg", "/images/strawberry-tart.svg"),
+                    product("Torta Selva Negra", 21000.0, cakes,
+                            "Dark chocolate sponge soaked in cherry syrup, chantilly cream and shaved chocolate.",
+                            "/images/chocolate-lava-cake.svg", "/images/chocotorta.webp", "/images/Tiramisu.webp"),
+                    product("Torta Red Velvet", 22500.0, cakes,
+                            "The classic red velvet with a cream cheese frosting we whip fresh every morning.",
+                            "/images/red-velvet-cake.svg", "/images/red-velvet-cupcake.svg"),
+                    product("Cheesecake de Frutos Rojos", 19800.0, cakes,
+                            "Baked cheesecake on a butter biscuit base, crowned with a warm red fruit compote.",
+                            "/images/strawberry-tart.svg"),
 
-                    product("Cupcake de Vainilla", 2400.0, 40, cupcakes,
-                            "Madagascar vanilla sponge with a swirl of Italian meringue buttercream."),
-                    product("Cupcake de Chocolate", 2600.0, 36, cupcakes,
-                            "Intense cocoa sponge with a molten dulce de leche heart."),
-                    product("Cupcake de Limon", 2500.0, 28, cupcakes,
-                            "Lemon zest sponge, lemon curd centre and a torched meringue crown."),
+                    product("Cupcake de Vainilla", 2400.0, cupcakes,
+                            "Madagascar vanilla sponge with a swirl of Italian meringue buttercream.",
+                            "/images/lemon-cupcake.svg"),
+                    product("Cupcake de Chocolate", 2600.0, cupcakes,
+                            "Intense cocoa sponge with a molten dulce de leche heart.",
+                            "/images/red-velvet-cupcake.svg", "/images/chocolate-lava-cake.svg"),
+                    product("Cupcake de Limon", 2500.0, cupcakes,
+                            "Lemon zest sponge, lemon curd centre and a torched meringue crown.",
+                            "/images/lemon-cupcake.svg"),
 
-                    product("Macaron de Pistacho", 1200.0, 60, macarons,
-                            "Crisp shell, tender centre, Sicilian pistachio ganache."),
-                    product("Macaron de Frambuesa", 1200.0, 55, macarons,
-                            "Raspberry ganache with a touch of rose water."),
-                    product("Macaron de Chocolate Blanco", 1250.0, 48, macarons,
+                    product("Macaron de Pistacho", 1200.0, macarons,
+                            "Crisp shell, tender centre, Sicilian pistachio ganache.",
+                            "/images/croissant.svg"),
+                    product("Macaron de Frambuesa", 1200.0, macarons,
+                            "Raspberry ganache with a touch of rose water.",
+                            "/images/croissant.svg"),
+                    // Left without images on purpose: it is the only card that
+                    // exercises the initial-letter placeholder.
+                    product("Macaron de Chocolate Blanco", 1250.0, macarons,
                             "White chocolate and Tahitian vanilla, finished with edible gold dust."),
 
-                    product("Bombon de Dulce de Leche", 950.0, 80, chocolates,
-                            "Dark chocolate shell filled with slow-cooked dulce de leche."),
-                    product("Bombon de Maracuya", 1050.0, 65, chocolates,
-                            "Passion fruit ganache balanced by a 70% cocoa shell.")
+                    product("Bombon de Dulce de Leche", 950.0, chocolates,
+                            "Dark chocolate shell filled with slow-cooked dulce de leche.",
+                            "/images/chocotorta.webp"),
+                    product("Bombon de Maracuya", 1050.0, chocolates,
+                            "Passion fruit ganache balanced by a 70% cocoa shell.",
+                            "/images/Tiramisu.webp")
             ));
         };
     }
@@ -81,12 +95,13 @@ public class DevDataSeeder {
         return repository.save(productType);
     }
 
-    private Product product(String name, Double price, Integer quantity, ProductType type, String description) {
+    private Product product(String name, Double price, ProductType type, String description, String... images) {
         return Product.builder()
                 .prodName(name)
                 .prodPrice(price)
                 .prodDescription(description)
                 .productType(type)
+                .images(new ArrayList<>(List.of(images)))
                 .build();
     }
 }

@@ -3,6 +3,7 @@ package com.pasteleriaPri.Pasteleria.helpers;
 import com.pasteleriaPri.Pasteleria.dto.*;
 import com.pasteleriaPri.Pasteleria.entity.*;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -45,7 +46,9 @@ public class Mapper {
                 .prodNameDTO(product.getProdName())
                 .prodPriceDTO(product.getProdPrice())
                 .prodDescriptionDTO(product.getProdDescription())
-                .imgDTO(product.getImg())
+                .imagesDTO(product.getImages() != null
+                        ? new ArrayList<>(product.getImages())
+                        : Collections.emptyList())
                 .productTypeDTO(product.getProductType() != null
                         ? toProductTypeDTO(product.getProductType())
                         : null)
@@ -61,7 +64,9 @@ public class Mapper {
                 .prodName(productDTO.getProdNameDTO())
                 .prodPrice(productDTO.getProdPriceDTO())
                 .prodDescription(productDTO.getProdDescriptionDTO())
-                .img(productDTO.getImgDTO())
+                .images(productDTO.getImagesDTO() != null
+                        ? new ArrayList<>(productDTO.getImagesDTO())
+                        : new ArrayList<>())
                 .build();
     }
 

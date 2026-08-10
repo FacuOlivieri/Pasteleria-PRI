@@ -21,6 +21,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/base.css}">
+    <!-- The mini-cart is a layout component like the header, so its styles ship
+         with the layout rather than with any single page's stylesheet. -->
+    <link rel="stylesheet" th:href="@{/css/cart-drawer.css}">
     <link th:if="${pageCss != null}" rel="stylesheet" th:href="@{'/css/' + ${pageCss}}">
 </head>
 
@@ -147,9 +150,47 @@
     </p>
 </footer>
 
+<!--
+  Mini-cart panel. Drop it into a page that can add products without a reload:
+    <div th:replace="~{fragments/layout :: cartDrawer}"></div>
+
+  The list and the total are rendered empty on purpose. cart.js fills them from
+  the CartDTO the cart REST endpoints already return, so opening the panel costs
+  no extra round trip.
+-->
+<div th:fragment="cartDrawer">
+
+    <div class="cart-drawer__overlay" data-cart-drawer-overlay></div>
+
+    <aside class="cart-drawer" data-cart-drawer role="dialog" aria-modal="true"
+           aria-labelledby="cartDrawerTitle" aria-hidden="true">
+
+        <div class="cart-drawer__head">
+            <h2 class="cart-drawer__title" id="cartDrawerTitle">Agregado a tu carrito</h2>
+            <button type="button" class="cart-drawer__close" data-cart-drawer-close
+                    aria-label="Cerrar el carrito">&times;</button>
+        </div>
+
+        <ul class="cart-drawer__list" data-cart-drawer-list></ul>
+
+        <div class="cart-drawer__total">
+            <span class="cart-drawer__total-label">Total</span>
+            <span class="cart-drawer__total-value" data-cart-drawer-total>$ 0,00</span>
+        </div>
+
+        <div class="cart-drawer__actions">
+            <a class="btn btn--primary" th:href="@{/pasteleria/cart}">Ver carrito</a>
+            <button type="button" class="btn btn--outline" data-cart-drawer-close>Seguir comprando</button>
+        </div>
+
+    </aside>
+
+</div>
+
 <th:block th:fragment="scripts">
     <script th:src="@{/js/base.js}"></script>
     <script th:src="@{/js/cart.js}"></script>
+    <script th:src="@{/js/slider.js}"></script>
 </th:block>
 
 </body>

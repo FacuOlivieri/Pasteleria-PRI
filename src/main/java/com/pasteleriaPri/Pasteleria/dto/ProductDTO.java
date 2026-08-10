@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Builder
 @AllArgsConstructor
 @NoArgsConstructor
@@ -15,6 +17,6 @@ public class ProductDTO {
     private String prodNameDTO;
     private Double prodPriceDTO;
     private String prodDescriptionDTO;
-    private String imgDTO;
+    private List<String> imagesDTO;
     private ProductTypeDTO productTypeDTO;
 }

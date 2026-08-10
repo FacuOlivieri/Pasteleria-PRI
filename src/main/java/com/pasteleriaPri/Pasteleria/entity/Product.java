@@ -21,7 +21,15 @@ public class Product {
     private String prodName;
     private Double prodPrice;
     private String prodDescription;
-    private String img;
+
+    // EAGER because Mapper.toProductDTO() is reached from callers with no
+    // transaction of their own (ProductBoxService, ProductService.update),
+    // where a lazy collection would only survive on open-in-view.
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "product_images", joinColumns = @JoinColumn(name = "product_id"))
+    @OrderColumn(name = "image_order")
+    @Column(name = "image_path")
+    private List<String> images;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "product_type_id")

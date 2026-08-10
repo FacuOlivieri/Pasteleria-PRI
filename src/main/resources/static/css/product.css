@@ -61,10 +61,19 @@
 }
 
 .product-card__media {
+    position: relative;
     display: block;
     aspect-ratio: 4 / 3;
     overflow: hidden;
     background: linear-gradient(140deg, var(--color-surface), var(--color-soft));
+}
+
+/* The link no longer is the media box - it now sits inside it, so that the
+   slider arrows can be its siblings instead of its children. */
+.product-card__media-link {
+    display: block;
+    width: 100%;
+    height: 100%;
 }
 
 .product-card__media img {
@@ -142,6 +151,106 @@
 /* Cards cascade in as the grid scrolls into view. */
 .js-reveal .product-card { transition-delay: .04s; }
 
+/* ----------------------------- image slider ------------------------------ */
+
+/* Both media boxes already clip their overflow, so the track only has to slide
+   sideways - nothing else is needed to hide the images either side. */
+.slider__track {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    transition: transform var(--duration) var(--ease);
+}
+
+.slider__slide {
+    flex: 0 0 100%;
+    width: 100%;
+    height: 100%;
+}
+
+.slider__arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 2.2rem;
+    height: 2.2rem;
+    padding: 0 0 .18em;
+    font-family: var(--font-title);
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--color-primary);
+    background: rgba(255, 255, 255, .86);
+    border: none;
+    border-radius: 50%;
+    box-shadow: var(--shadow-soft);
+    cursor: pointer;
+    /* Visible without hovering: a hover-only control is unreachable on touch. */
+    opacity: .85;
+    transform: translateY(-50%);
+    transition: opacity .25s var(--ease), background-color .25s var(--ease),
+                color .25s var(--ease);
+}
+
+.slider__arrow--prev { left: .55rem; }
+.slider__arrow--next { right: .55rem; }
+
+.product-card:hover .slider__arrow,
+.slider__arrow:hover,
+.slider__arrow:focus-visible {
+    opacity: 1;
+    background: var(--color-white);
+}
+
+.slider__arrow:hover { color: var(--color-accent); }
+
+.slider__dots {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    z-index: 2;
+    display: flex;
+    gap: .5rem;
+    padding: .45rem .65rem;
+    background: rgba(255, 255, 255, .86);
+    border-radius: 999px;
+    box-shadow: var(--shadow-soft);
+    transform: translateX(-50%);
+}
+
+.slider__dot {
+    width: .62rem;
+    height: .62rem;
+    padding: 0;
+    background: rgba(100, 0, 129, .3);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color .25s var(--ease), transform .25s var(--ease);
+}
+
+.slider__dot:hover { background: var(--color-accent); }
+
+.slider__dot.is-active {
+    background: var(--color-primary);
+    transform: scale(1.25);
+}
+
+/* The detail page has room for a bigger, more deliberate control set. */
+.product-detail__media .slider__arrow {
+    width: 3rem;
+    height: 3rem;
+    font-size: 2rem;
+}
+
+.product-detail__media .slider__arrow--prev { left: 1rem; }
+.product-detail__media .slider__arrow--next { right: 1rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    .slider__track { transition: none; }
+}
+
 /* ------------------------ catalog qty stepper ---------------------------- */
 
 .product-card__stepper {
@@ -218,6 +327,7 @@
 }
 
 .product-detail__media {
+    position: relative;
     aspect-ratio: 1 / 1;
     overflow: hidden;
     border-radius: var(--radius);

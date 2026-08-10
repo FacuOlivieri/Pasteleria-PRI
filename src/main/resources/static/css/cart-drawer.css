@@ -1,0 +1,189 @@
+/* =========================================================================
+   cart-drawer.css - the mini-cart that slides in from the right the first
+   time a product lands in an empty cart.
+
+   The panel is never display:none. A hidden element cannot animate, so it
+   stays in the layout and is pushed off-screen with a transform instead;
+   visibility keeps it out of the tab order and the accessibility tree while
+   it is closed.
+   ========================================================================= */
+
+.cart-drawer__overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(65, 16, 79, .42);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .35s var(--ease), visibility .35s var(--ease);
+}
+
+.cart-drawer__overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+}
+
+.cart-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 61;
+    display: flex;
+    flex-direction: column;
+    width: min(420px, 92vw);
+    height: 100dvh;
+    padding: 1.6rem 1.5rem 1.8rem;
+    background: var(--color-white);
+    box-shadow: var(--shadow-lift);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition: transform .45s var(--ease), visibility .45s var(--ease);
+}
+
+.cart-drawer.is-open {
+    transform: translateX(0);
+    visibility: visible;
+}
+
+/* ------------------------------ head ------------------------------------ */
+
+.cart-drawer__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid rgba(233, 153, 255, .5);
+}
+
+.cart-drawer__title {
+    font-size: 1.25rem;
+    line-height: 1.3;
+}
+
+.cart-drawer__close {
+    flex-shrink: 0;
+    width: 38px;
+    height: 38px;
+    border: 1px solid rgba(233, 153, 255, .6);
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-primary);
+    font-size: 1.4rem;
+    line-height: 1;
+    cursor: pointer;
+    transition: background-color .25s var(--ease), border-color .25s var(--ease);
+}
+
+.cart-drawer__close:hover {
+    background: var(--color-surface);
+    border-color: var(--color-accent);
+}
+
+/* ------------------------------ lines ----------------------------------- */
+
+.cart-drawer__list {
+    flex: 1;
+    overflow-y: auto;
+    margin: 0 -.4rem;
+    padding: .4rem;
+}
+
+.cart-drawer__line {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .9rem;
+    padding: .95rem .2rem;
+}
+
+.cart-drawer__line + .cart-drawer__line {
+    border-top: 1px solid rgba(233, 153, 255, .38);
+}
+
+.cart-drawer__thumb {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    width: 58px;
+    height: 58px;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(140deg, var(--color-surface), var(--color-soft));
+    font-family: var(--font-title);
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: rgba(100, 0, 129, .4);
+}
+
+.cart-drawer__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.cart-drawer__name {
+    font-family: var(--font-title);
+    font-size: 1rem;
+    color: var(--color-primary);
+}
+
+.cart-drawer__qty {
+    font-size: .85rem;
+    opacity: .7;
+}
+
+.cart-drawer__subtotal {
+    font-family: var(--font-title);
+    font-size: .98rem;
+    white-space: nowrap;
+}
+
+.cart-drawer__empty {
+    padding: 1.4rem .2rem;
+    opacity: .7;
+}
+
+/* --------------------------- total & actions ---------------------------- */
+
+.cart-drawer__total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.1rem 0 1.2rem;
+    border-top: 1px solid rgba(233, 153, 255, .5);
+}
+
+.cart-drawer__total-label {
+    font-family: var(--font-title);
+    font-size: 1.05rem;
+    color: var(--color-primary);
+}
+
+.cart-drawer__total-value {
+    font-family: var(--font-title);
+    font-size: 1.25rem;
+    color: var(--color-primary);
+}
+
+.cart-drawer__actions {
+    display: grid;
+    gap: .6rem;
+}
+
+.cart-drawer__actions .btn {
+    width: 100%;
+    text-align: center;
+}
+
+/* The page behind the panel must not scroll while it is open. */
+body.has-drawer-open {
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cart-drawer,
+    .cart-drawer__overlay {
+        transition: none;
+    }
+}

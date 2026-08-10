@@ -70,16 +70,42 @@
             <ul class="product-grid" th:unless="${#lists.isEmpty(products)}">
                 <li class="product-card" th:each="product : ${products}" data-reveal-step>
 
-                    <a class="product-card__media"
-                       th:href="@{/pasteleria/product/{id}(id=${product.idProductDTO})}">
-                        <img th:if="${product.imgDTO != null and !product.imgDTO.isEmpty()}"
-                             th:src="${product.imgDTO}" th:alt="${product.prodNameDTO}">
-                        <!-- No photo on file: a palette tile carrying the initial -->
-                        <span th:unless="${product.imgDTO != null and !product.imgDTO.isEmpty()}"
-                              class="product-card__placeholder"
-                              th:text="${#strings.substring(product.prodNameDTO, 0, 1)}"
-                              aria-hidden="true">P</span>
-                    </a>
+                    <!--
+                      The arrows are siblings of the link, not children of it:
+                      a <button> inside an <a> still navigates when clicked.
+                      Everything else in the box stays clickable to the detail page.
+                    -->
+                    <div class="product-card__media" data-slider>
+
+                        <a class="product-card__media-link"
+                           th:href="@{/pasteleria/product/{id}(id=${product.idProductDTO})}">
+
+                            <span class="slider__track" data-slider-track
+                                  th:unless="${#lists.isEmpty(product.imagesDTO)}">
+                                <span class="slider__slide"
+                                      th:each="image, iter : ${product.imagesDTO}">
+                                    <img th:src="${image}"
+                                         th:alt="${#lists.size(product.imagesDTO) > 1}
+                                                 ? ${product.prodNameDTO + ', imagen ' + iter.count + ' de ' + #lists.size(product.imagesDTO)}
+                                                 : ${product.prodNameDTO}">
+                                </span>
+                            </span>
+
+                            <!-- No photo on file: a palette tile carrying the initial -->
+                            <span th:if="${#lists.isEmpty(product.imagesDTO)}"
+                                  class="product-card__placeholder"
+                                  th:text="${#strings.substring(product.prodNameDTO, 0, 1)}"
+                                  aria-hidden="true">P</span>
+                        </a>
+
+                        <th:block th:if="${#lists.size(product.imagesDTO) > 1}">
+                            <button type="button" class="slider__arrow slider__arrow--prev"
+                                    data-slider-prev aria-label="Imagen anterior">&#8249;</button>
+                            <button type="button" class="slider__arrow slider__arrow--next"
+                                    data-slider-next aria-label="Imagen siguiente">&#8250;</button>
+                        </th:block>
+
+                    </div>
 
                     <div class="product-card__body">
                         <p class="product-card__type"
@@ -112,6 +138,10 @@
     </section>
 
 </main>
+
+<!-- Only the catalog adds products without reloading, so it is the only page
+     that needs the mini-cart. The detail page still posts a form and reloads. -->
+<div th:replace="~{fragments/layout :: cartDrawer}"></div>
 
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
