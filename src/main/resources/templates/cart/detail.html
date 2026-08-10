@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/layout :: head('Your cart', 'cart.css')}"></head>
+<head th:replace="~{fragments/layout :: head('Tu carrito', 'cart.css')}"></head>
 
 <body>
 
@@ -11,8 +11,8 @@
 
     <section class="page-head" data-hero>
         <div class="page-head__inner">
-            <p class="section__eyebrow" data-hero-item>Almost there</p>
-            <h1 class="page-head__title" data-hero-item>Your cart</h1>
+            <p class="section__eyebrow" data-hero-item>Ya casi</p>
+            <h1 class="page-head__title" data-hero-item>Tu carrito</h1>
         </div>
     </section>
 
@@ -22,9 +22,9 @@
         <div class="section__inner section__inner--narrow">
 
             <div class="empty-state" th:if="${#lists.isEmpty(cart.itemsDTO)}">
-                <h2>Your cart is empty</h2>
-                <p>Nothing in here yet. The catalog is a good place to fix that.</p>
-                <a class="btn btn--primary" th:href="@{/pasteleria/product}">Go to the catalog</a>
+                <h2>Tu carrito está vacío</h2>
+                <p>Todavía no hay nada aquí. El catálogo es un buen lugar para solucionarlo.</p>
+                <a class="btn btn--primary" th:href="@{/pasteleria/product}">Ir al catálogo</a>
             </div>
 
             <div th:unless="${#lists.isEmpty(cart.itemsDTO)}">
@@ -38,11 +38,11 @@
                         <div class="cart-line__info">
                             <h2 class="cart-line__title">
                                 <a th:href="@{/pasteleria/product/{id}(id=${item.productDTO.idProductDTO})}"
-                                   th:text="${item.productDTO.prodNameDTO}">Product</a>
+                                   th:text="${item.productDTO.prodNameDTO}">Producto</a>
                             </h2>
                             <p class="cart-line__unit"
-                               th:text="'$ ' + ${#numbers.formatDecimal(item.productDTO.prodPriceDTO, 1, 'POINT', 2, 'COMMA')} + ' each'">
-                                $ 0,00 each
+                               th:text="'$ ' + ${#numbers.formatDecimal(item.productDTO.prodPriceDTO, 1, 'POINT', 2, 'COMMA')} + ' c/u'">
+                                $ 0,00 c/u
                             </p>
                         </div>
 
@@ -58,7 +58,7 @@
                         <form method="post"
                               th:action="@{/pasteleria/cart/{id}/remove(id=${item.productDTO.idProductDTO})}">
                             <button class="btn btn--quiet" type="submit"
-                                    th:aria-label="'Remove ' + ${item.productDTO.prodNameDTO}">Remove</button>
+                                    th:aria-label="'Quitar ' + ${item.productDTO.prodNameDTO}">Quitar</button>
                         </form>
 
                     </li>
@@ -73,14 +73,14 @@
                 </div>
 
                 <div class="cart-actions">
-                    <a class="btn btn--outline" th:href="@{/pasteleria/product}">Keep shopping</a>
+                    <a class="btn btn--outline" th:href="@{/pasteleria/product}">Seguir comprando</a>
                     <form method="post" th:action="@{/pasteleria/cart/clear}">
-                        <button class="btn btn--ghost" type="submit">Empty cart</button>
+                        <button class="btn btn--ghost" type="submit">Vaciar carrito</button>
                     </form>
                 </div>
 
                 <p class="cart-note">
-                    Checkout is not wired up yet &mdash; ordering still goes through the contact form.
+                    El pago todavía no está disponible &mdash; los pedidos se hacen por el formulario de contacto.
                 </p>
 
             </div>

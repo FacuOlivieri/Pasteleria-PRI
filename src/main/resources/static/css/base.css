@@ -19,7 +19,7 @@
     /* --color-accent is decoration only. It fails WCAG AA as text on a light
        background, so it never carries body copy. */
 
-    --font-title: ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
+    --font-title: 'Fredoka', ui-sans-serif, system-ui, "Segoe UI", Helvetica, Arial, sans-serif;
     --font-body:  Georgia, "Iowan Old Style", "Times New Roman", serif;
 
     --space-section: clamp(4rem, 9vw, 7.5rem);
@@ -130,6 +130,7 @@ a { color: var(--color-primary); }
     max-width: 58ch;
     font-size: 1.1rem;
     opacity: .88;
+    margin-top: 3rem;
     margin-bottom: 3rem;
 }
 

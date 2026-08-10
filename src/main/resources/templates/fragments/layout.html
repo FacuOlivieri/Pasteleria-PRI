@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
 <!--
   Shared page skeleton. Every header, footer and <head> in this project comes
@@ -15,8 +15,11 @@
 <head th:fragment="head(pageTitle, pageCss)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Pasteleria Pri - handmade cakes, cupcakes, macarons and chocolates.">
+    <meta name="description" content="Pasteleria Pri - pasteles, cupcakes, macarons y chocolates artesanales.">
     <title th:text="${pageTitle} + ' | Pasteleria Pri'">Pasteleria Pri</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" th:href="@{/css/base.css}">
     <link th:if="${pageCss != null}" rel="stylesheet" th:href="@{'/css/' + ${pageCss}}">
 </head>
@@ -38,12 +41,12 @@
             <span class="brand__name">Pasteleria&nbsp;Pri</span>
         </a>
 
-        <nav class="nav" aria-label="Main navigation">
-            <a class="nav__link" th:href="@{/pasteleria}">Home</a>
-            <a class="nav__link" th:href="@{/pasteleria/product}">Store</a>
+        <nav class="nav" aria-label="Navegación principal">
+            <a class="nav__link" th:href="@{/pasteleria}">Inicio</a>
+            <a class="nav__link" th:href="@{/pasteleria/product}">Tienda</a>
 
             <a class="nav__link nav__link--cart" th:href="@{/pasteleria/cart}">
-                <span>Cart</span>
+                <span>Carrito</span>
                 <span class="cart-badge"
                       th:if="${cartItemCount != null and cartItemCount > 0}"
                       th:text="${cartItemCount}">0</span>
@@ -55,19 +58,19 @@
               so every web page gets it without the controller doing anything.
             -->
             <th:block th:if="${loggedClient == null}">
-                <a class="nav__link" th:href="@{/pasteleria/login}">Sign in</a>
-                <a class="btn btn--ghost nav__cta" th:href="@{/pasteleria/client/new}">Create account</a>
+                <a class="nav__link" th:href="@{/pasteleria/login}">Iniciar sesión</a>
+                <a class="btn btn--ghost nav__cta" th:href="@{/pasteleria/client/new}">Crear cuenta</a>
             </th:block>
 
             <th:block th:if="${loggedClient != null}">
-                <span class="nav__user" th:text="'Hi, ' + ${loggedClient.usernameDTO}">Hi, there</span>
+                <span class="nav__user" th:text="'Hola, ' + ${loggedClient.usernameDTO}">Hola, ahí</span>
 
                 <!--
                   A form, not a link. Signing out changes state, and a GET version
                   could be triggered by any <img> tag or a browser prefetching links.
                 -->
                 <form class="nav__logout" method="post" th:action="@{/pasteleria/logout}">
-                    <button class="btn btn--ghost nav__cta" type="submit">Sign out</button>
+                    <button class="btn btn--ghost nav__cta" type="submit">Cerrar sesión</button>
                 </form>
             </th:block>
         </nav>
@@ -83,23 +86,23 @@
                 <span class="brand__name">Pasteleria&nbsp;Pri</span>
             </a>
             <p class="site-footer__tagline">
-                Small-batch pastry, made the slow way since 1998.
+                Pastelería en pequeños lotes, hecha con calma desde 1998.
             </p>
         </div>
 
         <div class="site-footer__column">
-            <h2 class="site-footer__title">Help</h2>
+            <h2 class="site-footer__title">Ayuda</h2>
             <ul class="site-footer__list">
-                <li><a th:href="@{/pasteleria/product}">Browse the catalog</a></li>
-                <li><a th:href="@{/pasteleria/cart}">Your cart</a></li>
-                <li><a th:href="@{/pasteleria/client/new}">Create an account</a></li>
-                <li><a th:href="|@{/pasteleria}#contacto|">Contact us</a></li>
-                <li><a th:href="|@{/pasteleria}#como-comprar|">How to order</a></li>
+                <li><a th:href="@{/pasteleria/product}">Explorar el catálogo</a></li>
+                <li><a th:href="@{/pasteleria/cart}">Tu carrito</a></li>
+                <li><a th:href="@{/pasteleria/client/new}">Crear una cuenta</a></li>
+                <li><a th:href="|@{/pasteleria}#contacto|">Contáctanos</a></li>
+                <li><a th:href="|@{/pasteleria}#como-comprar|">Cómo pedir</a></li>
             </ul>
         </div>
 
         <div class="site-footer__column">
-            <h2 class="site-footer__title">Follow us</h2>
+            <h2 class="site-footer__title">Síguenos</h2>
             <ul class="social">
                 <li>
                     <a class="social__link" href="https://instagram.com" aria-label="Instagram"
@@ -140,12 +143,13 @@
 
     <p class="site-footer__legal">
         &copy; <span th:text="${#dates.year(#dates.createNow())}">2026</span>
-        Pasteleria Pri. A fictional bakery, built for learning.
+        Pasteleria Pri. Una pastelería ficticia, creada con fines educativos.
     </p>
 </footer>
 
 <th:block th:fragment="scripts">
     <script th:src="@{/js/base.js}"></script>
+    <script th:src="@{/js/cart.js}"></script>
 </th:block>
 
 </body>

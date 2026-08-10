@@ -13,7 +13,6 @@ public class ProductDTO {
 
     private Long idProductDTO;
     private String prodNameDTO;
-    private Integer prodQuantityDTO;
     private Double prodPriceDTO;
     private String prodDescriptionDTO;
     private String imgDTO;

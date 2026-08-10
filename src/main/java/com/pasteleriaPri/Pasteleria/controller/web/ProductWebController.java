@@ -1,6 +1,8 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import com.pasteleriaPri.Pasteleria.dto.CartItemDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
+import com.pasteleriaPri.Pasteleria.service.ICartService;
 import com.pasteleriaPri.Pasteleria.service.IProductService;
 import com.pasteleriaPri.Pasteleria.service.IProductTypeService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,6 +13,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @Controller
 @RequestMapping("/pasteleria/product")
 public class ProductWebController {
@@ -20,6 +25,9 @@ public class ProductWebController {
 
     @Autowired
     private IProductTypeService productTypeService;
+
+    @Autowired
+    private ICartService cartService;
 
     /**
      * Catalog. Every filter is optional and they combine, which is why this goes
@@ -38,7 +46,17 @@ public class ProductWebController {
         model.addAttribute("selectedMinPrice", minPrice);
         model.addAttribute("selectedMaxPrice", maxPrice);
         model.addAttribute("returnUrl", buildReturnUrl(typeId, minPrice, maxPrice));
+        model.addAttribute("cartQuantities", cartQuantitiesByProductId());
         return "product/list";
+    }
+
+    /** Prefills each card's stepper with what is already in the visitor's cart. */
+    private Map<Long, Integer> cartQuantitiesByProductId() {
+        Map<Long, Integer> quantities = new HashMap<>();
+        for (CartItemDTO item : cartService.getCart().getItemsDTO()) {
+            quantities.put(item.getProductDTO().getIdProductDTO(), item.getQuantityDTO());
+        }
+        return quantities;
     }
 
     /**

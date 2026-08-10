@@ -65,7 +65,6 @@ public class ProductService implements IProductService {
 
         productToUpdate.setProdName(product.getProdNameDTO());
         productToUpdate.setProdPrice(product.getProdPriceDTO());
-        productToUpdate.setProdQuantity(product.getProdQuantityDTO());
         productToUpdate.setProdDescription(product.getProdDescriptionDTO());
         productToUpdate.setImg(product.getImgDTO());
         productToUpdate.setProductType(Mapper.toProductType(product.getProductTypeDTO()));

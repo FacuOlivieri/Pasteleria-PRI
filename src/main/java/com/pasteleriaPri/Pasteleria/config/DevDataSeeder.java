@@ -85,7 +85,6 @@ public class DevDataSeeder {
         return Product.builder()
                 .prodName(name)
                 .prodPrice(price)
-                .prodQuantity(quantity)
                 .prodDescription(description)
                 .productType(type)
                 .build();

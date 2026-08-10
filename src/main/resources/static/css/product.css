@@ -142,6 +142,44 @@
 /* Cards cascade in as the grid scrolls into view. */
 .js-reveal .product-card { transition-delay: .04s; }
 
+/* ------------------------ catalog qty stepper ---------------------------- */
+
+.product-card__stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .35rem;
+    background: var(--color-surface);
+    border-radius: var(--radius-sm);
+}
+
+.stepper__btn {
+    display: grid;
+    place-items: center;
+    width: 2.1rem;
+    height: 2.1rem;
+    font-size: 1.1rem;
+    line-height: 1;
+    color: var(--color-white);
+    background: var(--color-primary);
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color .25s var(--ease), transform .25s var(--ease);
+}
+
+.stepper__btn:hover { background: var(--color-accent); }
+.stepper__btn:active { transform: scale(.92); }
+
+.stepper__count {
+    flex: 1;
+    text-align: center;
+    font-family: var(--font-title);
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
 /* ------------------------- single product ------------------------------- */
 
 .product-detail {

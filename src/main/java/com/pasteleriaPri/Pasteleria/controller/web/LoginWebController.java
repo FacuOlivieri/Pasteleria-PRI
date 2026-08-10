@@ -29,8 +29,6 @@ public class LoginWebController {
 
     @GetMapping("/pasteleria/login")
     public String loginForm(Model model) {
-        // A failed attempt redirects back with the email as a flash attribute, so
-        // only seed an empty form when there is nothing to restore.
         if (!model.containsAttribute("loginFormDTO")) {
             model.addAttribute("loginFormDTO", new LoginFormDTO());
         }
@@ -50,7 +48,7 @@ public class LoginWebController {
             // here would undo that and turn the form into a way to discover which
             // addresses are registered.
             redirectAttributes.addFlashAttribute("loginError",
-                    "Email or password is not correct.");
+                    "El email o la contraseña no son correctos.");
             // Send the email back so they do not retype it, but never the password.
             redirectAttributes.addFlashAttribute("loginFormDTO",
                     LoginFormDTO.builder().emailDTO(loginFormDTO.getEmailDTO()).build());
@@ -69,7 +67,7 @@ public class LoginWebController {
     @PostMapping("/pasteleria/logout")
     public String logout(RedirectAttributes redirectAttributes) {
         clientService.logout();
-        redirectAttributes.addFlashAttribute("pageMessage", "You are signed out.");
+        redirectAttributes.addFlashAttribute("pageMessage", "Cerraste sesión.");
         return "redirect:/pasteleria";
     }
 }

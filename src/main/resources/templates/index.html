@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/layout :: head('Home', 'home.css')}"></head>
+<head th:replace="~{fragments/layout :: head('Inicio', 'home.css')}"></head>
 
 <body>
 
@@ -18,23 +18,23 @@
         </div>
 
         <div class="hero__inner">
-            <p class="hero__eyebrow" data-hero-item>Since 1998 &middot; Buenos Aires</p>
+            <p class="hero__eyebrow" data-hero-item>Desde 1998 &middot; Buenos Aires</p>
 
             <h1 class="hero__title" data-hero-item>
-                Pastry worth<br>
-                <em>waiting</em> for.
+                Repostería que vale<br>
+                la <em>espera</em>.
             </h1>
 
             <p class="hero__lede" data-hero-item>
-                We are a small workshop of six people who still temper chocolate by hand and
-                let every dough rest overnight. Nothing here is made in advance, and nothing
-                leaves the kitchen we would not serve at our own table. Choose something
-                beautiful, and we will bake it the morning it is yours.
+                Somos un pequeño taller de seis personas que todavía atempera el chocolate
+                a mano y deja reposar cada masa toda la noche. Nada aquí se hace con
+                anticipación, y nada sale de la cocina que no serviríamos en nuestra propia
+                mesa. Elige algo hermoso y lo horneamos la mañana en que es tuyo.
             </p>
 
             <div class="hero__actions" data-hero-item>
-                <a class="btn btn--primary" th:href="@{/pasteleria/product}">See the catalog</a>
-                <a class="btn btn--outline" href="#como-comprar">How ordering works</a>
+                <a class="btn btn--primary" th:href="@{/pasteleria/product}">Ver el catálogo</a>
+                <a class="btn btn--outline" href="#como-comprar">Cómo funciona el pedido</a>
             </div>
         </div>
     </section>
@@ -49,20 +49,20 @@
     <!-- ===================== HOW TO BUY (TIMELINE) ===================== -->
     <section class="section section--surface" id="como-comprar" data-reveal>
         <div class="section__inner">
-            <p class="section__eyebrow" data-reveal-title>Four steps</p>
-            <h2 class="section__title" data-reveal-title>How to order</h2>
+            <p class="section__eyebrow" data-reveal-title>Cuatro pasos</p>
+            <h2 class="section__title" data-reveal-title>Cómo pedir</h2>
             <p class="section__lede">
-                No apps, no accounts you will never use again. Four steps, and the rest is our job.
+                Sin apps, sin cuentas que nunca volverás a usar. Cuatro pasos, y el resto es cosa nuestra.
             </p>
 
             <ol class="timeline">
                 <li class="timeline__step" data-reveal-step>
                     <span class="timeline__marker">1</span>
                     <div class="timeline__body">
-                        <h3 class="timeline__title">Browse the catalog</h3>
+                        <h3 class="timeline__title">Explora el catálogo</h3>
                         <p>
-                            Filter by category or by what you feel like spending. Every piece lists
-                            what is inside it, because surprises belong in the box, not in the recipe.
+                            Filtra por categoría o por lo que quieras gastar. Cada pieza detalla
+                            lo que lleva dentro, porque las sorpresas van en la caja, no en la receta.
                         </p>
                     </div>
                 </li>
@@ -70,10 +70,10 @@
                 <li class="timeline__step" data-reveal-step>
                     <span class="timeline__marker">2</span>
                     <div class="timeline__body">
-                        <h3 class="timeline__title">Fill your cart</h3>
+                        <h3 class="timeline__title">Completa tu carrito</h3>
                         <p>
-                            Add what you want and adjust the amounts. Your cart follows you around
-                            the site, so you can keep looking without losing anything.
+                            Agrega lo que quieras y ajusta las cantidades. Tu carrito te acompaña
+                            por todo el sitio, así puedes seguir mirando sin perder nada.
                         </p>
                     </div>
                 </li>
@@ -81,10 +81,10 @@
                 <li class="timeline__step" data-reveal-step>
                     <span class="timeline__marker">3</span>
                     <div class="timeline__body">
-                        <h3 class="timeline__title">Confirm your order</h3>
+                        <h3 class="timeline__title">Confirma tu pedido</h3>
                         <p>
-                            Tell us the date and the address. We confirm by email the same day,
-                            and we only start baking once you have said yes to everything.
+                            Cuéntanos la fecha y la dirección. Confirmamos por email el mismo día,
+                            y solo empezamos a hornear una vez que has dicho que sí a todo.
                         </p>
                     </div>
                 </li>
@@ -92,11 +92,11 @@
                 <li class="timeline__step" data-reveal-step>
                     <span class="timeline__marker">4</span>
                     <div class="timeline__body">
-                        <h3 class="timeline__title">We bake, you enjoy</h3>
+                        <h3 class="timeline__title">Horneamos, tú disfrutas</h3>
                         <p>
-                            Your order is made the same morning it reaches you, packed cold and
-                            delivered by someone who works here. Never a courier who has no idea
-                            what is in the box.
+                            Tu pedido se prepara la misma mañana en que llega a ti, envasado en frío
+                            y entregado por alguien que trabaja aquí. Nunca un repartidor que no
+                            tiene idea de qué hay en la caja.
                         </p>
                     </div>
                 </li>
@@ -107,11 +107,11 @@
     <!-- ===================== CONTACT ===================== -->
     <section class="section" id="contacto" data-reveal>
         <div class="section__inner section__inner--narrow">
-            <p class="section__eyebrow" data-reveal-title>Talk to us</p>
-            <h2 class="section__title" data-reveal-title>Ask us anything</h2>
+            <p class="section__eyebrow" data-reveal-title>Habla con nosotros</p>
+            <h2 class="section__title" data-reveal-title>Pregúntanos lo que sea</h2>
             <p class="section__lede">
-                Custom cakes, dietary questions, a date that feels impossible. Write to us and a
-                real person answers, usually within the day.
+                Tortas a medida, dudas sobre dietas especiales, una fecha que parece imposible.
+                Escríbenos y te responde una persona real, normalmente el mismo día.
             </p>
 
             <p class="form-alert form-alert--ok" th:if="${contactSuccess}" th:text="${contactSuccess}"></p>
@@ -127,31 +127,31 @@
                   th:object="${contactFormDTO}">
 
                 <div class="field">
-                    <label for="senderName">Your name</label>
+                    <label for="senderName">Tu nombre</label>
                     <input type="text" id="senderName" th:field="*{senderNameDTO}"
                            required maxlength="80" placeholder="Ana Gutierrez">
                 </div>
 
                 <div class="field">
-                    <label for="senderEmail">Your email</label>
+                    <label for="senderEmail">Tu email</label>
                     <input type="email" id="senderEmail" th:field="*{senderEmailDTO}"
                            required maxlength="120" placeholder="ana@example.com">
                 </div>
 
                 <div class="field">
-                    <label for="subject">Subject</label>
+                    <label for="subject">Asunto</label>
                     <input type="text" id="subject" th:field="*{subjectDTO}"
-                           required maxlength="120" placeholder="A birthday cake for 20 people">
+                           required maxlength="120" placeholder="Una torta de cumpleaños para 20 personas">
                 </div>
 
                 <div class="field">
-                    <label for="message">Message</label>
+                    <label for="message">Mensaje</label>
                     <textarea id="message" rows="6" th:field="*{messageDTO}"
                               required maxlength="2000"
-                              placeholder="Tell us the date, how many people, and anything you cannot eat."></textarea>
+                              placeholder="Cuéntanos la fecha, cuántas personas son y qué no puedes comer."></textarea>
                 </div>
 
-                <button class="btn btn--primary" type="submit">Send message</button>
+                <button class="btn btn--primary" type="submit">Enviar mensaje</button>
             </form>
         </div>
     </section>

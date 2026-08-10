@@ -19,7 +19,6 @@ public class Product {
     private Long idProduct;
 
     private String prodName;
-    private Integer prodQuantity;
     private Double prodPrice;
     private String prodDescription;
     private String img;

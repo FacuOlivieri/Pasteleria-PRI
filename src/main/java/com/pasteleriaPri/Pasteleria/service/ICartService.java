@@ -10,6 +10,9 @@ public interface ICartService {
     /** Removes a cart line entirely, whatever its quantity. */
     void removeProduct(Long productId);
 
+    /** Decreases a line's quantity by one, removing the line entirely once it hits zero. */
+    void decrementProduct(Long productId);
+
     /** Empties the cart. */
     void clear();
 

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/layout :: head('Create account', 'client.css')}"></head>
+<head th:replace="~{fragments/layout :: head('Crear cuenta', 'client.css')}"></head>
 
 <body>
 
@@ -11,10 +11,10 @@
 
     <section class="page-head" data-hero>
         <div class="page-head__inner">
-            <p class="section__eyebrow" data-hero-item>Join us</p>
-            <h1 class="page-head__title" data-hero-item>Create your account</h1>
+            <p class="section__eyebrow" data-hero-item>Únete a nosotros</p>
+            <h1 class="page-head__title" data-hero-item>Crea tu cuenta</h1>
             <p class="page-head__lede" data-hero-item>
-                So we remember your address, your dates, and what you are allergic to.
+                Para recordar tu dirección, tus fechas y a qué eres alérgico.
             </p>
         </div>
     </section>
@@ -23,8 +23,8 @@
         <div class="section__inner section__inner--narrow">
 
             <!--
-              Bound to the existing ClientDTO. Validator.java is a stub, so the only
-              validation here is what the browser enforces.
+              Bound to the existing ClientDTO. Browser checks below are backed up by
+              server-side validation in ClientService.save via Validator.
             -->
             <form class="account-form" method="post"
                   th:action="@{/pasteleria/client}"
@@ -34,11 +34,11 @@
 
                 <div class="field-row">
                     <div class="field">
-                        <label for="username">First name</label>
+                        <label for="username">Nombre</label>
                         <input type="text" id="username" th:field="*{usernameDTO}" required maxlength="60">
                     </div>
                     <div class="field">
-                        <label for="surname">Last name</label>
+                        <label for="surname">Apellido</label>
                         <input type="text" id="surname" th:field="*{surnameDTO}" required maxlength="60">
                     </div>
                 </div>
@@ -49,28 +49,28 @@
                 </div>
 
                 <div class="field">
-                    <label for="password">Password</label>
+                    <label for="password">Contraseña</label>
                     <input type="password" id="password" th:field="*{passwordDTO}" required minlength="8" maxlength="72">
-                    <small class="field__hint">At least 8 characters.</small>
+                    <small class="field__hint">Al menos 8 caracteres.</small>
                 </div>
 
                 <div class="field">
-                    <label for="phone">Phone</label>
-                    <input type="tel" id="phone" th:field="*{phoneDTO}" maxlength="30">
+                    <label for="phone">Teléfono</label>
+                    <input type="tel" id="phone" th:field="*{phoneDTO}" required maxlength="30">
                 </div>
 
                 <div class="field-row">
                     <div class="field">
-                        <label for="address">Address</label>
-                        <input type="text" id="address" th:field="*{addressDTO}" maxlength="120">
+                        <label for="address">Dirección</label>
+                        <input type="text" id="address" th:field="*{addressDTO}" required maxlength="120">
                     </div>
                     <div class="field">
-                        <label for="city">City</label>
-                        <input type="text" id="city" th:field="*{cityDTO}" maxlength="80">
+                        <label for="city">Ciudad</label>
+                        <input type="text" id="city" th:field="*{cityDTO}" required maxlength="80">
                     </div>
                 </div>
 
-                <button class="btn btn--primary" type="submit">Create account</button>
+                <button class="btn btn--primary" type="submit">Crear cuenta</button>
             </form>
 
         </div>

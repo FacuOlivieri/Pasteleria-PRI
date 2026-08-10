@@ -43,7 +43,6 @@ public class Mapper {
         return ProductDTO.builder()
                 .idProductDTO(product.getIdProduct())
                 .prodNameDTO(product.getProdName())
-                .prodQuantityDTO(product.getProdQuantity())
                 .prodPriceDTO(product.getProdPrice())
                 .prodDescriptionDTO(product.getProdDescription())
                 .imgDTO(product.getImg())
@@ -60,7 +59,6 @@ public class Mapper {
     public static Product toProduct(ProductDTO productDTO) {
         return Product.builder()
                 .prodName(productDTO.getProdNameDTO())
-                .prodQuantity(productDTO.getProdQuantityDTO())
                 .prodPrice(productDTO.getProdPriceDTO())
                 .prodDescription(productDTO.getProdDescriptionDTO())
                 .img(productDTO.getImgDTO())

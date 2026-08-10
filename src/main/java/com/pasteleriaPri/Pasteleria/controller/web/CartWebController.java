@@ -32,21 +32,21 @@ public class CartWebController {
                       @RequestParam(required = false) String returnUrl,
                       RedirectAttributes redirectAttributes) {
         cartService.addProduct(productId, quantity);
-        redirectAttributes.addFlashAttribute("cartMessage", "Added to your cart.");
+        redirectAttributes.addFlashAttribute("cartMessage", "Agregado a tu carrito.");
         return "redirect:" + safeReturnUrl(returnUrl);
     }
 
     @PostMapping("/{productId}/remove")
     public String remove(@PathVariable Long productId, RedirectAttributes redirectAttributes) {
         cartService.removeProduct(productId);
-        redirectAttributes.addFlashAttribute("cartMessage", "Item removed from your cart.");
+        redirectAttributes.addFlashAttribute("cartMessage", "Producto eliminado de tu carrito.");
         return "redirect:" + DEFAULT_RETURN_URL;
     }
 
     @PostMapping("/clear")
     public String clear(RedirectAttributes redirectAttributes) {
         cartService.clear();
-        redirectAttributes.addFlashAttribute("cartMessage", "Your cart is empty again.");
+        redirectAttributes.addFlashAttribute("cartMessage", "Tu carrito está vacío de nuevo.");
         return "redirect:" + DEFAULT_RETURN_URL;
     }
 

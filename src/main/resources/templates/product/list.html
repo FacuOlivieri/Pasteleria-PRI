@@ -1,7 +1,7 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 
-<head th:replace="~{fragments/layout :: head('Catalog', 'product.css')}"></head>
+<head th:replace="~{fragments/layout :: head('Catálogo', 'product.css')}"></head>
 
 <body>
 
@@ -11,10 +11,10 @@
 
     <section class="page-head" data-hero>
         <div class="page-head__inner">
-            <p class="section__eyebrow" data-hero-item>The catalog</p>
-            <h1 class="page-head__title" data-hero-item>Everything we are baking</h1>
+            <p class="section__eyebrow" data-hero-item>El catálogo</p>
+            <h1 class="page-head__title" data-hero-item>Todo lo que estamos horneando</h1>
             <p class="page-head__lede" data-hero-item>
-                Twelve things we are proud of. Narrow them down by category, by price, or by both.
+                Doce cosas de las que estamos orgullosos. Acótalas por categoría, por precio o por ambos.
             </p>
         </div>
     </section>
@@ -27,9 +27,9 @@
             <!-- Filters. A GET form so every result is a shareable, reloadable URL. -->
             <form class="filters" method="get" th:action="@{/pasteleria/product}">
                 <div class="field field--inline">
-                    <label for="typeId">Category</label>
+                    <label for="typeId">Categoría</label>
                     <select id="typeId" name="typeId">
-                        <option value="">All categories</option>
+                        <option value="">Todas las categorías</option>
                         <option th:each="type : ${productTypes}"
                                 th:value="${type.idProductTypeDTO}"
                                 th:text="${type.productTypeNameDTO}"
@@ -39,32 +39,32 @@
                 </div>
 
                 <div class="field field--inline">
-                    <label for="minPrice">Min price</label>
+                    <label for="minPrice">Precio mín.</label>
                     <input type="number" id="minPrice" name="minPrice" min="0" step="50"
                            placeholder="0" th:value="${selectedMinPrice}">
                 </div>
 
                 <div class="field field--inline">
-                    <label for="maxPrice">Max price</label>
+                    <label for="maxPrice">Precio máx.</label>
                     <input type="number" id="maxPrice" name="maxPrice" min="0" step="50"
-                           placeholder="Any" th:value="${selectedMaxPrice}">
+                           placeholder="Cualquiera" th:value="${selectedMaxPrice}">
                 </div>
 
                 <div class="filters__actions">
-                    <button class="btn btn--primary" type="submit">Apply</button>
-                    <a class="btn btn--ghost" th:href="@{/pasteleria/product}">Clear</a>
+                    <button class="btn btn--primary" type="submit">Aplicar</button>
+                    <a class="btn btn--ghost" th:href="@{/pasteleria/product}">Limpiar</a>
                 </div>
             </form>
 
             <p class="results-count">
-                <span th:text="${#lists.size(products)}">0</span> item(s)
+                <span th:text="${#lists.size(products)}">0</span> producto(s)
             </p>
 
             <!-- Empty state -->
             <div class="empty-state" th:if="${#lists.isEmpty(products)}">
-                <h2>Nothing matches that yet</h2>
-                <p>Try widening the price range, or clear the filters to see the whole catalog.</p>
-                <a class="btn btn--outline" th:href="@{/pasteleria/product}">Show everything</a>
+                <h2>Todavía no hay nada que coincida</h2>
+                <p>Prueba ampliar el rango de precios, o limpia los filtros para ver todo el catálogo.</p>
+                <a class="btn btn--outline" th:href="@{/pasteleria/product}">Mostrar todo</a>
             </div>
 
             <ul class="product-grid" th:unless="${#lists.isEmpty(products)}">
@@ -84,26 +84,25 @@
                     <div class="product-card__body">
                         <p class="product-card__type"
                            th:if="${product.productTypeDTO != null}"
-                           th:text="${product.productTypeDTO.productTypeNameDTO}">Category</p>
+                           th:text="${product.productTypeDTO.productTypeNameDTO}">Categoría</p>
 
                         <h2 class="product-card__title">
                             <a th:href="@{/pasteleria/product/{id}(id=${product.idProductDTO})}"
-                               th:text="${product.prodNameDTO}">Product name</a>
+                               th:text="${product.prodNameDTO}">Nombre del producto</a>
                         </h2>
 
-                        <p class="product-card__desc" th:text="${product.prodDescriptionDTO}">Description</p>
+                        <p class="product-card__desc" th:text="${product.prodDescriptionDTO}">Descripción</p>
 
                         <p class="product-card__price"
                            th:text="'$ ' + ${#numbers.formatDecimal(product.prodPriceDTO, 1, 'POINT', 2, 'COMMA')}">
                             $ 0,00
                         </p>
 
-                        <form method="post" th:action="@{/pasteleria/cart/add}">
-                            <input type="hidden" name="productId" th:value="${product.idProductDTO}">
-                            <input type="hidden" name="quantity" value="1">
-                            <input type="hidden" name="returnUrl" th:value="${returnUrl}">
-                            <button class="btn btn--primary btn--block" type="submit">Add to cart</button>
-                        </form>
+                        <div class="product-card__stepper" th:data-product-id="${product.idProductDTO}">
+                            <button type="button" class="stepper__btn stepper__btn--minus" aria-label="Quitar uno">&minus;</button>
+                            <span class="stepper__count" th:text="${cartQuantities.get(product.idProductDTO)} ?: 0">0</span>
+                            <button type="button" class="stepper__btn stepper__btn--plus" aria-label="Agregar uno">+</button>
+                        </div>
                     </div>
 
                 </li>

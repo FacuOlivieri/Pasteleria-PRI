@@ -40,13 +40,13 @@ public class HomeWebController {
         try {
             emailService.sendContactMessage(contactFormDTO);
             redirectAttributes.addFlashAttribute("contactSuccess",
-                    "Thanks for writing to us. We will get back to you soon.");
+                    "Gracias por escribirnos. Te responderemos pronto.");
         } catch (MessagingException | RuntimeException e) {
             // MessagingException is checked; the mail server can also fail with an
             // unchecked MailException. Neither should reach the whitelabel error
             // page, so both come back as a message on the form.
             redirectAttributes.addFlashAttribute("contactError",
-                    "We could not send your message right now. Please try again later.");
+                    "No pudimos enviar tu mensaje en este momento. Inténtalo de nuevo más tarde.");
             redirectAttributes.addFlashAttribute("contactFormDTO", contactFormDTO);
         }
         return "redirect:/pasteleria#contacto";
