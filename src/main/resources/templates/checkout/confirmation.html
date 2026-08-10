@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Pedido confirmado', 'checkout.css')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+
+    <section class="page-head" data-hero>
+        <div class="page-head__inner">
+            <p class="section__eyebrow" data-hero-item>Gracias</p>
+            <h1 class="page-head__title" data-hero-item>Tu pedido está en camino</h1>
+            <p class="page-head__lede" data-hero-item>
+                Te escribimos a
+                <strong th:text="${order.recipientEmailDTO}">tu email</strong>
+                para coordinar la entrega.
+            </p>
+        </div>
+    </section>
+
+    <section class="section" data-reveal>
+        <div class="section__inner section__inner--narrow">
+
+            <div class="checkout-receipt">
+
+                <dl class="checkout-receipt__facts">
+                    <div class="checkout-receipt__fact">
+                        <dt>Recibe</dt>
+                        <dd th:text="${order.recipientNameDTO}">Nombre</dd>
+                    </div>
+                    <div class="checkout-receipt__fact">
+                        <dt>Teléfono</dt>
+                        <dd th:text="${order.recipientPhoneDTO}">Teléfono</dd>
+                    </div>
+                    <div class="checkout-receipt__fact">
+                        <dt>Dirección</dt>
+                        <dd th:text="${order.destinationAddressDTO}">Dirección</dd>
+                    </div>
+                    <div class="checkout-receipt__fact">
+                        <dt>Fecha</dt>
+                        <dd th:text="${#temporals.format(order.orderDateDTO, 'dd/MM/yyyy')}">01/01/2026</dd>
+                    </div>
+                </dl>
+
+                <ul class="checkout-summary__list">
+                    <li class="checkout-summary__line" th:each="detail : ${order.orderDetailsDTO}">
+                        <span class="checkout-summary__name">
+                            <span th:text="${detail.productNameDTO}">Producto</span>
+                            <span class="checkout-summary__qty" th:text="'× ' + ${detail.quantityDTO}">× 1</span>
+                        </span>
+                        <span class="checkout-summary__subtotal"
+                              th:text="'$ ' + ${#numbers.formatDecimal(detail.subtotalDTO, 1, 'POINT', 2, 'COMMA')}">
+                            $ 0,00
+                        </span>
+                    </li>
+                </ul>
+
+                <div class="checkout-summary__total" th:if="${order.paymentDTO != null}">
+                    <span>Total</span>
+                    <span th:text="'$ ' + ${#numbers.formatDecimal(order.paymentDTO.paymentAmountDTO, 1, 'POINT', 2, 'COMMA')}">
+                        $ 0,00
+                    </span>
+                </div>
+
+                <p class="checkout-receipt__note">
+                    El pago se coordina al momento de la entrega.
+                </p>
+
+                <a class="btn btn--primary" th:href="@{/pasteleria/product}">Seguir comprando</a>
+
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+</body>
+</html>

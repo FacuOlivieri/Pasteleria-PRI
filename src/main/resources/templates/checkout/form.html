@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Confirmar pedido', 'checkout.css')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+
+    <section class="page-head" data-hero>
+        <div class="page-head__inner">
+            <p class="section__eyebrow" data-hero-item>Último paso</p>
+            <h1 class="page-head__title" data-hero-item>¿A dónde lo llevamos?</h1>
+            <p class="page-head__lede" data-hero-item>
+                No hace falta tener cuenta. Solo necesitamos saber a quién le llega y dónde.
+            </p>
+        </div>
+    </section>
+
+    <section class="section" data-reveal>
+        <div class="section__inner">
+
+            <div class="checkout__layout">
+
+                <!--
+                  Bound to CheckoutFormDTO, not to OrderRequestDTO: the address is
+                  still split into the fields a person types. CheckoutService joins
+                  them before the order layer ever sees them.
+                -->
+                <form class="checkout-form" method="post"
+                      th:action="@{/pasteleria/checkout}"
+                      th:object="${checkoutForm}">
+
+                    <p class="checkout-form__hint" th:if="${loggedClient == null}">
+                        ¿Ya tenés cuenta?
+                        <a th:href="@{/pasteleria/login}">Iniciá sesión</a>
+                        y completamos todo esto por vos.
+                    </p>
+
+                    <h2 class="checkout-form__title">Quién recibe</h2>
+
+                    <div class="field">
+                        <label for="recipientName">Nombre y apellido</label>
+                        <input type="text" id="recipientName" th:field="*{recipientNameDTO}"
+                               required maxlength="120">
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="recipientEmail">Email</label>
+                            <input type="email" id="recipientEmail" th:field="*{recipientEmailDTO}"
+                                   required maxlength="120">
+                        </div>
+                        <div class="field">
+                            <label for="recipientPhone">Teléfono</label>
+                            <input type="tel" id="recipientPhone" th:field="*{recipientPhoneDTO}"
+                                   required maxlength="30">
+                        </div>
+                    </div>
+
+                    <h2 class="checkout-form__title">Dónde lo dejamos</h2>
+
+                    <div class="field">
+                        <label for="street">Dirección</label>
+                        <input type="text" id="street" th:field="*{streetDTO}"
+                               required maxlength="120" placeholder="Calle y número">
+                    </div>
+
+                    <div class="field-row">
+                        <div class="field">
+                            <label for="apartment">Departamento <span class="field__optional">(opcional)</span></label>
+                            <input type="text" id="apartment" th:field="*{apartmentDTO}" maxlength="20">
+                        </div>
+                        <div class="field">
+                            <label for="postalCode">Código postal</label>
+                            <input type="text" id="postalCode" th:field="*{postalCodeDTO}"
+                                   required maxlength="12">
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="city">Ciudad</label>
+                        <input type="text" id="city" th:field="*{cityDTO}" required maxlength="80">
+                    </div>
+
+                    <h2 class="checkout-form__title">Cupón</h2>
+
+                    <div class="field">
+                        <label for="coupon">Código de descuento <span class="field__optional">(opcional)</span></label>
+                        <input type="text" id="coupon" th:field="*{couponDTO}" maxlength="40">
+                        <small class="field__hint">Todavía no aplicamos descuentos, pero guardá el código.</small>
+                    </div>
+
+                    <button class="btn btn--primary" type="submit">Confirmar pedido</button>
+                </form>
+
+                <aside class="checkout-summary">
+                    <h2 class="checkout-summary__title">Tu pedido</h2>
+
+                    <ul class="checkout-summary__list">
+                        <li class="checkout-summary__line" th:each="item : ${cart.itemsDTO}">
+                            <span class="checkout-summary__name">
+                                <span th:text="${item.productDTO.prodNameDTO}">Producto</span>
+                                <span class="checkout-summary__qty" th:text="'× ' + ${item.quantityDTO}">× 1</span>
+                            </span>
+                            <span class="checkout-summary__subtotal"
+                                  th:text="'$ ' + ${#numbers.formatDecimal(item.subtotalDTO, 1, 'POINT', 2, 'COMMA')}">
+                                $ 0,00
+                            </span>
+                        </li>
+                    </ul>
+
+                    <div class="checkout-summary__total">
+                        <span>Total</span>
+                        <span th:text="'$ ' + ${#numbers.formatDecimal(cart.totalDTO, 1, 'POINT', 2, 'COMMA')}">
+                            $ 0,00
+                        </span>
+                    </div>
+
+                    <a class="btn btn--outline" th:href="@{/pasteleria/cart}">Volver al carrito</a>
+                </aside>
+
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+</body>
+</html>

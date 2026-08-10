@@ -1,0 +1,185 @@
+/* =========================================================================
+   checkout.css - the delivery form, the order summary beside it, and the
+   confirmation receipt.
+
+   The form primitives (.field, .field-row, .field__hint) come from base.css;
+   only what is specific to checkout lives here.
+   ========================================================================= */
+
+.checkout__layout {
+    display: grid;
+    gap: 1.75rem;
+    align-items: start;
+}
+
+@media (min-width: 900px) {
+    .checkout__layout {
+        grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    }
+}
+
+/* ------------------------------- form ----------------------------------- */
+
+.checkout-form {
+    padding: clamp(1.75rem, 4vw, 2.75rem);
+    background: var(--color-white);
+    border: 1px solid rgba(233, 153, 255, .55);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+}
+
+.checkout-form__title {
+    margin-bottom: 1.1rem;
+    font-size: 1.1rem;
+}
+
+/* Every group after the first needs air between it and the field above. */
+.checkout-form__title + .field,
+.checkout-form__title + .field-row {
+    margin-top: 0;
+}
+
+.checkout-form .field + .checkout-form__title,
+.checkout-form .field-row + .checkout-form__title {
+    margin-top: 1.9rem;
+}
+
+.checkout-form__hint {
+    margin-bottom: 1.6rem;
+    padding: .85rem 1.1rem;
+    border-radius: var(--radius-sm);
+    background: rgba(244, 204, 255, .45);
+    font-size: .92rem;
+}
+
+.checkout-form__hint a {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+.field__optional {
+    font-weight: 400;
+    opacity: .6;
+}
+
+.checkout-form .btn {
+    margin-top: .5rem;
+    width: 100%;
+}
+
+@media (min-width: 520px) {
+    .checkout-form .btn { width: auto; }
+}
+
+/* ------------------------------ summary --------------------------------- */
+
+.checkout-summary {
+    position: sticky;
+    top: 1.5rem;
+    padding: clamp(1.5rem, 3vw, 2rem);
+    background: var(--color-surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+}
+
+.checkout-summary__title {
+    margin-bottom: 1.1rem;
+    font-size: 1.15rem;
+}
+
+.checkout-summary__line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: .7rem 0;
+}
+
+.checkout-summary__line + .checkout-summary__line {
+    border-top: 1px solid rgba(100, 0, 129, .14);
+}
+
+.checkout-summary__name {
+    min-width: 0;
+}
+
+.checkout-summary__qty {
+    margin-left: .35rem;
+    font-size: .87rem;
+    opacity: .7;
+}
+
+.checkout-summary__subtotal {
+    font-family: var(--font-title);
+    white-space: nowrap;
+}
+
+.checkout-summary__total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-top: .4rem;
+    padding-top: 1rem;
+    border-top: 1px solid rgba(100, 0, 129, .28);
+    font-family: var(--font-title);
+    font-size: 1.15rem;
+    color: var(--color-primary);
+}
+
+.checkout-summary .btn {
+    width: 100%;
+    margin-top: 1.4rem;
+    text-align: center;
+}
+
+/* ----------------------------- receipt ---------------------------------- */
+
+.checkout-receipt {
+    padding: clamp(1.75rem, 4vw, 2.75rem);
+    background: var(--color-white);
+    border: 1px solid rgba(233, 153, 255, .55);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-soft);
+}
+
+.checkout-receipt__facts {
+    display: grid;
+    gap: 1rem;
+    margin-bottom: 1.8rem;
+    padding-bottom: 1.6rem;
+    border-bottom: 1px solid rgba(233, 153, 255, .5);
+}
+
+@media (min-width: 620px) {
+    .checkout-receipt__facts {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.checkout-receipt__fact dt {
+    font-family: var(--font-title);
+    font-size: .82rem;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    opacity: .65;
+}
+
+.checkout-receipt__fact dd {
+    margin: .15rem 0 0;
+}
+
+.checkout-receipt__note {
+    margin: 1.6rem 0;
+    font-size: .93rem;
+    opacity: .75;
+}
+
+.checkout-receipt .btn {
+    width: 100%;
+    text-align: center;
+}
+
+@media (min-width: 520px) {
+    .checkout-receipt .btn { width: auto; }
+}

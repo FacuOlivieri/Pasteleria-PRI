@@ -18,7 +18,12 @@ public class OrderDTO {
     private String destinationAddressDTO;
     private Boolean isPaidDTO;
     private LocalDate orderDateDTO;
+    private String recipientNameDTO;
+    private String recipientEmailDTO;
+    private String recipientPhoneDTO;
     private OrderState orderStateDTO;
+
+    // Null for a guest order - nobody was signed in when it was placed.
     private ClientDTO clientDTO;
     private PaymentDTO paymentDTO;
     private List<OrderProductDetailDTO> orderDetailsDTO;

@@ -1,9 +1,10 @@
 package com.pasteleriaPri.Pasteleria.service;
 
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
-import com.pasteleriaPri.Pasteleria.dto.OrderProductDetailDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.*;
+import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
@@ -34,18 +35,31 @@ public class OrderService implements IOrderService {
 
     @Override
     public OrderDTO createOrder(OrderRequestDTO orderRequestDTO) {
-        Client client = clientRepository.findById(orderRequestDTO.getClientIdDTO()).orElseThrow(() -> new NotFoundException("Client not found"));
+        // Validated here rather than in a controller: OrderRestController and the
+        // web checkout both land on this method, and a rule that only one of the
+        // two doors enforces is not a rule.
+        validateLines(orderRequestDTO.getProductDetailsDTO());
+
+        // Guest checkout: no client id means no account behind the order. The
+        // recipient name/email/phone carried on the order itself are what keeps
+        // it reachable, so a null client here is a valid state, not a failure.
+        Client client = orderRequestDTO.getClientIdDTO() != null
+                ? clientRepository.findById(orderRequestDTO.getClientIdDTO())
+                        .orElseThrow(() -> new NotFoundException("Client not found"))
+                : null;
+
         List<OrderProductDetail> orderDetails = new ArrayList<>();
         double total = 0.0;
         Order order = createNewOrder(orderRequestDTO, client);
 
         //Por cada producto que este en la request del Cliente, se crea la linea en la orden de la compra
-        for (OrderProductDetailDTO productDetailDTO : orderRequestDTO.getProductDetailsDTO()) {
+        for (OrderLineRequestDTO productDetailDTO : orderRequestDTO.getProductDetailsDTO()) {
             Product product = productRepository.findById(productDetailDTO.getProductIdDTO())
                     .orElseThrow(() -> new NotFoundException("Product not found with id: " + productDetailDTO.getProductIdDTO()));
 
 
-            //Calculo Subtotal del Producto
+            //Calculo Subtotal del Producto. El precio sale SIEMPRE de la fila del
+            //producto: lo unico que aporta la request es que producto y cuantos.
             double unitPrice = product.getProdPrice();
             double subtotal = unitPrice * productDetailDTO.getQuantityDTO();
             total += subtotal;
@@ -119,9 +133,34 @@ public class OrderService implements IOrderService {
 
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
 
+    /**
+     * The quantity is the one number from the request that this service uses
+     * as-is, and it multiplies the price - so it is the one number worth
+     * guarding. A negative quantity would produce a negative subtotal and pull
+     * the order total down; a null one would blow up unboxing in the loop.
+     */
+    private void validateLines(List<OrderLineRequestDTO> lines) {
+        if (lines == null || lines.isEmpty()) {
+            throw new InvalidOrderDataException("An order needs at least one product line");
+        }
+
+        for (OrderLineRequestDTO line : lines) {
+            if (line.getProductIdDTO() == null) {
+                throw new InvalidOrderDataException("Every order line needs a product id");
+            }
+            if (line.getQuantityDTO() == null || line.getQuantityDTO() < 1) {
+                throw new InvalidOrderDataException(
+                        "Quantity must be at least 1 for product " + line.getProductIdDTO());
+            }
+        }
+    }
+
     private @NonNull Order createNewOrder(OrderRequestDTO orderRequestDTO, Client client) {
         Order order = new Order();
         order.setDestinationAddress(orderRequestDTO.getDestinationAddressDTO());
+        order.setRecipientName(orderRequestDTO.getRecipientNameDTO());
+        order.setRecipientEmail(orderRequestDTO.getRecipientEmailDTO());
+        order.setRecipientPhone(orderRequestDTO.getRecipientPhoneDTO());
         order.setIsPaid(false);
         order.setOrderDate(LocalDate.now());
         order.setOrderState(OrderState.confirmation);

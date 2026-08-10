@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
         HomeWebController.class,
         ProductWebController.class,
         CartWebController.class,
+        CheckoutWebController.class,
         ClientWebController.class,
         LoginWebController.class
 })

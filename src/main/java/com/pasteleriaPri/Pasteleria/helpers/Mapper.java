@@ -108,6 +108,7 @@ public class Mapper {
 
     public static OrderProductDetailDTO toOrderDetailProductDTO(OrderProductDetail detail) {
         return OrderProductDetailDTO.builder()
+                .productIdDTO(detail.getProduct().getIdProduct())
                 .productNameDTO(detail.getProduct().getProdName())
                 .quantityDTO(detail.getQuantity())
                 .unitPriceDTO(detail.getUnitPrice())
@@ -120,6 +121,9 @@ public class Mapper {
                 .destinationAddressDTO(order.getDestinationAddress())
                 .isPaidDTO(order.getIsPaid())
                 .orderDateDTO(order.getOrderDate())
+                .recipientNameDTO(order.getRecipientName())
+                .recipientEmailDTO(order.getRecipientEmail())
+                .recipientPhoneDTO(order.getRecipientPhone())
                 .orderStateDTO(order.getOrderState())
                 .clientDTO(order.getClient() != null ? toClientDTO(order.getClient()) : null)
                 .paymentDTO(order.getPayment() != null ? toPaymentDTO(order.getPayment()) : null)
@@ -137,6 +141,9 @@ public class Mapper {
         order.setDestinationAddress(orderDTO.getDestinationAddressDTO());
         order.setIsPaid(orderDTO.getIsPaidDTO());
         order.setOrderDate(orderDTO.getOrderDateDTO());
+        order.setRecipientName(orderDTO.getRecipientNameDTO());
+        order.setRecipientEmail(orderDTO.getRecipientEmailDTO());
+        order.setRecipientPhone(orderDTO.getRecipientPhoneDTO());
         order.setOrderState(orderDTO.getOrderStateDTO());
         return order;
     }

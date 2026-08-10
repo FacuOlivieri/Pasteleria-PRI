@@ -73,6 +73,7 @@
                 </div>
 
                 <div class="cart-actions">
+                    <a class="btn btn--primary" th:href="@{/pasteleria/checkout}">Realizar compra</a>
                     <a class="btn btn--outline" th:href="@{/pasteleria/product}">Seguir comprando</a>
                     <form method="post" th:action="@{/pasteleria/cart/clear}">
                         <button class="btn btn--ghost" type="submit">Vaciar carrito</button>
@@ -80,7 +81,7 @@
                 </div>
 
                 <p class="cart-note">
-                    El pago todavía no está disponible &mdash; los pedidos se hacen por el formulario de contacto.
+                    No hace falta tener cuenta para comprar. El pago se coordina en la entrega.
                 </p>
 
             </div>
