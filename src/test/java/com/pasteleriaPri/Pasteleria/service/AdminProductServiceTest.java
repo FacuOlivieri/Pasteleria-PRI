@@ -106,16 +106,19 @@ public class AdminProductServiceTest {
         assertEquals(List.of("/images/a.svg"), form.getImagesDTO());
     }
 
-    /** A product with no photos still needs one empty row to type into. */
+    /**
+     * Rows are a read-only list of already-saved images now (no more typed-in
+     * blank row) - a product with no photos has nothing to show.
+     */
     @Test
-    void editFormOfAProductWithNoImagesStillHasOneRow() {
+    void editFormOfAProductWithNoImagesHasNoRows() {
         when(productServiceMock.findById(4L)).thenReturn(Optional.of(ProductDTO.builder()
                 .idProductDTO(4L)
                 .prodNameDTO("Macaron de Chocolate Blanco")
                 .imagesDTO(List.of())
                 .build()));
 
-        assertEquals(1, adminProductService.editForm(4L).getImagesDTO().size());
+        assertEquals(0, adminProductService.editForm(4L).getImagesDTO().size());
     }
 
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////

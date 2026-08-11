@@ -22,11 +22,15 @@
     <section class="section" data-reveal>
         <div class="section__inner section__inner--narrow">
 
+            <p class="form-alert form-alert--error" th:if="${adminError}" th:text="${adminError}"></p>
+
             <!--
               Un solo endpoint para alta y edición: el id viaja en un hidden y el
-              service decide entre save y update a partir de eso.
+              service decide entre save y update a partir de eso. enctype
+              multipart es obligatorio para que el input de archivo mande bytes:
+              sin esto el campo llega vacío y no hay error visible en el browser.
             -->
-            <form class="admin-form" method="post"
+            <form class="admin-form" method="post" enctype="multipart/form-data"
                   th:action="@{/pasteleria/admin/product}"
                   th:object="${productForm}">
 
@@ -64,21 +68,28 @@
                 <fieldset class="admin-images">
                     <legend>Imágenes</legend>
                     <p class="field__hint admin-images__hint">
-                        Rutas dentro de <code>/images</code>, por ejemplo
-                        <code>/images/red-velvet-cake.svg</code>. La primera es la que se ve
-                        en el catálogo y abre el slider. Las filas vacías se descartan.
+                        La primera es la que se ve en el catálogo y abre el slider. Ya
+                        subidas no se pueden editar: para cambiar una, borrala y subí
+                        una nueva.
                     </p>
 
                     <div data-image-rows>
                         <div class="admin-images__row" th:each="image, iter : *{imagesDTO}">
-                            <input type="text" th:field="*{imagesDTO[__${iter.index}__]}"
-                                   maxlength="255" placeholder="/images/archivo.svg">
+                            <input type="hidden" th:field="*{imagesDTO[__${iter.index}__]}">
+                            <img class="admin-images__thumb" th:src="@{${image}}" alt="">
+                            <span class="admin-images__name"
+                                  th:text="${image.substring(image.lastIndexOf('/') + 1)}"></span>
                             <button type="button" class="btn btn--ghost" data-image-remove
                                     aria-label="Quitar esta imagen">&times;</button>
                         </div>
                     </div>
 
-                    <button type="button" class="btn btn--outline" data-image-add>Agregar otra imagen</button>
+                    <div class="admin-images__upload">
+                        <input type="file" id="newImageFiles" th:field="*{newImageFilesDTO}"
+                               accept="image/jpeg,image/png" multiple class="admin-images__upload-input">
+                        <label for="newImageFiles" class="btn btn--outline">Agregar otra imagen</label>
+                        <small class="field__hint">Solo JPG o PNG.</small>
+                    </div>
                 </fieldset>
 
                 <div class="admin-form__actions">

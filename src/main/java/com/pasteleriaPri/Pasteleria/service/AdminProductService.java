@@ -3,9 +3,12 @@ package com.pasteleriaPri.Pasteleria.service;
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductTypeDTO;
+import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +19,9 @@ public class AdminProductService implements IAdminProductService {
     @Autowired
     private IProductService productService;
 
+    @Autowired
+    private IFileStorageService fileStorageService;
+
     @Override
     public List<ProductDTO> findAll() {
         return productService.findAll();
@@ -23,10 +29,9 @@ public class AdminProductService implements IAdminProductService {
 
     @Override
     public AdminProductFormDTO newForm() {
-        // One blank row so the form opens with an image field already visible.
-        AdminProductFormDTO form = new AdminProductFormDTO();
-        form.getImagesDTO().add("");
-        return form;
+        // No blank row: image rows are now a read-only list of already-saved
+        // images, nothing to show until the first upload is saved.
+        return new AdminProductFormDTO();
     }
 
     @Override
@@ -37,9 +42,6 @@ public class AdminProductService implements IAdminProductService {
         List<String> images = product.getImagesDTO() != null
                 ? new ArrayList<>(product.getImagesDTO())
                 : new ArrayList<>();
-        if (images.isEmpty()) {
-            images.add("");
-        }
 
         return AdminProductFormDTO.builder()
                 .idDTO(product.getIdProductDTO())
@@ -72,6 +74,9 @@ public class AdminProductService implements IAdminProductService {
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
 
     private ProductDTO toProductDTO(AdminProductFormDTO form) {
+        List<String> images = cleanImages(form.getImagesDTO());
+        images.addAll(storeNewImages(form.getNewImageFilesDTO()));
+
         return ProductDTO.builder()
                 .prodNameDTO(trimmed(form.getProdNameDTO()))
                 .prodPriceDTO(form.getProdPriceDTO())
@@ -81,8 +86,36 @@ public class AdminProductService implements IAdminProductService {
                 .productTypeDTO(form.getProductTypeIdDTO() != null
                         ? ProductTypeDTO.builder().idProductTypeDTO(form.getProductTypeIdDTO()).build()
                         : null)
-                .imagesDTO(cleanImages(form.getImagesDTO()))
+                .imagesDTO(images)
                 .build();
+    }
+
+    /**
+     * Every file is validated before any of them is written to disk, so one bad
+     * file in a batch of three never leaves the first two stranded on disk with
+     * nothing saved to the product that reference them.
+     */
+    private List<String> storeNewImages(List<MultipartFile> files) {
+        List<String> stored = new ArrayList<>();
+        if (files == null || files.isEmpty()) {
+            return stored;
+        }
+
+        List<MultipartFile> realFiles = new ArrayList<>();
+        for (MultipartFile file : files) {
+            if (file == null || file.isEmpty()) {
+                continue;
+            }
+            if (!Validator.validateImageFile(file)) {
+                throw new InvalidProductDataException("Las imágenes deben ser archivos JPG o PNG.");
+            }
+            realFiles.add(file);
+        }
+
+        for (MultipartFile file : realFiles) {
+            stored.add(fileStorageService.store(file));
+        }
+        return stored;
     }
 
     /**

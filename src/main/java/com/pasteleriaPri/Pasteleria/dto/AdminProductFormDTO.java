@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,4 +42,13 @@ public class AdminProductFormDTO {
      */
     @Builder.Default
     private List<String> imagesDTO = new ArrayList<>();
+
+    /**
+     * Freshly-picked files from the browser's file input, separate from
+     * imagesDTO on purpose: imagesDTO is the already-saved paths, this is only
+     * what the pastry shop just selected on this submit. AdminProductService
+     * stores each one and appends the resulting path to imagesDTO.
+     */
+    @Builder.Default
+    private List<MultipartFile> newImageFilesDTO = new ArrayList<>();
 }

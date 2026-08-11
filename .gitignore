@@ -33,6 +33,7 @@ build/
 .vscode/
 
 email.properties
+/uploads/
 /CAMBIOS A REALIZAR.md
 /sql/
 /r1.json

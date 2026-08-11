@@ -1,6 +1,7 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
+import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
 import com.pasteleriaPri.Pasteleria.service.IAdminProductService;
 import com.pasteleriaPri.Pasteleria.service.IProductTypeService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -61,11 +62,25 @@ public class AdminWebController {
      * One route for create and edit: the form carries the id when it is an edit,
      * and AdminProductService picks save or update from that.
      */
+    /**
+     * Re-renders the same form (no redirect) on an invalid image, rather than
+     * flashing the form back across a redirect: a MultipartFile is backed by a
+     * temp file that is gone by the time a redirected request would read it back
+     * out of the flash/session, and browsers never prefill file inputs anyway.
+     */
     @PostMapping("/product")
     public String save(@ModelAttribute("productForm") AdminProductFormDTO productForm,
+                       Model model,
                        RedirectAttributes redirectAttributes) {
         boolean isNew = productForm.getIdDTO() == null;
-        adminProductService.save(productForm);
+
+        try {
+            adminProductService.save(productForm);
+        } catch (InvalidProductDataException e) {
+            model.addAttribute("productTypes", productTypeService.findAll());
+            model.addAttribute("adminError", e.getMessage());
+            return "admin/product-form";
+        }
 
         redirectAttributes.addFlashAttribute("adminMessage",
                 isNew ? "Producto creado." : "Producto actualizado.");
