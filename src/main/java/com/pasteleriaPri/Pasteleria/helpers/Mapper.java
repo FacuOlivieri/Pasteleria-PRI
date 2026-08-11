@@ -121,6 +121,7 @@ public class Mapper {
 
     public static OrderDTO toOrderDTO(Order order) {
         return OrderDTO.builder()
+                .idOrderDTO(order.getIdOrder())
                 .destinationAddressDTO(order.getDestinationAddress())
                 .isPaidDTO(order.getIsPaid())
                 .orderDateDTO(order.getOrderDate())
@@ -139,6 +140,9 @@ public class Mapper {
                 .build();
     }
 
+    // idOrderDTO is mapped entity -> DTO only, never DTO -> entity, same reasoning
+    // as toProduct()/toClient(): an id carried back in would turn a save into a
+    // silent update of whatever row holds that id.
     public static Order toOrder(OrderDTO orderDTO) {
         Order order = new Order();
         order.setDestinationAddress(orderDTO.getDestinationAddressDTO());

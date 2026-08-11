@@ -15,6 +15,7 @@ import java.util.List;
 @Data
 public class OrderDTO {
 
+    private Long idOrderDTO;
     private String destinationAddressDTO;
     private Boolean isPaidDTO;
     private LocalDate orderDateDTO;
