@@ -2,6 +2,8 @@ package com.pasteleriaPri.Pasteleria.service;
 
 import com.pasteleriaPri.Pasteleria.dto.ContactFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.EmailDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
+import com.pasteleriaPri.Pasteleria.helpers.OrderStateLabels;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,6 +12,7 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.TemplateEngine;
+import org.thymeleaf.context.Context;
 
 @Service
 public class EmailService implements IEmailService {
@@ -52,6 +55,53 @@ public class EmailService implements IEmailService {
         helper.setText(buildContactBody(contactFormDTO), false);
 
         mailSender.send(message);
+    }
+
+    @Override
+    public void sendOrderConfirmationToShop(OrderDTO order) throws MessagingException {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+        helper.setTo(shopInbox);
+        helper.setSubject("Nuevo pedido #" + order.getIdOrderDTO());
+        helper.setText(renderOrderEmail("email/order-confirmation-shop", order), true);
+
+        mailSender.send(message);
+    }
+
+    @Override
+    public void sendOrderConfirmationToClient(OrderDTO order) throws MessagingException {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+        // recipientEmailDTO, not the account email: a signed-in buyer can send a
+        // gift order to somebody else's inbox, and a guest has no account email
+        // at all.
+        helper.setTo(order.getRecipientEmailDTO());
+        helper.setSubject("Confirmamos tu pedido #" + order.getIdOrderDTO());
+        helper.setText(renderOrderEmail("email/order-confirmation-client", order), true);
+
+        mailSender.send(message);
+    }
+
+    @Override
+    public void sendOrderStatusUpdate(OrderDTO order) throws MessagingException {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+        helper.setTo(order.getRecipientEmailDTO());
+        helper.setSubject("Tu pedido #" + order.getIdOrderDTO() + " - " + OrderStateLabels.label(order.getOrderStateDTO()));
+        helper.setText(renderOrderEmail("email/order-status-update", order), true);
+
+        mailSender.send(message);
+    }
+
+    private String renderOrderEmail(String templateName, OrderDTO order) {
+        Context context = new Context();
+        context.setVariable("order", order);
+        context.setVariable("estadoLabel", OrderStateLabels.label(order.getOrderStateDTO()));
+        context.setVariable("estadoBlurb", OrderStateLabels.blurb(order.getOrderStateDTO()));
+        return templateEngine.process(templateName, context);
     }
 
     private String buildContactBody(ContactFormDTO contactFormDTO) {

@@ -7,6 +7,9 @@ import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
+import jakarta.mail.MessagingException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +24,8 @@ import java.util.List;
 @Service
 public class CheckoutService implements ICheckoutService {
 
+    private static final Logger log = LoggerFactory.getLogger(CheckoutService.class);
+
     @Autowired
     private ICartService cartService;
 
@@ -29,6 +34,9 @@ public class CheckoutService implements ICheckoutService {
 
     @Autowired
     private IOrderService orderService;
+
+    @Autowired
+    private IEmailService emailService;
 
     @Override
     public CheckoutFormDTO prefillForm() {
@@ -87,7 +95,24 @@ public class CheckoutService implements ICheckoutService {
         // cart untouched so the buyer can retry without rebuilding it.
         cartService.clear();
 
+        sendOrderEmails(order);
+
         return order;
+    }
+
+    /**
+     * The order is already saved and the cart already cleared by the time this
+     * runs, so nothing here is allowed to undo that. A broken mail server is not
+     * a reason to tell a customer their order failed when it did not - the
+     * failure only gets logged, never thrown back at the caller.
+     */
+    private void sendOrderEmails(OrderDTO order) {
+        try {
+            emailService.sendOrderConfirmationToShop(order);
+            emailService.sendOrderConfirmationToClient(order);
+        } catch (MessagingException | RuntimeException e) {
+            log.error("Failed to send order confirmation email(s) for order {}", order.getIdOrderDTO(), e);
+        }
     }
 
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////

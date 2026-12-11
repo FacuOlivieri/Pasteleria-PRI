@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nuevo pedido</title>
+</head>
+<!--
+  Inline styles throughout, on purpose: email clients strip <link> stylesheets
+  and mostly ignore CSS variables, so the brand palette from base.css is
+  hardcoded here instead of referenced.
+-->
+<body style="margin:0; padding:0; background-color:#FDF9FF; font-family: Georgia, 'Times New Roman', serif; color:#41104F;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FDF9FF;">
+    <tr>
+        <td align="center" style="padding:32px 16px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                   style="max-width:560px; background-color:#FFFFFF; border-radius:18px; overflow:hidden;">
+                <tr>
+                    <td style="background-color:#640081; padding:26px 32px; text-align:center;">
+                        <span style="font-size:20px; font-weight:bold; color:#FFFFFF; letter-spacing:.02em;">Pastelería Pri</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:32px;">
+
+                        <p style="margin:0 0 4px; font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:#CA5DE8;">Nuevo pedido</p>
+                        <h1 style="margin:0 0 20px; font-size:24px; color:#640081;"
+                            th:text="'Pedido #' + ${order.idOrderDTO}">Pedido #123</h1>
+
+                        <p style="margin:0 0 4px;"><strong>Recibe:</strong> <span th:text="${order.recipientNameDTO}">Nombre</span></p>
+                        <p style="margin:0 0 4px;"><strong>Email:</strong> <span th:text="${order.recipientEmailDTO}">email</span></p>
+                        <p style="margin:0 0 4px;"><strong>Teléfono:</strong> <span th:text="${order.recipientPhoneDTO}">teléfono</span></p>
+                        <p style="margin:0 0 4px;"><strong>Dirección:</strong> <span th:text="${order.destinationAddressDTO}">dirección</span></p>
+                        <p style="margin:0 0 20px;"><strong>Fecha:</strong>
+                            <span th:text="${#temporals.format(order.orderDateDTO, 'dd/MM/yyyy')}">01/01/2026</span></p>
+
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0"
+                               style="border-top:1px solid #F4CCFF; border-bottom:1px solid #F4CCFF; margin-bottom:16px;">
+                            <tr th:each="detail : ${order.orderDetailsDTO}">
+                                <td style="padding:8px 0; font-size:14px;">
+                                    <span th:text="${detail.productNameDTO}">Producto</span>
+                                    <span style="color:#CA5DE8;" th:text="' × ' + ${detail.quantityDTO}">× 1</span>
+                                </td>
+                                <td style="padding:8px 0; font-size:14px; text-align:right; white-space:nowrap;"
+                                    th:text="'$ ' + ${#numbers.formatDecimal(detail.subtotalDTO, 1, 'POINT', 2, 'COMMA')}">$ 0,00</td>
+                            </tr>
+                        </table>
+
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" th:if="${order.paymentDTO != null}">
+                            <tr>
+                                <td style="font-size:16px; font-weight:bold; color:#640081;">Total</td>
+                                <td style="font-size:16px; font-weight:bold; color:#640081; text-align:right;"
+                                    th:text="'$ ' + ${#numbers.formatDecimal(order.paymentDTO.paymentAmountDTO, 1, 'POINT', 2, 'COMMA')}">$ 0,00</td>
+                            </tr>
+                        </table>
+
+                        <p style="margin:24px 0 0; font-size:13px; color:#41104F; opacity:.8;">
+                            Administrá este pedido desde el panel de administración.
+                        </p>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td style="background-color:#41104F; padding:18px 32px; text-align:center;">
+                        <span style="font-size:12px; color:#F4CCFF;">Pastelería Pri</span>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>
