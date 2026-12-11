@@ -11,7 +11,7 @@ Prerrequisito: el usuario aprueba la dependencia `org.springframework.security:s
 [x] **T3. `ClientService.save` guarda el hash (encoder inyectado con `@Autowired`).** RF-4, RNF-1
   - Hecho cuando: `ClientServiceTest` usa `@Spy` con el encoder real. `createClient` comprueba que el valor capturado es distinto de "Abcd1234!" y que `matches` da true (reemplaza la aserción de `:70`). Un test nuevo muestra que dos `save` con la misma contraseña dan hashes distintos. Verde.
 
-[ ] **T4. `ClientService.login` verifica con `matches`, con guardas para null y para más de 72 bytes.** RF-6, RF-7, RF-8, RF-9
+[x] **T4. `ClientService.login` verifica con `matches`, con guardas para null y para más de 72 bytes.** RF-6, RF-7, RF-8, RF-9
   - Hecho cuando: los tests de login (`:161-200`) usan fixtures con hash y además cubren: hash usado como contraseña, mayúsculas distintas, vacía o null, 73 bytes (vacío y sin excepción), espacios finales, y login correcto que devuelve id y rol. Verde.
 
 [ ] **T5. `ClientService.update`: si la contraseña está en blanco conserva el hash; si no, la valida, y si es válida la re-hashea; si es inválida lanza `InvalidClientDataException` sin llamar a `save`.** RF-10, RF-11, RF-12, RF-13

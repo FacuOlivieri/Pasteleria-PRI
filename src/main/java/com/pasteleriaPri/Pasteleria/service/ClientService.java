@@ -62,8 +62,11 @@ public class ClientService implements IClientService{
     @Override
     public Optional<ClientDTO> login(String email, String rawPassword) {
         return clientRepository.findByEmail(email)
-                .filter(client -> client.getPassword() != null
-                        && client.getPassword().equals(rawPassword))
+                // BCrypt silently ignores bytes past 72, so longer input must be rejected before matches.
+                .filter(client -> rawPassword != null
+                        && !Validator.exceedsMaxPasswordBytes(rawPassword)
+                        && client.getPassword() != null
+                        && passwordEncoder.matches(rawPassword, client.getPassword()))
                 .map(Mapper::toClientDTO);
     }
 

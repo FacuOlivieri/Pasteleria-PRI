@@ -193,16 +193,29 @@ public class ClientServiceTest {
     }
 
     // --- login -------------------------------------------------------------
-    // Passwords are compared in plaintext for now; see the TODO in ClientService.
-    // These tests describe the behaviour, not the comparison strategy, so they
-    // stay valid once hashing is introduced.
+    // Fixtures store a real BCrypt hash, as the database does after save().
+
+    private static final String LOGIN_PASSWORD = "Abcd1234!";
+
+    private Client storedClient(String storedPassword, ClientRole role) {
+        return new Client(7L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com", storedPassword, role, null);
+    }
+
+    private void stubClientWithPassword(String rawPassword) {
+        stubClient(rawPassword, ClientRole.CLIENT);
+    }
+
+    private void stubClient(String rawPassword, ClientRole role) {
+        // Encode outside when(...): calling the spy inside it breaks Mockito's stubbing.
+        Client client = storedClient(passwordEncoder.encode(rawPassword), role);
+        when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(client));
+    }
 
     @Test
     void loginSucceedsWhenEmailAndPasswordMatch(){
-        Client client = new Client(7L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", ClientRole.CLIENT, null);
-        when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(client));
+        stubClientWithPassword(LOGIN_PASSWORD);
 
-        Optional<ClientDTO> result = clientService.login("facu@gmail.com", "1234");
+        Optional<ClientDTO> result = clientService.login("facu@gmail.com", LOGIN_PASSWORD);
 
         verify(clientRepoMock).findByEmail("facu@gmail.com");
         verifyNoMoreInteractions(clientRepoMock);
@@ -211,12 +224,22 @@ public class ClientServiceTest {
         assertEquals("Facu", result.get().getUsernameDTO());
         // The id has to survive into the DTO or the session cannot identify who logged in.
         assertEquals(7L, result.get().getIdClientDTO());
+        assertEquals(ClientRole.CLIENT, result.get().getRoleDTO());
+    }
+
+    @Test
+    void loginKeepsTheAdminRole(){
+        stubClient(LOGIN_PASSWORD, ClientRole.ADMIN);
+
+        Optional<ClientDTO> result = clientService.login("facu@gmail.com", LOGIN_PASSWORD);
+
+        assertTrue(result.isPresent());
+        assertEquals(ClientRole.ADMIN, result.get().getRoleDTO());
     }
 
     @Test
     void loginFailsWhenPasswordIsWrong(){
-        Client client = new Client(7L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", ClientRole.CLIENT, null);
-        when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(client));
+        stubClientWithPassword(LOGIN_PASSWORD);
 
         Optional<ClientDTO> result = clientService.login("facu@gmail.com", "wrong-password");
 
@@ -224,10 +247,63 @@ public class ClientServiceTest {
     }
 
     @Test
+    void loginFailsWhenTheStoredHashIsTypedAsPassword(){
+        String hash = passwordEncoder.encode(LOGIN_PASSWORD);
+        when(clientRepoMock.findByEmail("facu@gmail.com"))
+                .thenReturn(Optional.of(storedClient(hash, ClientRole.CLIENT)));
+
+        assertTrue(clientService.login("facu@gmail.com", hash).isEmpty());
+    }
+
+    @Test
+    void loginFailsWhenCaseDiffers(){
+        stubClientWithPassword(LOGIN_PASSWORD);
+
+        assertTrue(clientService.login("facu@gmail.com", "aBCD1234!").isEmpty());
+    }
+
+    @Test
+    void loginFailsWithEmptyOrNullPassword(){
+        stubClientWithPassword(LOGIN_PASSWORD);
+
+        assertTrue(clientService.login("facu@gmail.com", "").isEmpty());
+        assertTrue(clientService.login("facu@gmail.com", null).isEmpty());
+    }
+
+    @Test
+    void loginDoesNotTrimThePassword(){
+        stubClientWithPassword(LOGIN_PASSWORD + "  ");
+
+        assertTrue(clientService.login("facu@gmail.com", LOGIN_PASSWORD).isEmpty());
+        assertTrue(clientService.login("facu@gmail.com", LOGIN_PASSWORD + "  ").isPresent());
+    }
+
+    @Test
+    void loginRejectsPasswordOver72BytesEvenWhenItsFirst72BytesMatch(){
+        // BCrypt only reads the first 72 bytes, so without the guard this would log in.
+        String seventyTwoBytes = "Aa1!" + "x".repeat(68);
+        stubClientWithPassword(seventyTwoBytes);
+
+        Optional<ClientDTO> result = assertDoesNotThrow(
+                () -> clientService.login("facu@gmail.com", seventyTwoBytes + "extra"));
+
+        assertTrue(result.isEmpty());
+        verify(passwordEncoder, never()).matches(eq(seventyTwoBytes + "extra"), anyString());
+    }
+
+    @Test
+    void loginFailsForLegacyPlainTextPassword(){
+        when(clientRepoMock.findByEmail("facu@gmail.com"))
+                .thenReturn(Optional.of(storedClient(LOGIN_PASSWORD, ClientRole.CLIENT)));
+
+        assertTrue(clientService.login("facu@gmail.com", LOGIN_PASSWORD).isEmpty());
+    }
+
+    @Test
     void loginFailsWhenEmailIsUnknown(){
         when(clientRepoMock.findByEmail("nobody@gmail.com")).thenReturn(Optional.empty());
 
-        Optional<ClientDTO> result = clientService.login("nobody@gmail.com", "1234");
+        Optional<ClientDTO> result = clientService.login("nobody@gmail.com", LOGIN_PASSWORD);
 
         // Empty, and NOT an exception: an unknown email and a wrong password must be
         // indistinguishable to the caller, otherwise the login form doubles as a way
