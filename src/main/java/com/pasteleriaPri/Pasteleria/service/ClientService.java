@@ -11,6 +11,7 @@ import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.crossstore.ChangeSetPersister;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.annotation.SessionScope;
 
@@ -26,6 +27,9 @@ public class ClientService implements IClientService{
     @Autowired
     private ClientRepository clientRepository;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     private ClientDTO loggedClient;
 
     @Override
@@ -39,6 +43,8 @@ public class ClientService implements IClientService{
             throw new DuplicateEmailException("Ya existe una cuenta con ese email");
         }
         Client newClient = Mapper.toClient(clientDTO);
+        // Only the BCrypt hash is persisted; validation above already ran on the raw value.
+        newClient.setPassword(passwordEncoder.encode(clientDTO.getPasswordDTO()));
 
         // Set here, not carried from the DTO. Public registration always produces
         // a CLIENT; an ADMIN is made deliberately (the dev seeder, or SQL against

@@ -8,7 +8,7 @@ Prerrequisito: el usuario aprueba la dependencia `org.springframework.security:s
 [x] **T2. `Validator`: `passwordError`, `exceedsMaxPasswordBytes`, `isBlank` público y constantes de mensajes; `validateClientRegistration` usa `passwordError`.** RF-1, RF-2, RF-3
   - Hecho cuando: `ValidatorTest` cubre blanco, solo espacios de más de 72 bytes (-> "obligatoria"), 72 bytes OK, 73 bytes, ñ/acentos con 72 caracteres o menos pero más de 72 bytes, largo y débil (-> solo el mensaje de longitud) y sin trim, con los textos exactos de la spec, y todo está en verde.
 
-[ ] **T3. `ClientService.save` guarda el hash (encoder inyectado con `@Autowired`).** RF-4, RNF-1
+[x] **T3. `ClientService.save` guarda el hash (encoder inyectado con `@Autowired`).** RF-4, RNF-1
   - Hecho cuando: `ClientServiceTest` usa `@Spy` con el encoder real. `createClient` comprueba que el valor capturado es distinto de "Abcd1234!" y que `matches` da true (reemplaza la aserción de `:70`). Un test nuevo muestra que dos `save` con la misma contraseña dan hashes distintos. Verde.
 
 [ ] **T4. `ClientService.login` verifica con `matches`, con guardas para null y para más de 72 bytes.** RF-6, RF-7, RF-8, RF-9

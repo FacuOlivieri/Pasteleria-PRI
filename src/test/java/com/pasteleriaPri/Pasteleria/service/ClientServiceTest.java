@@ -15,8 +15,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
 import java.util.ArrayList;
@@ -32,6 +35,10 @@ public class ClientServiceTest {
 
     @Mock
     private ClientRepository clientRepoMock;
+
+    // Real encoder on purpose: a mocked one would let tests pass without any real hashing.
+    @Spy
+    private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @InjectMocks
     private ClientService clientService;
@@ -67,9 +74,36 @@ public class ClientServiceTest {
         assertNotNull(newClient);
         assertEquals("Facundo", clientCaptor.getValue().getUsername());
         assertEquals("Lopez", clientCaptor.getValue().getSurname());
-        assertEquals("Abcd1234!", clientCaptor.getValue().getPassword());
+        String stored = clientCaptor.getValue().getPassword();
+        assertNotEquals("Abcd1234!", stored);
+        assertTrue(passwordEncoder.matches("Abcd1234!", stored));
         assertEquals("facu@gmail.com", clientCaptor.getValue().getEmail());
 
+    }
+
+    @Test
+    void saveSamePasswordTwiceProducesDifferentHashes() {
+        ClientDTO clientDTO = ClientDTO.builder()
+                .usernameDTO("Facundo")
+                .surnameDTO("Lopez")
+                .phoneDTO("15300200")
+                .addressDTO("Jujuy 3030")
+                .cityDTO("San Justo")
+                .passwordDTO("Abcd1234!")
+                .emailDTO("facu@gmail.com")
+                .build();
+        when(clientRepoMock.save(any(Client.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        clientService.save(clientDTO);
+        clientService.save(clientDTO);
+
+        verify(clientRepoMock, times(2)).save(clientCaptor.capture());
+        String first = clientCaptor.getAllValues().get(0).getPassword();
+        String second = clientCaptor.getAllValues().get(1).getPassword();
+        // BCrypt salts each hash, so equal passwords must not produce equal stored values.
+        assertNotEquals(first, second);
+        assertTrue(passwordEncoder.matches("Abcd1234!", first));
+        assertTrue(passwordEncoder.matches("Abcd1234!", second));
     }
 
 
