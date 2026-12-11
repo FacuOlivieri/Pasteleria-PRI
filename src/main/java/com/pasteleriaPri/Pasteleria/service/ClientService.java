@@ -122,10 +122,20 @@ public class ClientService implements IClientService{
     public ClientDTO update(Long id, ClientDTO clientDTO) {
         Client foundClient = clientRepository.findById(id).orElseThrow(() -> new NotFoundException("Client not found"));
 
+        // Decide the password first: a rejected update must leave the found entity untouched.
+        String newPassword = clientDTO.getPasswordDTO();
+        String passwordToStore = foundClient.getPassword();
+        if (!Validator.isBlank(newPassword)) {
+            Validator.passwordError(newPassword).ifPresent(message -> {
+                throw new InvalidClientDataException(message);
+            });
+            passwordToStore = passwordEncoder.encode(newPassword);
+        }
+
         foundClient.setUsername(clientDTO.getUsernameDTO());
         foundClient.setSurname(clientDTO.getSurnameDTO());
         foundClient.setEmail(clientDTO.getEmailDTO());
-        foundClient.setPassword(clientDTO.getPasswordDTO());
+        foundClient.setPassword(passwordToStore);
         foundClient.setCity(clientDTO.getCityDTO());
         foundClient.setAddress(clientDTO.getAddressDTO());
         foundClient.setPhone(clientDTO.getPhoneDTO());

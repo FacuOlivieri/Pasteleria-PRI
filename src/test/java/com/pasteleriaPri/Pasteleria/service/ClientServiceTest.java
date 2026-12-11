@@ -4,8 +4,10 @@ import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
+import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -107,34 +109,126 @@ public class ClientServiceTest {
     }
 
 
-    @Test
-    void updateClient() {
-        Client client = Client.builder()
+    // --- update ------------------------------------------------------------
+
+    private static final String OLD_HASH_SOURCE = "Oldpass1!";
+
+    private Client clientWithHash(String hash) {
+        return Client.builder()
                 .idClient(1L)
                 .username("Facundo")
                 .surname("Lopez")
-                .password("1234")
+                .password(hash)
                 .email("facu@gmail.com")
                 .build();
+    }
 
-        ClientDTO updatedClientDTO = ClientDTO.builder()
+    private ClientDTO updateDto(String password) {
+        return ClientDTO.builder()
                 .usernameDTO("Fede")
                 .surnameDTO("Gomez")
-                .passwordDTO("5678")
+                .passwordDTO(password)
                 .emailDTO("fede@gmail.com")
                 .build();
+    }
 
-        when(clientRepoMock.findById(1L)).thenReturn(Optional.ofNullable(client));
+    @Test
+    void updateClient() {
+        String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(clientWithHash(oldHash)));
 
-        clientService.update(1L,updatedClientDTO);
+        clientService.update(1L, updateDto("Newpass1!"));
+
         verify(clientRepoMock).save(clientCaptor.capture());
         verify(clientRepoMock).findById(1L);
         verifyNoMoreInteractions(clientRepoMock);
         assertEquals("Fede", clientCaptor.getValue().getUsername());
         assertEquals("Gomez", clientCaptor.getValue().getSurname());
-        assertEquals("5678", clientCaptor.getValue().getPassword());
+        String stored = clientCaptor.getValue().getPassword();
+        assertNotEquals("Newpass1!", stored);
+        assertTrue(passwordEncoder.matches("Newpass1!", stored));
         assertEquals("fede@gmail.com", clientCaptor.getValue().getEmail());
+    }
 
+    @Test
+    void updateKeepsTheHashWhenPasswordIsNullEmptyOrSpaces() {
+        for (String blank : new String[]{null, "", "   "}) {
+            String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
+            when(clientRepoMock.findById(1L)).thenReturn(Optional.of(clientWithHash(oldHash)));
+
+            clientService.update(1L, updateDto(blank));
+
+            verify(clientRepoMock, atLeastOnce()).save(clientCaptor.capture());
+            assertEquals(oldHash, clientCaptor.getValue().getPassword());
+            clearInvocations(clientRepoMock);
+        }
+    }
+
+    @Test
+    void updateKeepsTheHashWhenBlankPasswordIsOver72Bytes() {
+        String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(clientWithHash(oldHash)));
+
+        // Blank wins over length: 80 spaces mean "no new password".
+        clientService.update(1L, updateDto(" ".repeat(80)));
+
+        verify(clientRepoMock).save(clientCaptor.capture());
+        assertEquals(oldHash, clientCaptor.getValue().getPassword());
+    }
+
+    @Test
+    void updateStillChangesOtherFieldsWhenPasswordIsBlank() {
+        String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(clientWithHash(oldHash)));
+
+        clientService.update(1L, updateDto(""));
+
+        verify(clientRepoMock).save(clientCaptor.capture());
+        assertEquals("Fede", clientCaptor.getValue().getUsername());
+        assertEquals("Gomez", clientCaptor.getValue().getSurname());
+        assertEquals("fede@gmail.com", clientCaptor.getValue().getEmail());
+    }
+
+    @Test
+    void updateRejectsWeakPasswordWithoutSavingOrModifying() {
+        String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
+        Client stored = clientWithHash(oldHash);
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(stored));
+
+        InvalidClientDataException ex = assertThrows(InvalidClientDataException.class,
+                () -> clientService.update(1L, updateDto("weak")));
+
+        assertEquals(Validator.passwordError("weak").orElseThrow(), ex.getMessage());
+        verify(clientRepoMock, never()).save(any(Client.class));
+        // Nothing may change in the found entity, not even the other fields.
+        assertEquals("Facundo", stored.getUsername());
+        assertEquals("facu@gmail.com", stored.getEmail());
+        assertEquals(oldHash, stored.getPassword());
+    }
+
+    @Test
+    void updateRejectsPasswordOver72BytesWithoutSaving() {
+        String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
+        Client stored = clientWithHash(oldHash);
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(stored));
+        String tooLong = "Aa1!" + "x".repeat(69);
+
+        InvalidClientDataException ex = assertThrows(InvalidClientDataException.class,
+                () -> clientService.update(1L, updateDto(tooLong)));
+
+        assertEquals(Validator.passwordError(tooLong).orElseThrow(), ex.getMessage());
+        verify(clientRepoMock, never()).save(any(Client.class));
+        assertEquals("Facundo", stored.getUsername());
+        assertEquals(oldHash, stored.getPassword());
+    }
+
+    @Test
+    void updateThrowsNotFoundForUnknownId() {
+        when(clientRepoMock.findById(99L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> clientService.update(99L, updateDto("Newpass1!")));
+
+        verify(clientRepoMock, never()).save(any(Client.class));
     }
 
     @Test

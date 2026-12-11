@@ -14,7 +14,7 @@ Prerrequisito: el usuario aprueba la dependencia `org.springframework.security:s
 [x] **T4. `ClientService.login` verifica con `matches`, con guardas para null y para más de 72 bytes.** RF-6, RF-7, RF-8, RF-9
   - Hecho cuando: los tests de login (`:161-200`) usan fixtures con hash y además cubren: hash usado como contraseña, mayúsculas distintas, vacía o null, 73 bytes (vacío y sin excepción), espacios finales, y login correcto que devuelve id y rol. Verde.
 
-[ ] **T5. `ClientService.update`: si la contraseña está en blanco conserva el hash; si no, la valida, y si es válida la re-hashea; si es inválida lanza `InvalidClientDataException` sin llamar a `save`.** RF-10, RF-11, RF-12, RF-13
+[x] **T5. `ClientService.update`: si la contraseña está en blanco conserva el hash; si no, la valida, y si es válida la re-hashea; si es inválida lanza `InvalidClientDataException` sin llamar a `save`.** RF-10, RF-11, RF-12, RF-13
   - Hecho cuando: `updateClient` usa una contraseña válida (reemplaza `:89`/`:101`). Hay tests para null, "" y espacios de más de 72 bytes (conserva el hash), débil y 73 bytes (excepción con el mensaje exacto y `never().save`), y para que los demás campos se actualicen como hoy. Verde.
 
 [ ] **T6. `Mapper.toClientDTO` deja de copiar la contraseña; `@ToString.Exclude` en `ClientDTO.passwordDTO` y en `LoginFormDTO.passwordDTO`.** RF-17, RF-19
