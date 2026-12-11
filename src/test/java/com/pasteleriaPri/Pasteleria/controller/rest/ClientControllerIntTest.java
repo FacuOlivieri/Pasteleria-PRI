@@ -10,7 +10,9 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.ObjectMapper;
@@ -36,6 +38,9 @@ public class ClientControllerIntTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Test
     void createClient() throws Exception {
@@ -81,6 +86,86 @@ public class ClientControllerIntTest {
         assertThat(clientInBD.getPhone()).isEqualTo("15500300");
         assertThat(clientInBD.getEmail()).isEqualTo("facu@gmail.com");
 
+    }
+
+    private static final String TOO_WEAK = "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula, un número y un carácter especial.";
+    private static final String TOO_LONG = "La contraseña es demasiado larga (máximo 72 caracteres sin acentos).";
+    private static final String NAME_REQUIRED = "El nombre es obligatorio.";
+    private static final String DUPLICATE = "Ya existe una cuenta con ese email";
+
+    private ClientDTO validClient(String email, String password) {
+        return ClientDTO.builder()
+                .usernameDTO("Ana")
+                .surnameDTO("Perez")
+                .addressDTO("Calle 123")
+                .cityDTO("Cordoba")
+                .phoneDTO("15500300")
+                .emailDTO(email)
+                .passwordDTO(password)
+                .build();
+    }
+
+    private ResultActions register(ClientDTO dto) throws Exception {
+        return mockMvc.perform(post("/api/pasteleria/client/create")
+                .contentType(MediaType.APPLICATION_JSON)
+                .characterEncoding(StandardCharsets.UTF_8)
+                .content(objectMapper.writeValueAsString(dto)));
+    }
+
+    private String body(ResultActions result) throws Exception {
+        return result.andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void registerStoresHashAndNeverReturnsPasswordOrHash() throws Exception {
+        String email = "hash-ok@test.com";
+        String raw = "Abcd1234!";
+
+        ResultActions result = register(validClient(email, raw)).andExpect(status().isCreated());
+
+        Client stored = repo.findAll().stream()
+                .filter(c -> email.equals(c.getEmail())).findFirst().orElseThrow();
+        assertThat(stored.getPassword()).isNotEqualTo(raw);
+        assertThat(passwordEncoder.matches(raw, stored.getPassword())).isTrue();
+        assertThat(body(result)).doesNotContain(raw).doesNotContain(stored.getPassword());
+    }
+
+    @Test
+    void registerWeakPasswordReturns400() throws Exception {
+        ResultActions result = register(validClient("weak@test.com", "abc"))
+                .andExpect(status().isBadRequest());
+        assertThat(body(result)).contains(TOO_WEAK);
+    }
+
+    @Test
+    void registerPasswordOver72BytesReturns400() throws Exception {
+        ResultActions result = register(validClient("long@test.com", "Aa1!" + "a".repeat(69)))
+                .andExpect(status().isBadRequest());
+        assertThat(body(result)).contains(TOO_LONG);
+    }
+
+    @Test
+    void registerBlankNameAndWeakPasswordReturnsOne400WithBothMessages() throws Exception {
+        ClientDTO dto = validClient("both@test.com", "abc");
+        dto.setUsernameDTO("  ");
+        ResultActions result = register(dto).andExpect(status().isBadRequest());
+        assertThat(body(result)).contains(NAME_REQUIRED).contains(TOO_WEAK);
+    }
+
+    @Test
+    void registerDuplicateEmailReturns409() throws Exception {
+        register(validClient("dup@test.com", "Abcd1234!")).andExpect(status().isCreated());
+        ResultActions result = register(validClient("dup@test.com", "Abcd1234!"))
+                .andExpect(status().isConflict());
+        assertThat(body(result)).contains(DUPLICATE);
+    }
+
+    @Test
+    void registerInvalidDataWithDuplicateEmailReturns400() throws Exception {
+        register(validClient("dup2@test.com", "Abcd1234!")).andExpect(status().isCreated());
+        ResultActions result = register(validClient("dup2@test.com", "abc"))
+                .andExpect(status().isBadRequest());
+        assertThat(body(result)).contains(TOO_WEAK).doesNotContain(DUPLICATE);
     }
 
 

@@ -20,7 +20,7 @@ Prerrequisito: el usuario aprueba la dependencia `org.springframework.security:s
 [x] **T6. `Mapper.toClientDTO` deja de copiar la contraseña; `@ToString.Exclude` en `ClientDTO.passwordDTO` y en `LoginFormDTO.passwordDTO`.** RF-17, RF-19
   - Hecho cuando: `MapperTest` comprueba que `toClientDTO(...).getPasswordDTO()` y `toOrderDTO(...).getClientDTO().getPasswordDTO()` son null y que `toString()` de ambos DTOs no contiene la contraseña. Verde.
 
-[ ] **T7. `ClientRestController`: `@ExceptionHandler` para `InvalidClientDataException` (400) y `DuplicateEmailException` (409) con `ProblemDetail`; tests del registro por la API.** RF-4, RF-14, RF-15, RF-17
+[x] **T7. `ClientRestController`: `@ExceptionHandler` para `InvalidClientDataException` (400) y `DuplicateEmailException` (409) con `ProblemDetail`; tests del registro por la API.** RF-4, RF-14, RF-15, RF-17
   - Hecho cuando: `ClientControllerIntTest` cubre: alta OK (en la BD está el hash, `matches` da true, y el cuerpo no contiene ni la contraseña ni el hash), contraseña débil (400 con el mensaje), nombre en blanco + débil (un 400 con ambos mensajes), email duplicado (409 con "Ya existe una cuenta con ese email") e inválido + duplicado (400). Verde.
 
 [ ] **T8. Tests de actualización y consulta por la API.** RF-10, RF-11, RF-12, RF-16, RF-17
