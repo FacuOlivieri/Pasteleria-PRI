@@ -5,9 +5,11 @@ import com.pasteleriaPri.Pasteleria.entity.Cart;
 import com.pasteleriaPri.Pasteleria.entity.ProductBox;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -17,6 +19,11 @@ public class Validator {
     private static final Pattern LOWERCASE = Pattern.compile("[a-z]");
     private static final Pattern DIGIT = Pattern.compile("[0-9]");
     private static final Pattern SPECIAL_CHAR = Pattern.compile("[^A-Za-z0-9]");
+
+    static final int MAX_PASSWORD_BYTES = 72;
+    static final String PASSWORD_REQUIRED = "La contraseña es obligatoria.";
+    static final String PASSWORD_TOO_LONG = "La contraseña es demasiado larga (máximo 72 caracteres sin acentos).";
+    static final String PASSWORD_TOO_WEAK = "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula, un número y un carácter especial.";
 
     private static final Set<String> ALLOWED_IMAGE_CONTENT_TYPES = Set.of("image/jpeg", "image/png");
     private static final Set<String> ALLOWED_IMAGE_EXTENSIONS = Set.of(".jpg", ".jpeg", ".png");
@@ -52,16 +59,31 @@ public class Validator {
         if (isBlank(clientDTO.getCityDTO())) {
             errors.add("La ciudad es obligatoria.");
         }
-        if (isBlank(clientDTO.getPasswordDTO())) {
-            errors.add("La contraseña es obligatoria.");
-        } else if (!validatePassword(clientDTO.getPasswordDTO())) {
-            errors.add("La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula, un número y un carácter especial.");
-        }
+        passwordError(clientDTO.getPasswordDTO()).ifPresent(errors::add);
 
         return errors;
     }
 
-    private static boolean isBlank(String value) {
+    /** First failing password rule (blank -> too long -> weak), or empty. Never trims the input. */
+    public static Optional<String> passwordError(String rawPassword) {
+        if (isBlank(rawPassword)) {
+            return Optional.of(PASSWORD_REQUIRED);
+        }
+        if (exceedsMaxPasswordBytes(rawPassword)) {
+            return Optional.of(PASSWORD_TOO_LONG);
+        }
+        if (!validatePassword(rawPassword)) {
+            return Optional.of(PASSWORD_TOO_WEAK);
+        }
+        return Optional.empty();
+    }
+
+    /** BCrypt only uses the first 72 bytes, so longer inputs must be rejected before encode/matches. */
+    public static boolean exceedsMaxPasswordBytes(String rawPassword) {
+        return rawPassword != null && rawPassword.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES;
+    }
+
+    public static boolean isBlank(String value) {
         return value == null || value.isBlank();
     }
 

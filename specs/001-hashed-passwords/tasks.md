@@ -5,7 +5,7 @@ Prerrequisito: el usuario aprueba la dependencia `org.springframework.security:s
 [x] **T1. Agregar `spring-security-crypto` al `pom.xml` (sin versión, la gestiona el BOM) y crear `config/PasswordEncoderConfig` con el bean `PasswordEncoder` BCrypt.** RNF-1, RNF-2
   - Hecho cuando: un test que hace autowire del `PasswordEncoder` comprueba que dos `encode("Abcd1234!")` dan resultados distintos y que los dos pasan `matches`, y `./mvnw test` sigue en verde (35 tests o más).
 
-[ ] **T2. `Validator`: `passwordError`, `exceedsMaxPasswordBytes`, `isBlank` público y constantes de mensajes; `validateClientRegistration` usa `passwordError`.** RF-1, RF-2, RF-3
+[x] **T2. `Validator`: `passwordError`, `exceedsMaxPasswordBytes`, `isBlank` público y constantes de mensajes; `validateClientRegistration` usa `passwordError`.** RF-1, RF-2, RF-3
   - Hecho cuando: `ValidatorTest` cubre blanco, solo espacios de más de 72 bytes (-> "obligatoria"), 72 bytes OK, 73 bytes, ñ/acentos con 72 caracteres o menos pero más de 72 bytes, largo y débil (-> solo el mensaje de longitud) y sin trim, con los textos exactos de la spec, y todo está en verde.
 
 [ ] **T3. `ClientService.save` guarda el hash (encoder inyectado con `@Autowired`).** RF-4, RNF-1
