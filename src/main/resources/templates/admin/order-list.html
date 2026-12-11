@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Pedidos', 'admin.css')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+
+    <section class="page-head" data-hero>
+        <div class="page-head__inner">
+            <p class="section__eyebrow" data-hero-item>Panel</p>
+            <h1 class="page-head__title" data-hero-item>Pedidos</h1>
+        </div>
+    </section>
+
+    <section class="section" data-reveal>
+        <div class="section__inner">
+
+            <p class="page-alert page-alert--ok" th:if="${adminMessage}" th:text="${adminMessage}"></p>
+
+            <div class="admin-toolbar">
+                <a class="btn btn--quiet" th:href="@{/pasteleria/admin}">&larr; Volver al panel</a>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(orders)}">
+                <h2>Todavía no hay pedidos</h2>
+                <p>Cuando un cliente compre, va a aparecer acá.</p>
+            </div>
+
+            <div class="admin-table__scroll" th:unless="${#lists.isEmpty(orders)}">
+                <table class="admin-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Pedido</th>
+                        <th scope="col">Fecha</th>
+                        <th scope="col">Recibe</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col"><span class="visually-hidden">Acciones</span></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="order : ${orders}">
+
+                        <td th:text="'#' + ${order.idOrderDTO}">#1</td>
+
+                        <td th:text="${#temporals.format(order.orderDateDTO, 'dd/MM/yyyy')}">01/01/2026</td>
+
+                        <td th:text="${order.recipientNameDTO}">Nombre</td>
+
+                        <td th:text="'$ ' + ${#numbers.formatDecimal(order.paymentDTO?.paymentAmountDTO ?: 0, 1, 'POINT', 2, 'COMMA')}">
+                            $ 0,00
+                        </td>
+
+                        <td>
+                            <span class="admin-badge"
+                                  th:text="${T(com.pasteleriaPri.Pasteleria.helpers.OrderStateLabels).label(order.orderStateDTO)}">Confirmado</span>
+                        </td>
+
+                        <td>
+                            <div class="admin-row-actions">
+                                <a class="btn btn--quiet"
+                                   th:href="@{/pasteleria/admin/order/{id}(id=${order.idOrderDTO})}">Ver</a>
+                            </div>
+                        </td>
+
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+</body>
+</html>

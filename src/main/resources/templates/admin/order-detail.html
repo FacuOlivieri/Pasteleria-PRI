@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Pedido', 'admin.css')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+
+    <section class="page-head" data-hero>
+        <div class="page-head__inner">
+            <p class="section__eyebrow" data-hero-item>Panel</p>
+            <h1 class="page-head__title" data-hero-item
+                th:text="'Pedido #' + ${order.idOrderDTO}">Pedido #1</h1>
+        </div>
+    </section>
+
+    <section class="section" data-reveal>
+        <div class="section__inner section__inner--narrow">
+
+            <p class="page-alert page-alert--ok" th:if="${adminMessage}" th:text="${adminMessage}"></p>
+            <p class="form-alert form-alert--error" th:if="${adminError}" th:text="${adminError}"></p>
+
+            <div class="admin-toolbar">
+                <a class="btn btn--quiet" th:href="@{/pasteleria/admin/order}">&larr; Volver a pedidos</a>
+            </div>
+
+            <div class="admin-form">
+
+                <dl class="checkout-receipt__facts">
+                    <div class="checkout-receipt__fact">
+                        <dt>Recibe</dt>
+                        <dd th:text="${order.recipientNameDTO}">Nombre</dd>
+                    </div>
+                    <div class="checkout-receipt__fact">
+                        <dt>Email</dt>
+                        <dd th:text="${order.recipientEmailDTO}">email</dd>
+                    </div>
+                    <div class="checkout-receipt__fact">
+                        <dt>Teléfono</dt>
+                        <dd th:text="${order.recipientPhoneDTO}">Teléfono</dd>
+                    </div>
+                    <div class="checkout-receipt__fact">
+                        <dt>Dirección</dt>
+                        <dd th:text="${order.destinationAddressDTO}">Dirección</dd>
+                    </div>
+                    <div class="checkout-receipt__fact">
+                        <dt>Fecha</dt>
+                        <dd th:text="${#temporals.format(order.orderDateDTO, 'dd/MM/yyyy')}">01/01/2026</dd>
+                    </div>
+                </dl>
+
+                <ul class="checkout-summary__list">
+                    <li class="checkout-summary__line" th:each="detail : ${order.orderDetailsDTO}">
+                        <span class="checkout-summary__name">
+                            <span th:text="${detail.productNameDTO}">Producto</span>
+                            <span class="checkout-summary__qty" th:text="'× ' + ${detail.quantityDTO}">× 1</span>
+                        </span>
+                        <span class="checkout-summary__subtotal"
+                              th:text="'$ ' + ${#numbers.formatDecimal(detail.subtotalDTO, 1, 'POINT', 2, 'COMMA')}">
+                            $ 0,00
+                        </span>
+                    </li>
+                </ul>
+
+                <div class="checkout-summary__total" th:if="${order.paymentDTO != null}">
+                    <span>Total</span>
+                    <span th:text="'$ ' + ${#numbers.formatDecimal(order.paymentDTO.paymentAmountDTO, 1, 'POINT', 2, 'COMMA')}">
+                        $ 0,00
+                    </span>
+                </div>
+
+                <form class="admin-form__actions" method="post"
+                      th:action="@{/pasteleria/admin/order/{id}/state(id=${order.idOrderDTO})}">
+                    <div class="field" style="flex:1; margin-bottom:0;">
+                        <label for="orderState">Estado</label>
+                        <select id="orderState" name="orderState">
+                            <option th:each="state : ${orderStates}"
+                                    th:value="${state}"
+                                    th:selected="${state == order.orderStateDTO}"
+                                    th:text="${T(com.pasteleriaPri.Pasteleria.helpers.OrderStateLabels).label(state)}">Estado</option>
+                        </select>
+                    </div>
+                    <button class="btn btn--primary" type="submit">Actualizar estado</button>
+                </form>
+
+                <!--
+                  Separado a propósito del cambio de estado: la pastelera puede
+                  corregir un estado sin volver a avisarle al cliente, o reenviar
+                  el aviso sin tocar el estado.
+                -->
+                <form class="admin-form__actions" method="post"
+                      th:action="@{/pasteleria/admin/order/{id}/notify(id=${order.idOrderDTO})}">
+                    <p style="margin:0; flex:1; font-size:.92rem; color:var(--color-primary); opacity:.8;">
+                        Le manda un mail a <span th:text="${order.recipientEmailDTO}">email</span> avisando el estado actual.
+                    </p>
+                    <button class="btn btn--outline" type="submit">Notificar cliente</button>
+                </form>
+
+            </div>
+
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+</body>
+</html>

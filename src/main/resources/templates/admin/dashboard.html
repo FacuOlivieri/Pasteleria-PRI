@@ -36,15 +36,13 @@
                     <a class="btn btn--primary" th:href="@{/pasteleria/admin/product}">Gestionar productos</a>
                 </article>
 
-                <!-- Órdenes: la gestión de estados queda para más adelante, según el
-                     documento de cambios. La tarjeta muestra que existe el lugar. -->
-                <article class="admin-card admin-card--muted">
-                    <p class="admin-card__count">&mdash;</p>
+                <article class="admin-card">
+                    <p class="admin-card__count" th:text="${orderCount}">0</p>
                     <h2 class="admin-card__title">Pedidos</h2>
                     <p class="admin-card__text">
-                        Cambiar el estado de los pedidos de los clientes. Todavía no está disponible.
+                        Ver el estado de los pedidos y avisarle al cliente cuando cambia.
                     </p>
-                    <span class="btn btn--outline is-disabled" aria-disabled="true">Próximamente</span>
+                    <a class="btn btn--primary" th:href="@{/pasteleria/admin/order}">Gestionar pedidos</a>
                 </article>
 
             </div>

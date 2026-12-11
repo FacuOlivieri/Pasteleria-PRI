@@ -1,9 +1,13 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
+import com.pasteleriaPri.Pasteleria.entity.OrderState;
 import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
 import com.pasteleriaPri.Pasteleria.service.IAdminProductService;
+import com.pasteleriaPri.Pasteleria.service.IEmailService;
+import com.pasteleriaPri.Pasteleria.service.IOrderService;
 import com.pasteleriaPri.Pasteleria.service.IProductTypeService;
+import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -12,6 +16,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
@@ -32,9 +37,16 @@ public class AdminWebController {
     @Autowired
     private IProductTypeService productTypeService;
 
+    @Autowired
+    private IOrderService orderService;
+
+    @Autowired
+    private IEmailService emailService;
+
     @GetMapping
     public String dashboard(Model model) {
         model.addAttribute("productCount", adminProductService.findAll().size());
+        model.addAttribute("orderCount", orderService.findAll().size());
         return "admin/dashboard";
     }
 
@@ -92,5 +104,42 @@ public class AdminWebController {
         adminProductService.delete(id);
         redirectAttributes.addFlashAttribute("adminMessage", "Producto eliminado.");
         return "redirect:/pasteleria/admin/product";
+    }
+
+    @GetMapping("/order")
+    public String orderList(Model model) {
+        model.addAttribute("orders", orderService.findAll());
+        return "admin/order-list";
+    }
+
+    @GetMapping("/order/{id}")
+    public String orderDetail(@PathVariable Long id, Model model) {
+        model.addAttribute("order", orderService.findById(id).orElseThrow());
+        model.addAttribute("orderStates", OrderState.values());
+        return "admin/order-detail";
+    }
+
+    @PostMapping("/order/{id}/state")
+    public String changeOrderState(@PathVariable Long id, @RequestParam OrderState orderState,
+                                    RedirectAttributes redirectAttributes) {
+        orderService.updateOrderState(id, orderState);
+        redirectAttributes.addFlashAttribute("adminMessage", "Estado actualizado.");
+        return "redirect:/pasteleria/admin/order/" + id;
+    }
+
+    /**
+     * Its own button, separate from changing the state: an admin fixing a
+     * mis-click should not have to spam the customer, and re-sending a
+     * notification should not require touching the state again.
+     */
+    @PostMapping("/order/{id}/notify")
+    public String notifyCustomer(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            emailService.sendOrderStatusUpdate(orderService.findById(id).orElseThrow());
+            redirectAttributes.addFlashAttribute("adminMessage", "Cliente notificado.");
+        } catch (MessagingException | RuntimeException e) {
+            redirectAttributes.addFlashAttribute("adminError", "No se pudo enviar el mail.");
+        }
+        return "redirect:/pasteleria/admin/order/" + id;
     }
 }
