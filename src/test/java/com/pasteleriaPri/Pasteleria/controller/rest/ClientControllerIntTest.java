@@ -46,7 +46,7 @@ public class ClientControllerIntTest {
                 .cityDTO("San Justo")
                 .phoneDTO("15500300")
                 .emailDTO("facu@gmail.com")
-                .passwordDTO("1234")
+                .passwordDTO("Abcd1234!")
                 .ordersDTO(null)
                 .build();
 
@@ -64,10 +64,10 @@ public class ClientControllerIntTest {
 
 
         Client clientInBD = repo.findAll().stream()
-                .filter(client -> "Facu".equals(clientDTO.getUsernameDTO()))
-                .filter(client -> "Lopez".equals(clientDTO.getSurnameDTO()))
-                .filter(client -> "Jujuy 3030".equals(clientDTO.getAddressDTO()))
-                .filter(client -> "email".equals(clientDTO.getEmailDTO()))
+                .filter(client -> "Facu".equals(client.getUsername()))
+                .filter(client -> "Lopez".equals(client.getSurname()))
+                .filter(client -> "Jujuy 3030".equals(client.getAddress()))
+                .filter(client -> "facu@gmail.com".equals(client.getEmail()))
                 .findFirst()
                 .orElseThrow(() -> new NotFoundException("CLIENT NOT FOUND"));
 

@@ -46,7 +46,10 @@ public class ClientServiceTest {
         ClientDTO clientDTO = ClientDTO.builder()
                 .usernameDTO("Facundo")
                 .surnameDTO("Lopez")
-                .passwordDTO("1234")
+                .phoneDTO("15300200")
+                .addressDTO("Jujuy 3030")
+                .cityDTO("San Justo")
+                .passwordDTO("Abcd1234!")
                 .emailDTO("facu@gmail.com")
                 .build();
 
@@ -54,7 +57,7 @@ public class ClientServiceTest {
                 .username("Facundo")
                 .surname("Lopez")
                 .email("facu@gmail.com")
-                .password("1234")
+                .password("Abcd1234!")
                 .build();
         when(clientRepoMock.save(any(Client.class))).thenReturn(client);
 
@@ -64,7 +67,7 @@ public class ClientServiceTest {
         assertNotNull(newClient);
         assertEquals("Facundo", clientCaptor.getValue().getUsername());
         assertEquals("Lopez", clientCaptor.getValue().getSurname());
-        assertEquals("1234", clientCaptor.getValue().getPassword());
+        assertEquals("Abcd1234!", clientCaptor.getValue().getPassword());
         assertEquals("facu@gmail.com", clientCaptor.getValue().getEmail());
 
     }
@@ -209,7 +212,10 @@ public class ClientServiceTest {
                 .usernameDTO("Otro")
                 .surnameDTO("Cliente")
                 .emailDTO("facu@gmail.com")
-                .passwordDTO("5678")
+                .phoneDTO("15450200")
+                .addressDTO("Jujuy 3030")
+                .cityDTO("San Justo")
+                .passwordDTO("Abcd5678!")
                 .build();
 
         assertThrows(DuplicateEmailException.class, () -> clientService.save(clientDTO));
