@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 import java.util.List;
 
@@ -25,6 +26,7 @@ public class ClientDTO {
     private String cityDTO;
     private String phoneDTO;
     private String emailDTO;
+    @ToString.Exclude
     private String passwordDTO;
 
     // Mapped entity -> DTO only, for the same reason as idClientDTO above but

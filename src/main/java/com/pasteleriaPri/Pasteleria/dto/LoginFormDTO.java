@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 /**
  * Backs the sign-in form only.
@@ -20,6 +21,7 @@ import lombok.NoArgsConstructor;
 public class LoginFormDTO {
 
     private String emailDTO;
+    @ToString.Exclude
     private String passwordDTO;
 
 }

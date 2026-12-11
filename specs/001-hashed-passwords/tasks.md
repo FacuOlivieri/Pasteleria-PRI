@@ -17,7 +17,7 @@ Prerrequisito: el usuario aprueba la dependencia `org.springframework.security:s
 [x] **T5. `ClientService.update`: si la contraseña está en blanco conserva el hash; si no, la valida, y si es válida la re-hashea; si es inválida lanza `InvalidClientDataException` sin llamar a `save`.** RF-10, RF-11, RF-12, RF-13
   - Hecho cuando: `updateClient` usa una contraseña válida (reemplaza `:89`/`:101`). Hay tests para null, "" y espacios de más de 72 bytes (conserva el hash), débil y 73 bytes (excepción con el mensaje exacto y `never().save`), y para que los demás campos se actualicen como hoy. Verde.
 
-[ ] **T6. `Mapper.toClientDTO` deja de copiar la contraseña; `@ToString.Exclude` en `ClientDTO.passwordDTO` y en `LoginFormDTO.passwordDTO`.** RF-17, RF-19
+[x] **T6. `Mapper.toClientDTO` deja de copiar la contraseña; `@ToString.Exclude` en `ClientDTO.passwordDTO` y en `LoginFormDTO.passwordDTO`.** RF-17, RF-19
   - Hecho cuando: `MapperTest` comprueba que `toClientDTO(...).getPasswordDTO()` y `toOrderDTO(...).getClientDTO().getPasswordDTO()` son null y que `toString()` de ambos DTOs no contiene la contraseña. Verde.
 
 [ ] **T7. `ClientRestController`: `@ExceptionHandler` para `InvalidClientDataException` (400) y `DuplicateEmailException` (409) con `ProblemDetail`; tests del registro por la API.** RF-4, RF-14, RF-15, RF-17

@@ -17,7 +17,7 @@ public class Mapper {
                 .usernameDTO(client.getUsername())
                 .surnameDTO(client.getSurname())
                 .emailDTO(client.getEmail())
-                .passwordDTO(client.getPassword())
+                // passwordDTO is input-only: the stored hash never leaves the entity.
                 .phoneDTO(client.getPhone())
                 .addressDTO(client.getAddress())
                 .cityDTO(client.getCity())
