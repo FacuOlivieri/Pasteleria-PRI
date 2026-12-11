@@ -5,14 +5,16 @@ Spring Boot 4.1.0 / Java 21 e-commerce backend and frontend with Thymeleaf for a
 ## Commands
 
 ```bash
-mvn spring-boot:run                                   # run the app (defaults to no active profile -> H2 in-memory, see below)
-mvn test                                               # run all tests
-mvn test -Dtest=ClientServiceTest                      # run a single test class
-mvn test -Dtest=ClientServiceTest#createClient          # run a single test method
-mvn -Dspring.profiles.active=dev spring-boot:run        # run with a specific profile
+./mvnw spring-boot:run                                 # run the app (no active profile is forced, see below)
+./mvnw test                                            # run all tests
+./mvnw test -Dtest=ClientServiceTest                   # run a single test class
+./mvnw test -Dtest=ClientServiceTest#createClient      # run a single test method
+./mvnw -Dspring.profiles.active=dev spring-boot:run    # run with a specific profile
 ```
 
-There is no separate lint/format tool configured — rely on `mvn test` (surefire) and compilation for validation.
+Use the Maven wrapper (`./mvnw`, or `.\mvnw.cmd` in PowerShell): `mvn` is not on the PATH of this machine's shell.
+
+There is no separate lint/format tool configured — rely on `./mvnw test` (surefire) and compilation for validation.
 
 ## Architecture
 
@@ -30,11 +32,19 @@ controller (@RestController | @Controller) -> service interface + impl (@Service
 - **Services** are split into an interface (`IXxxService`) and implementation (`XxxService`), injected via `@Autowired` field injection (not constructor injection) — follow this pattern for new services.
 - **DTOs vs entities**: controllers and services never leak JPA entities across the API boundary — everything crossing the controller layer is a `dto/*DTO` (Lombok `@Builder`). Conversion between entity and DTO is centralized in one static class, `helpers/Mapper.java` (no MapStruct/ModelMapper) — add new conversions there rather than inlining mapping logic in services.
 - **Not-found handling**: `exception/NotFoundException` is thrown from services (`repository.findById(...).orElseThrow(...)`) — note it extends `NullPointerException`, not `RuntimeException`, which is unusual and matters if you're writing `catch`/`@ExceptionHandler` logic around it.
-- **`helpers/Validator.java`** is a stub (all methods return `null`) — not wired into any service yet. Don't assume validation is happening anywhere it isn't explicitly called.
+- **`helpers/Validator.java`** is no longer a stub: `validateClientRegistration` (required fields + password strength: 8+ chars with upper, lower, digit and special char) is called from `ClientService.save`, which throws `InvalidClientDataException`; `validateImageFile` checks uploaded product images. Validation only happens where it is explicitly called — don't assume it elsewhere. Test data for registration must satisfy these rules.
 - **SOLID Principles**: Maintain use of SOLID principles.
-- **/spec**: documentation to apply Spec Driven Development: `constitution/` (mision, road-map, tech-stack),
-`features/NNN-name` (spec, plan, tasks)
-- `AGENTS.md`: operative guide of the proyect
+
+### Spec Driven Development (SDD)
+
+Rules and flow live in the `sdd` skill; project files are:
+
+- `docs/constitution.md` — non-negotiable principles of this project.
+- `specs/NNN-name/` — `spec.md`, `plan.md`, `tasks.md` for each feature.
+- `MEMORY.md` (repo root) — current stage and decisions; updated at the end of each SDD phase.
+- `.claude/agents/` — `coordinator` (main agent: `claude --agent coordinator`), `planner` (spec/plan/tasks, never writes code), `implementer` (one task per call, tests first), `reviewer` (read-only QA and RF-by-RF validation).
+
+Small changes that don't deserve a spec go through `/feature`. The user approves every phase and makes the commit after each task.
 
 
 ### Entity relationships
@@ -50,10 +60,10 @@ controller (@RestController | @Controller) -> service interface + impl (@Service
 
 ### Persistence / profiles
 
-- Three Spring profiles via `application-{dev,prod,test}.properties`; `application.properties` itself only sets `spring.application.name` (no active profile is forced there).
+- Spring profiles via `application-{dev,prod,test,local}.properties`; `application.properties` itself only sets `spring.application.name` (no active profile is forced there).
 - `test` profile: H2 in-memory (`create-drop`), used by `@SpringBootTest`/`@ActiveProfiles("test")` integration tests.
 - MySQL driver (`mysql-connector-j`) is a runtime dependency for non-test/dev use; H2 console dependency is also present.
-- Email sending config (`config/EmailConfig.java`) reads `email.username`/`email.password` from `classpath:email.properties` and builds the `JavaMailSender` bean for Gmail SMTP. `EmailService`/`EmailController` are currently incomplete/WIP (email sending logic and endpoints are stubbed out).
+- Email sending config (`config/EmailConfig.java`) reads `email.username`/`email.password` from `classpath:email.properties` and builds the `JavaMailSender` bean for Gmail SMTP. `EmailService` sends the home-page contact message and the order-confirmation emails (to the shop and to the order's recipient). `CheckoutService` calls them after the order is saved and only logs a failure — a broken mail server must never make a saved order look failed.
 
 ### Testing conventions
 
@@ -75,6 +85,8 @@ After validating tha everything is in order and validated, make a commit to the 
 - "feat: (.....)" when creating a new feature
 - "fix: (.....)" when fixing a bug or modifying an existing file
 - "test: (.....)" for new Unit Test and Integration Test
+
+No `Co-Authored-By` or AI attribution lines in commit messages.
 
 ## Restrictions
 - Don't install dependencies without asking
