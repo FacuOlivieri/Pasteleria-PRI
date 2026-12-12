@@ -33,6 +33,8 @@ public class ClientWebController {
         try {
             clientService.save(clientDTO);
         } catch (DuplicateEmailException | InvalidClientDataException e) {
+            // Never echo the password back into the re-rendered form (RF-5).
+            clientDTO.setPasswordDTO(null);
             redirectAttributes.addFlashAttribute("registerError", e.getMessage());
             redirectAttributes.addFlashAttribute("clientDTO", clientDTO);
             return "redirect:/pasteleria/client/new";
