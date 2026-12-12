@@ -1,5 +1,5 @@
 # Spec 001 — Contraseñas protegidas con hash
-Estado: aprobada
+Estado: implementada
 
 ## Contexto y objetivo
 
