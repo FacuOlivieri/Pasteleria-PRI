@@ -29,5 +29,5 @@ Prerrequisito: el usuario aprueba la dependencia `org.springframework.security:s
 [x] **T9. `ClientWebController` vacía la contraseña antes del flash; tests web de registro y login, y captura de la salida.** RF-5, RF-6, RF-7, RF-8, RF-9, RF-19
   - Hecho cuando: `ClientWebIntTest` comprueba que un registro web inválido deja `clientDTO.passwordDTO` null en el flash; que el login correcto redirige a `/pasteleria`; que contraseña incorrecta, email desconocido y 73 bytes redirigen a `/pasteleria/login` con `loginError` = "El email o la contraseña no son correctos."; y que, con `OutputCaptureExtension`, la salida durante registro, login y update no contiene ni la contraseña ni el hash. Verde.
 
-[ ] **T10. `DevDataSeeder.seedAdmin` guarda el hash del admin; propuesta de actualización de la constitución.** RF-18
+[x] **T10. `DevDataSeeder.seedAdmin` guarda el hash del admin; propuesta de actualización de la constitución.** RF-18
   - Hecho cuando: `DevDataSeederTest` comprueba que la contraseña guardada no es "Pasteleria1!" y que `matches("Pasteleria1!")` da true, y que no se guarda nada si el email ya existe. La suite completa está en verde. Se le presenta al usuario el cambio a "Deuda conocida" de `docs/constitution.md` (requiere su aprobación) y el paso manual: recrear toda la base local y comprobar el login del admin.

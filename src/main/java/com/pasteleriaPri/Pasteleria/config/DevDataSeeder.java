@@ -11,6 +11,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -42,7 +43,7 @@ public class DevDataSeeder {
      * is the same job, done once, with an UPDATE by hand.
      */
     @Bean
-    public CommandLineRunner seedAdmin(ClientRepository clientRepository) {
+    public CommandLineRunner seedAdmin(ClientRepository clientRepository, PasswordEncoder passwordEncoder) {
         return args -> {
             String adminEmail = "pastelera@pasteleriapri.com";
 
@@ -54,11 +55,9 @@ public class DevDataSeeder {
                     .username("Pri")
                     .surname("Pastelera")
                     .email(adminEmail)
-                    // Plain text, like every other password in this project - there
-                    // is no hashing anywhere yet. Fine for an in-memory dev profile,
-                    // and one more reason this account must never reach production
-                    // as-is.
-                    .password("Pasteleria1!")
+                    // Stored hashed, like every client password. The known dev password
+                    // still means this account must never reach production as-is.
+                    .password(passwordEncoder.encode("Pasteleria1!"))
                     .phone("1100000000")
                     .address("Av. Corrientes 1234")
                     .city("Buenos Aires")
