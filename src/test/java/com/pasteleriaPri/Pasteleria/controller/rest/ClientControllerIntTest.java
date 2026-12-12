@@ -1,6 +1,11 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
+import com.pasteleriaPri.Pasteleria.entity.Product;
+import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
+import java.util.List;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
@@ -20,7 +25,10 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -35,6 +43,9 @@ public class ClientControllerIntTest {
 
     @Autowired
     private ClientRepository repo;
+
+    @Autowired
+    private ProductRepository productRepo;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -166,6 +177,139 @@ public class ClientControllerIntTest {
         ResultActions result = register(validClient("dup2@test.com", "abc"))
                 .andExpect(status().isBadRequest());
         assertThat(body(result)).contains(TOO_WEAK).doesNotContain(DUPLICATE);
+    }
+
+    // ---- T8: update and read endpoints ----
+
+    private static final String RAW = "Abcd1234!";
+
+    private Client registerAndLoad(String email) throws Exception {
+        register(validClient(email, RAW)).andExpect(status().isCreated());
+        return repo.findByEmail(email).orElseThrow();
+    }
+
+    private ResultActions update(Long id, ClientDTO dto) throws Exception {
+        return mockMvc.perform(put("/api/pasteleria/client/" + id)
+                .contentType(MediaType.APPLICATION_JSON)
+                .characterEncoding(StandardCharsets.UTF_8)
+                .content(objectMapper.writeValueAsString(dto)));
+    }
+
+    private ClientDTO edit(Client c, String password) {
+        ClientDTO dto = validClient(c.getEmail(), password);
+        dto.setUsernameDTO("Changed");
+        return dto;
+    }
+
+    @Test
+    void updateWithoutPasswordKeepsHashAndLoginStillWorks() throws Exception {
+        String[] blanks = {null, "", "   "};
+        for (int i = 0; i < blanks.length; i++) {
+            String email = "keep-" + i + "@test.com";
+            Client before = registerAndLoad(email);
+            String hashBefore = before.getPassword();
+
+            update(before.getIdClient(), edit(before, blanks[i])).andExpect(status().isOk());
+
+            Client after = repo.findByEmail(email).orElseThrow();
+            assertThat(after.getPassword()).isEqualTo(hashBefore);
+            assertThat(passwordEncoder.matches(RAW, after.getPassword())).isTrue();
+        }
+    }
+
+    @Test
+    void updateWithBlankPasswordUpdatesOtherFields() throws Exception {
+        Client before = registerAndLoad("fields@test.com");
+        update(before.getIdClient(), edit(before, "")).andExpect(status().isOk());
+        Client after = repo.findByEmail("fields@test.com").orElseThrow();
+        assertThat(after.getUsername()).isEqualTo("Changed");
+        assertThat(after.getPassword()).isEqualTo(before.getPassword());
+    }
+
+    @Test
+    void updateWithNewValidPasswordStoresNewHash() throws Exception {
+        Client before = registerAndLoad("newpass@test.com");
+        String newRaw = "Zyxw9876?";
+        ResultActions result = update(before.getIdClient(), edit(before, newRaw)).andExpect(status().isOk());
+
+        Client after = repo.findByEmail("newpass@test.com").orElseThrow();
+        assertThat(after.getPassword()).isNotEqualTo(before.getPassword()).isNotEqualTo(newRaw);
+        assertThat(passwordEncoder.matches(newRaw, after.getPassword())).isTrue();
+        assertThat(passwordEncoder.matches(RAW, after.getPassword())).isFalse();
+        assertThat(body(result)).doesNotContain(newRaw).doesNotContain(after.getPassword());
+    }
+
+    @Test
+    void updateWithWeakPasswordReturns400AndChangesNothing() throws Exception {
+        assertRejectedUpdate("weakupd@test.com", "abc", TOO_WEAK);
+    }
+
+    @Test
+    void updateWithPasswordOver72BytesReturns400AndChangesNothing() throws Exception {
+        assertRejectedUpdate("longupd@test.com", "Aa1!" + "a".repeat(69), TOO_LONG);
+    }
+
+    private void assertRejectedUpdate(String email, String badPassword, String message) throws Exception {
+        Client before = registerAndLoad(email);
+        ResultActions result = update(before.getIdClient(), edit(before, badPassword))
+                .andExpect(status().isBadRequest());
+        assertThat(body(result)).contains(message);
+
+        Client after = repo.findByEmail(email).orElseThrow();
+        assertThat(after.getPassword()).isEqualTo(before.getPassword());
+        assertThat(after.getUsername()).isEqualTo("Ana");
+    }
+
+    @Test
+    void updateUnknownIdKeepsCurrentBehaviourNotFoundExceptionPropagates() {
+        // Pinned as-is: NotFoundException is not handled by this controller (out of scope of spec 001).
+        assertThatThrownBy(() -> update(999_999L, validClient("ghost@test.com", RAW)))
+                .hasRootCauseInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void getByIdGetAllAndPutBodiesNeverContainPasswordOrHash() throws Exception {
+        Client stored = registerAndLoad("leak@test.com");
+        String hash = stored.getPassword();
+
+        String one = body(mockMvc.perform(get("/api/pasteleria/client/" + stored.getIdClient()))
+                .andExpect(status().isOk()));
+        String all = body(mockMvc.perform(get("/api/pasteleria/client")).andExpect(status().isOk()));
+        String put = body(update(stored.getIdClient(), edit(stored, "")).andExpect(status().isOk()));
+
+        for (String text : List.of(one, all, put)) {
+            assertThat(text).doesNotContain(RAW).doesNotContain(hash);
+        }
+        assertThat(one).contains("leak@test.com");
+    }
+
+    @Test
+    void orderResponsesNeverContainClientPasswordOrHash() throws Exception {
+        Client client = registerAndLoad("order-leak@test.com");
+        Product product = productRepo.save(Product.builder()
+                .prodName("Torta").prodPrice(100.0).prodDescription("d").build());
+        OrderRequestDTO request = OrderRequestDTO.builder()
+                .destinationAddressDTO("Calle 1")
+                .clientIdDTO(client.getIdClient())
+                .recipientNameDTO("Ana")
+                .recipientEmailDTO("order-leak@test.com")
+                .recipientPhoneDTO("1550")
+                .productDetailsDTO(List.of(OrderLineRequestDTO.builder()
+                        .productIdDTO(product.getIdProduct()).quantityDTO(1).build()))
+                .build();
+
+        String created = body(mockMvc.perform(post("/api/pasteleria/order/create")
+                .contentType(MediaType.APPLICATION_JSON)
+                .characterEncoding(StandardCharsets.UTF_8)
+                .content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated()));
+        String list = body(mockMvc.perform(get("/api/pasteleria/order")).andExpect(status().isOk()));
+        String byClient = body(mockMvc.perform(get("/api/pasteleria/order/client/" + client.getIdClient()))
+                .andExpect(status().isOk()));
+
+        for (String text : List.of(created, list, byClient)) {
+            assertThat(text).contains("order-leak@test.com")
+                    .doesNotContain(RAW).doesNotContain(client.getPassword());
+        }
     }
 
 

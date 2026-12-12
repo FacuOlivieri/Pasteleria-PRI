@@ -23,7 +23,7 @@ Prerrequisito: el usuario aprueba la dependencia `org.springframework.security:s
 [x] **T7. `ClientRestController`: `@ExceptionHandler` para `InvalidClientDataException` (400) y `DuplicateEmailException` (409) con `ProblemDetail`; tests del registro por la API.** RF-4, RF-14, RF-15, RF-17
   - Hecho cuando: `ClientControllerIntTest` cubre: alta OK (en la BD está el hash, `matches` da true, y el cuerpo no contiene ni la contraseña ni el hash), contraseña débil (400 con el mensaje), nombre en blanco + débil (un 400 con ambos mensajes), email duplicado (409 con "Ya existe una cuenta con ese email") e inválido + duplicado (400). Verde.
 
-[ ] **T8. Tests de actualización y consulta por la API.** RF-10, RF-11, RF-12, RF-16, RF-17
+[x] **T8. Tests de actualización y consulta por la API.** RF-10, RF-11, RF-12, RF-16, RF-17
   - Hecho cuando: los tests de integración comprueban que un PUT con contraseña débil o de 73 bytes da 400 con el mensaje y deja la BD igual (el hash y los demás campos); que un PUT sin contraseña la conserva (el hash guardado no cambia); que un PUT con contraseña válida hace que `matches` dé true con la nueva; y que los cuerpos de GET `/{id}`, GET lista y PUT no contienen la contraseña ni el hash. Verde.
 
 [ ] **T9. `ClientWebController` vacía la contraseña antes del flash; tests web de registro y login, y captura de la salida.** RF-5, RF-6, RF-7, RF-8, RF-9, RF-19
