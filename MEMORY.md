@@ -5,7 +5,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 ## Etapa actual
 - **SDD recién adoptado (2026-12-11).**
 - **Spec 001 `specs/001-hashed-passwords/`** (contraseñas con BCrypt, primer paso hacia Spring Security): **implementada** (T1–T10) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-11). Pendiente solo la verificación manual (ver "Pendiente").
-- **Spec 002 `specs/002-spring-security-web/`** (Spring Security web, CSRF, roles, checkout de invitado): **implementada** (T1–T12, rama `feature/spec-002-spring-security-web`) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-14). Pendientes los pasos manuales de `plan.md` y el merge de la rama.
+- **Spec 002 `specs/002-spring-security-web/`** (Spring Security web, CSRF, roles, checkout de invitado): **implementada** (T1–T12, rama `feature/spec-002-spring-security-web`) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-14). Verificado a mano por el usuario (2026-12-14): login contra MySQL con el perfil `local`, y crear y editar producto con imagen con CSRF activo (V17). Pendientes el resto de los pasos manuales de `plan.md` y el merge de la rama.
 - Constitución: `docs/constitution.md` en **borrador**, pendiente de aprobación.
 - Agentes SDD en `.claude/agents/` adaptados desde otro proyecto (coordinator, planner, implementer, reviewer). Todavía sin probar en un flujo real.
 
