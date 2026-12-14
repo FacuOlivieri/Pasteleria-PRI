@@ -128,12 +128,12 @@ Esta spec no es la 003 (listado de pedidos): aquí solo se decide quién puede u
 - RF-23: SI una escritura de la API llega sin token CSRF o con uno inválido a una ruta a la que la persona sí puede acceder por rol (incluidas las escrituras públicas, también de un invitado), ENTONCES EL SISTEMA responde 403 en JSON, formato único, con el mensaje "Tu sesión venció o la petición ya no es válida. Vuelve a intentarlo.", sin ejecutar la acción y sin cambiar datos. Si la persona no puede acceder a la ruta, gana RF-14 (invitado en ruta protegida) o RF-15 (rol). Este 403 gana también sobre el 403 por cliente ajeno (RF-21).
 - RF-24: EL SISTEMA ofrece una lectura pública de la API, disponible para invitados y para personas con sesión de cualquier rol, que entrega el token CSRF vigente de la sesión y el nombre del encabezado donde mandarlo. Cumple lo siguiente:
   - La respuesta es un JSON con solo dos campos: `token` (el valor del token) y `headerName` (el nombre del encabezado). No incluye ningún dato de la persona, de su rol ni de otros recursos.
-  - El valor entregado es exactamente el que el sistema acepta en ese encabezado para esa sesión, y es el mismo si se pide varias veces dentro de la misma sesión.
+  - El valor entregado sirve como token en el encabezado indicado: el sistema lo acepta en la escritura siguiente de esa sesión. El valor puede ser distinto en cada lectura (el token se entrega enmascarado, como ya lo hace la web); no se promete un valor estable y todo valor entregado dentro de la sesión vigente es aceptado.
   - Si la persona no tiene sesión (invitado), la lectura le crea una y se la entrega en la cookie de sesión, de modo que el token quede asociado a esa sesión y pueda usarse en su próxima escritura.
   - Un GET siempre responde con éxito (nunca 401 ni 403); otros métodos sobre esa ruta dan 405, o 403 por CSRF, según el orden de RF-21. El token solo viaja en el cuerpo de la respuesta, nunca en la URL.
   - La respuesta lleva la cabecera de no almacenar en caché (`Cache-Control: no-store`).
   - No se habilita CORS: una página de otro origen no puede leer la respuesta desde el navegador de la persona.
-- RF-25: CUANDO la sesión se renueva o se invalida (inicio o cierre de sesión), EL SISTEMA no deja válido el token anterior (igual que RF-20 (002)). Quien lo usa debe pedir uno nuevo con la lectura de RF-24; por eso un script sin navegador pide el token, inicia sesión con él y la misma cookie, y pide un token nuevo antes de escribir.
+- RF-25: CUANDO la sesión se renueva o se invalida (inicio o cierre de sesión), EL SISTEMA no acepta ningún token obtenido antes de ese momento (igual que RF-20 (002)). Quien lo usa debe pedir uno nuevo con la lectura de RF-24; por eso un script sin navegador pide el token, inicia sesión con él y la misma cookie, y pide un token nuevo antes de escribir.
 
 ### Misma sesión
 - RF-26: EL SISTEMA reconoce en la API a la misma persona y el mismo rol que en la web, con la misma cookie de sesión y sin ningún otro mecanismo de autenticación. Iniciar y cerrar sesión se hace solo por la web (formulario y cierre de sesión de la spec 002).
@@ -199,7 +199,7 @@ Esta spec no es la 003 (listado de pedidos): aquí solo se decide quién puede u
 - Escritura sin token de un invitado en una escritura pública (crear cliente u orden): 403 por CSRF (RF-22, RF-23).
 - Persona autenticada hace POST a una ruta inexistente: sin token, 403 por CSRF; con token, 404; invitado: 401 (RF-19).
 - Invitado pide el token (RF-24) y lo usa en su siguiente escritura pública con la misma cookie: funciona. Si manda el token sin la cookie de sesión: 403 por CSRF (RF-23, RF-24).
-- Invitado pide el token varias veces en la misma sesión: recibe el mismo valor (RF-24). Cada lectura sin cookie crea una sesión nueva (riesgo aceptado).
+- Invitado pide el token varias veces en la misma sesión: puede recibir valores distintos y todos sirven en la cabecera de su próxima escritura (RF-24). Cada lectura sin cookie crea una sesión nueva (riesgo aceptado).
 - Persona con sesión (CLIENT o ADMIN) pide el token (RF-24): recibe solo `token` y `headerName`, sin datos propios (RF-24, RNF-2).
 - Una página de otro origen intenta leer el token desde el navegador: la respuesta no trae permisos CORS y la lectura se bloquea (RF-24).
 - Sesión vencida: lecturas públicas y RF-24 funcionan; rutas protegidas dan 401; escrituras públicas dan 403 por token inválido hasta que se pida un token nuevo (RF-14, RF-23, RF-24).
@@ -233,6 +233,8 @@ Esta spec no es la 003 (listado de pedidos): aquí solo se decide quién puede u
 - Que un cambio de rol se refleje en sesiones abiertas (igual que la spec 002).
 - Decidir si el listado de clientes vacío debería ser 200 en lugar de 404: sigue 404 como hoy.
 - Cambiar el rol de un cliente por la API (ni el ADMIN): queda fuera por RF-10.
+- Agregar validación nueva de nombre o precio de producto: solo se cubre el fallo de datos que ya existe (por ejemplo un precio que no es número, RF-32).
+- Cambiar la forma en que se entrega el token CSRF (por ejemplo a un valor plano y estable): se mantiene el token enmascarado que ya usa la web.
 
 ### Riesgos conocidos aceptados
 
@@ -249,7 +251,7 @@ Esta spec no es la 003 (listado de pedidos): aquí solo se decide quién puede u
 - Un test demuestra el PUT de cliente (RF-28): la contraseña no cambia, faltan campos obligatorios da 400 sin pisar datos, y el email de otra cuenta da 409; para CLIENT sobre sí mismo y para ADMIN.
 - Tests demuestran RF-30 (órdenes de cliente inexistente 404, listas vacías como hoy), RF-31 (borrado con dependencias 409) y RF-32 (405, 415, 400 de JSON mal formado, de id no numérico y de estado inválido, parámetro de consulta inválido, valor inválido de tipo o tamaño de caja, errores de imagen y de datos de producto, errores del carrito, y 500, todos sin detalles internos y ninguno en 500 salvo el inesperado). Un test demuestra que RF-19 no tapa el 403 por rol (POST de un CLIENT a una ruta de escritura de catálogo) y que el PUT de cliente con su propio email no da 409.
 - Un test demuestra que un CLIENT recibe 403 en la lista general de órdenes y que una persona con rol nulo recibe 403 en las rutas propias (RF-3, RF-13).
-- Un test demuestra la lectura de RF-24: la sirve a un invitado y a una persona con sesión, devuelve solo `token` y `headerName`, trae la cabecera de no almacenar en caché y no trae permisos CORS, el token sirve en la cabecera indicada para una escritura pública, y deja de valer tras iniciar o cerrar sesión (RF-25).
+- Un test demuestra la lectura de RF-24: la sirve a un invitado y a una persona con sesión, devuelve solo `token` y `headerName`, trae la cabecera de no almacenar en caché y no trae permisos CORS, el token obtenido es aceptado en la cabecera indicada para una escritura pública (aunque dos lecturas den valores distintos, ambos sirven), y un token obtenido antes de iniciar o cerrar sesión ya no sirve después (RF-25).
 - Un test con una ruta de prueba no listada demuestra que queda protegida por defecto (RF-12); otro, que no hay redirección al login en la API, ni siquiera en la API de administración (RF-11, RF-14).
 - Un test demuestra que los ids ajenos y los inexistentes son indistinguibles para un CLIENT (RNF-3), incluido el cliente indicado al crear una orden.
 - Un test demuestra que el rol no se puede cambiar ni elevar por la API (RF-9, RF-10), y que `passwordDTO` viene null en las respuestas que devuelven un cliente (RNF-2).
