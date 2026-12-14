@@ -8,12 +8,13 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
 import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 
 /**
- * Transitional security setup: the chain lets every request through so the app
- * behaves as before and AdminInterceptor stays the only access control.
- * Later tasks of spec 002 tighten it.
+ * Wires the security chain. Who may open what is decided only in RouteAccess.
+ * CSRF is still off here (a later task of spec 002 turns it on).
  */
 @Configuration
 @EnableWebSecurity
@@ -21,6 +22,12 @@ public class SecurityConfig {
 
     private static final String LOGIN_URL = "/pasteleria/login";
     private static final String LOGOUT_URL = "/pasteleria/logout";
+
+    @Autowired
+    private RouteAccess routeAccess;
+
+    @Autowired
+    private LoginRedirectEntryPoint loginRedirectEntryPoint;
 
     @Autowired
     private LoginSuccessHandler loginSuccessHandler;
@@ -33,7 +40,14 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
+        http.authorizeHttpRequests(auth -> auth.anyRequest().access(routeAccess))
+                // The API answers with a status; a browser is sent to the login form. Registered
+                // here (before formLogin's own default) so these two win; a single explicit
+                // authenticationEntryPoint(...) would make the mappings be ignored.
+                .exceptionHandling(e -> e
+                        .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(),
+                                PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
+                        .defaultAuthenticationEntryPointFor(loginRedirectEntryPoint, AnyRequestMatcher.INSTANCE))
                 .csrf(csrf -> csrf.disable())
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 // Same session, new id: keeps attributes (the session-scoped cart) and stops fixation.
