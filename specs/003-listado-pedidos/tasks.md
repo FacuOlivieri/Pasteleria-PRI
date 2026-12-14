@@ -25,7 +25,7 @@ Plan: `specs/003-listado-pedidos/plan.md`. Una tarea por vez: tests primero (en 
   - A VERIFICAR dentro de la tarea: que el `th:href` condicional de "Ver" y de "Volver a pedidos" renderiza bien con y sin filtro.
   - Hecho cuando: rojo antes del código; `AdminOrderListIntTest` y la suite completa en verde; los `href` verificados con el HTML real.
 
-[ ] **T6. Redirects de cambio de estado y notificación conservan el filtro (`redirectToDetail`).** RF-14, RF-16
+[x] **T6. Redirects de cambio de estado y notificación conservan el filtro (`redirectToDetail`).** RF-14, RF-16
   - Tests primero (`AdminOrderListIntTest`, POST con `.with(csrf())`; `@MockitoBean IEmailService` para no usar SMTP real): `POST .../state` con `state=preparation` redirige a `/pasteleria/admin/order/{id}?state=preparation` y el estado se guardó; con un estado nuevo distinto del filtro, igual; sin `state` redirige a `/pasteleria/admin/order/{id}` sin parámetro; con `state=inventado` redirige sin parámetro; `POST .../notify` con y sin filtro, con el mail enviado y con el mail fallando (el mock lanza excepción): siempre redirige al detalle con el filtro válido y el flash `adminMessage` / `adminError` queda como hoy.
   - A VERIFICAR dentro de la tarea: el paquete de `@MockitoBean` en esta versión de Spring (`org.springframework.test.context.bean.override.mockito.MockitoBean` es el esperado); se confirma al compilar el test.
   - Hecho cuando: rojo antes del código; `AdminOrderListIntTest` y la suite completa en verde (`.\mvnw.cmd test`), y el import de `@MockitoBean` confirmado.

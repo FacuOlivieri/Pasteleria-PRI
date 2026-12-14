@@ -134,10 +134,11 @@ public class AdminWebController {
 
     @PostMapping("/order/{id}/state")
     public String changeOrderState(@PathVariable Long id, @RequestParam OrderState orderState,
+                                    @RequestParam(required = false) String state,
                                     RedirectAttributes redirectAttributes) {
         orderService.updateOrderState(id, orderState);
         redirectAttributes.addFlashAttribute("adminMessage", "Estado actualizado.");
-        return "redirect:/pasteleria/admin/order/" + id;
+        return redirectToDetail(id, OrderStateFilter.parse(state).orElse(null), redirectAttributes);
     }
 
     /**
@@ -146,12 +147,21 @@ public class AdminWebController {
      * notification should not require touching the state again.
      */
     @PostMapping("/order/{id}/notify")
-    public String notifyCustomer(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String notifyCustomer(@PathVariable Long id, @RequestParam(required = false) String state,
+                                 RedirectAttributes redirectAttributes) {
         try {
             emailService.sendOrderStatusUpdate(orderService.findById(id).orElseThrow());
             redirectAttributes.addFlashAttribute("adminMessage", "Cliente notificado.");
         } catch (MessagingException | RuntimeException e) {
             redirectAttributes.addFlashAttribute("adminError", "No se pudo enviar el mail.");
+        }
+        return redirectToDetail(id, OrderStateFilter.parse(state).orElse(null), redirectAttributes);
+    }
+
+    /** The filter travelling back comes from the enum name, never from the received text. */
+    private String redirectToDetail(Long id, OrderState activeState, RedirectAttributes redirectAttributes) {
+        if (activeState != null) {
+            redirectAttributes.addAttribute("state", activeState.name());
         }
         return "redirect:/pasteleria/admin/order/" + id;
     }
