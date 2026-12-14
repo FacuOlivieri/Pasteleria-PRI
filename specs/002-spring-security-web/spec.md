@@ -1,5 +1,5 @@
 # Spec 002 — Seguridad de la web: inicio de sesión real, CSRF y roles
-Estado: aprobada
+Estado: implementada
 
 ## Contexto y objetivo
 
