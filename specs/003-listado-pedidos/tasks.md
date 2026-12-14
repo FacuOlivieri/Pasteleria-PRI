@@ -3,7 +3,7 @@ Estado: aprobado
 
 Plan: `specs/003-listado-pedidos/plan.md`. Una tarea por vez: tests primero (en rojo), después el código, `.\mvnw.cmd test` en verde, marcar y parar. Sin dependencias nuevas.
 
-[ ] **T1. Función pura `helpers/OrderStateFilter` (`parse` e `isInvalid`).** RF-5, RF-6, RF-7, RF-12, RF-16
+[x] **T1. Función pura `helpers/OrderStateFilter` (`parse` e `isInvalid`).** RF-5, RF-6, RF-7, RF-12, RF-16
   - Tests primero: `OrderStateFilterTest` (JUnit puro): los cinco nombres válidos devuelven su estado; `null`, `""` y `"   "` dan vacío y `isInvalid` falso; `"PREPARATION"`, `" preparation"`, `"preparation "`, `"todos"`, `"a,b"`, `"<script>"` y un texto largo dan vacío e `isInvalid` verdadero.
   - Hecho cuando: los tests estaban en rojo antes del código, `.\mvnw.cmd test -Dtest=OrderStateFilterTest` y luego `.\mvnw.cmd test` completo pasan en verde.
 
