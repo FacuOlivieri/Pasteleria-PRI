@@ -5,7 +5,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 
 /**
@@ -18,12 +20,16 @@ import org.springframework.security.web.savedrequest.NullRequestCache;
 public class SecurityConfig {
 
     private static final String LOGIN_URL = "/pasteleria/login";
+    private static final String LOGOUT_URL = "/pasteleria/logout";
 
     @Autowired
     private LoginSuccessHandler loginSuccessHandler;
 
     @Autowired
     private LoginFailureHandler loginFailureHandler;
+
+    @Autowired
+    private AppLogoutSuccessHandler logoutSuccessHandler;
 
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -38,7 +44,13 @@ public class SecurityConfig {
                         .usernameParameter("emailDTO")
                         .passwordParameter("passwordDTO")
                         .successHandler(loginSuccessHandler)
-                        .failureHandler(loginFailureHandler));
+                        .failureHandler(loginFailureHandler))
+                // Not logoutUrl(): with CSRF off it matches every HTTP method, even GET.
+                .logout(logout -> logout
+                        .logoutRequestMatcher(PathPatternRequestMatcher.withDefaults()
+                                .matcher(HttpMethod.POST, LOGOUT_URL))
+                        .invalidateHttpSession(true)
+                        .logoutSuccessHandler(logoutSuccessHandler));
         return http.build();
     }
 }
