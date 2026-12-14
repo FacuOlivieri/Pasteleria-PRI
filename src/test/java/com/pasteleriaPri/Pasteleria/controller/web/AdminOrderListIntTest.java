@@ -227,6 +227,73 @@ public class AdminOrderListIntTest {
                 .doesNotContain("<script>alert").doesNotContain("alert(1)");
     }
 
+    // ---- T5: the filter survives list -> detail (RF-13, RF-15, RF-16) ----
+
+    private String detail(Long id, String query) throws Exception {
+        return html(mockMvc.perform(get(LIST + "/" + id + query).with(TestAuth.admin())).andReturn());
+    }
+
+    private static List<String> hrefsToDetail(String page, Long id) {
+        Matcher m = Pattern.compile("href=\"(" + Pattern.quote(LIST + "/" + id) + "[^\"]*)\"").matcher(page);
+        List<String> found = new java.util.ArrayList<>();
+        while (m.find()) found.add(m.group(1));
+        return found;
+    }
+
+    private static String backLinkTag(String page) {
+        Matcher m = Pattern.compile("<a\\b[^>]*>[^<]*Volver a pedidos\\s*</a>").matcher(page);
+        assertThat(m.find()).as("back link").isTrue();
+        return m.group();
+    }
+
+    private static List<String> formsOf(String page) {
+        Matcher m = Pattern.compile("<form\\b.*?</form>", Pattern.DOTALL).matcher(page);
+        List<String> forms = new java.util.ArrayList<>();
+        while (m.find()) if (m.group().contains(LIST + "/")) forms.add(m.group()); // skips the logout form
+        return forms;
+    }
+
+    private static final String HIDDEN_PREPARATION = "<input type=\"hidden\" name=\"state\" value=\"preparation\"";
+
+    @Test
+    void viewLinksCarryTheFilterOnlyWhenThereIsOne() throws Exception {
+        String filtered = html(list("?state=preparation"));
+        for (Long id : List.of(sameDayEarlier, oldest)) {
+            assertThat(hrefsToDetail(filtered, id)).containsExactly(LIST + "/" + id + "?state=preparation");
+        }
+        String all = html(list(""));
+        for (Long id : List.of(sameDayLater, sameDayEarlier, old, oldest)) {
+            assertThat(hrefsToDetail(all, id)).containsExactly(LIST + "/" + id);
+        }
+    }
+
+    @Test
+    void backLinkKeepsAValidFilterAndDropsMissingOrInvalidOnes() throws Exception {
+        assertThat(backLinkTag(detail(old, "?state=preparation"))).contains("href=\"" + LIST + "?state=preparation\"");
+        assertThat(backLinkTag(detail(old, ""))).contains("href=\"" + LIST + "\"");
+        String invalid = detail(old, "?state=inventado");
+        assertThat(backLinkTag(invalid)).contains("href=\"" + LIST + "\"");
+        assertThat(invalid).doesNotContain(INVALID_NOTICE).doesNotContain("inventado");
+    }
+
+    @Test
+    void bothDetailFormsCarryTheHiddenFilterOnlyWithAValidOne() throws Exception {
+        List<String> forms = formsOf(detail(old, "?state=preparation"));
+        assertThat(forms).hasSize(2);
+        assertThat(forms.get(0)).contains("/state").contains(HIDDEN_PREPARATION);
+        assertThat(forms.get(1)).contains("/notify").contains(HIDDEN_PREPARATION);
+
+        for (String query : List.of("", "?state=inventado")) {
+            assertThat(detail(old, query)).as(query).doesNotContain("type=\"hidden\" name=\"state\"");
+        }
+    }
+
+    @Test
+    void scriptPassedAsFilterIsNeverReflectedInTheDetail() throws Exception {
+        assertThat(detail(old, "?state=%3Cscript%3Ealert(1)%3C%2Fscript%3E"))
+                .doesNotContain("<script>alert").doesNotContain("alert(1)");
+    }
+
     @Test
     void clientGets403AndGuestGoesToLoginOnAFilteredList() throws Exception {
         assertThat(mockMvc.perform(get(LIST + "?state=preparation").with(TestAuth.client()))

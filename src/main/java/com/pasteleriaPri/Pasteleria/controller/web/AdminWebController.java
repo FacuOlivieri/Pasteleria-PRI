@@ -124,7 +124,9 @@ public class AdminWebController {
     }
 
     @GetMapping("/order/{id}")
-    public String orderDetail(@PathVariable Long id, Model model) {
+    public String orderDetail(@PathVariable Long id, @RequestParam(required = false) String state, Model model) {
+        // An invalid filter is ignored silently here; only the list warns about it.
+        model.addAttribute("activeState", OrderStateFilter.parse(state).orElse(null));
         model.addAttribute("order", orderService.findById(id).orElseThrow());
         model.addAttribute("orderStates", OrderState.values());
         return "admin/order-detail";

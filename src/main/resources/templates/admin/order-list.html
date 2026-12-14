@@ -86,7 +86,7 @@
                         <td>
                             <div class="admin-row-actions">
                                 <a class="btn btn--quiet"
-                                   th:href="@{/pasteleria/admin/order/{id}(id=${order.idOrderDTO})}">Ver</a>
+                                   th:href="${activeState != null} ? @{/pasteleria/admin/order/{id}(id=${order.idOrderDTO},state=${activeState.name()})} : @{/pasteleria/admin/order/{id}(id=${order.idOrderDTO})}">Ver</a>
                             </div>
                         </td>
 
