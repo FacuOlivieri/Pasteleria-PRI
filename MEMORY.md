@@ -5,6 +5,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 ## Etapa actual
 - **SDD recién adoptado (2026-12-11).**
 - **Spec 001 `specs/001-hashed-passwords/`** (contraseñas con BCrypt, primer paso hacia Spring Security): **implementada** (T1–T10) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-11). Pendiente solo la verificación manual (ver "Pendiente").
+- **Spec 003 `specs/003-listado-pedidos/`** (listado de pedidos del panel: más recientes primero y filtro por estado): `spec.md` **aprobada** (2026-12-14) `plan.md` **aprobado** (sin dependencias nuevas) y `tasks.md` **aprobado** (7 tareas, T1–T7; T7 es revisión manual del usuario; el usuario decidió no partir T3). Próximo paso: `/sdd-implement 003-listado-pedidos T1`. `spec.md` redactado (2026-12-14) en el worktree `.claude/worktrees/spec-003-listado-pedidos`, rama `feature/spec-003-listado-pedidos`, con base en la rama de la spec 002. Decidido con el usuario (2026-12-14): el filtro se conserva en el recorrido listado → detalle → cambio de estado → "Volver a pedidos", y un estado inválido en el listado muestra un aviso. Pendiente: aprobación y 1 duda abierta (numeración vs. hoja de ruta); luego `plan.md` y `tasks.md`.
 - Constitución: `docs/constitution.md` en **borrador**, pendiente de aprobación.
 - Agentes SDD en `.claude/agents/` adaptados desde otro proyecto (coordinator, planner, implementer, reviewer). Todavía sin probar en un flujo real.
 
