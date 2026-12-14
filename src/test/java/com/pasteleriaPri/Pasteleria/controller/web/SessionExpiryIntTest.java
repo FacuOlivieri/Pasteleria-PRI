@@ -16,6 +16,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -44,16 +45,16 @@ public class SessionExpiryIntTest {
     /** A logged-in client with one item in the cart, whose session then expires. */
     private MockHttpSession expiredSession() throws Exception {
         String email = UUID.randomUUID() + "@test.com";
-        mockMvc.perform(post("/pasteleria/client")
+        mockMvc.perform(post("/pasteleria/client").with(csrf())
                 .param("usernameDTO", "Ana").param("surnameDTO", "Perez")
                 .param("addressDTO", "Calle 123").param("cityDTO", "Cordoba")
                 .param("phoneDTO", "15500300").param("emailDTO", email)
                 .param("passwordDTO", PASSWORD));
         MockHttpSession session = new MockHttpSession();
-        mockMvc.perform(post("/pasteleria/login").session(session)
+        mockMvc.perform(post("/pasteleria/login").with(csrf()).session(session)
                 .param("emailDTO", email).param("passwordDTO", PASSWORD));
         Product p = productRepo.save(Product.builder().prodName("A").prodPrice(10.0).prodDescription("d").build());
-        mockMvc.perform(post("/api/pasteleria/cart/items/" + p.getIdProduct() + "/increment").session(session))
+        mockMvc.perform(post("/api/pasteleria/cart/items/" + p.getIdProduct() + "/increment").with(csrf().asHeader()).session(session))
                 .andExpect(status().isOk());
         session.invalidate();
         return session;

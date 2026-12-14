@@ -20,6 +20,7 @@ import java.util.UUID;
 
 import static com.pasteleriaPri.Pasteleria.support.TestAuth.asClient;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -54,7 +55,7 @@ public class LoginOriginFlowIntTest {
     }
 
     private MvcResult login(MockHttpSession session, String email, String origin) throws Exception {
-        var request = post("/pasteleria/login").session(session)
+        var request = post("/pasteleria/login").with(csrf()).session(session)
                 .param("emailDTO", email).param("passwordDTO", PASSWORD);
         if (origin != null) {
             request.param("origin", origin);
@@ -93,7 +94,7 @@ public class LoginOriginFlowIntTest {
     void guestCheckoutHtmlLinksToLoginWithOrigin() throws Exception {
         MockHttpSession session = new MockHttpSession();
         Product product = productRepo.save(Product.builder().prodName("A").prodPrice(10.0).prodDescription("d").build());
-        mockMvc.perform(post("/api/pasteleria/cart/items/" + product.getIdProduct() + "/increment").session(session))
+        mockMvc.perform(post("/api/pasteleria/cart/items/" + product.getIdProduct() + "/increment").with(csrf().asHeader()).session(session))
                 .andExpect(status().isOk());
 
         String html = mockMvc.perform(get("/pasteleria/checkout").session(session))
@@ -145,10 +146,10 @@ public class LoginOriginFlowIntTest {
 
     @Test
     void failedLoginKeepsValidOriginAndDropsInvalidOne() throws Exception {
-        mockMvc.perform(post("/pasteleria/login").param("emailDTO", "nobody@test.com")
+        mockMvc.perform(post("/pasteleria/login").with(csrf()).param("emailDTO", "nobody@test.com")
                         .param("passwordDTO", PASSWORD).param("origin", ORDER_ROUTE))
                 .andExpect(redirectedUrl("/pasteleria/login?origin=/pasteleria/admin/order/5"));
-        mockMvc.perform(post("/pasteleria/login").param("emailDTO", "nobody@test.com")
+        mockMvc.perform(post("/pasteleria/login").with(csrf()).param("emailDTO", "nobody@test.com")
                         .param("passwordDTO", PASSWORD).param("origin", "//evil.com"))
                 .andExpect(redirectedUrl("/pasteleria/login"));
     }

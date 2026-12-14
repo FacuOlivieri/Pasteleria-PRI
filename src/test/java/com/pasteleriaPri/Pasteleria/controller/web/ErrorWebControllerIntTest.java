@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -79,7 +80,7 @@ class ErrorWebControllerIntTest {
 
     @Test
     void forbiddenPageAnswersAForwardedPostToo() throws Exception {
-        MockHttpServletResponse r = run(post(PAGE).with(TestAuth.client())).getResponse();
+        MockHttpServletResponse r = run(post(PAGE).with(csrf()).with(TestAuth.client())).getResponse();
 
         assertThat(r.getStatus()).isEqualTo(403);
         assertThat(r.getContentAsString()).contains(ROLE_MSG);

@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
@@ -39,7 +40,7 @@ public class LoginIntTest {
 
     private String registerClient() throws Exception {
         String email = UUID.randomUUID() + "@test.com";
-        mockMvc.perform(post("/pasteleria/client")
+        mockMvc.perform(post("/pasteleria/client").with(csrf())
                 .param("usernameDTO", "Ana").param("surnameDTO", "Perez")
                 .param("addressDTO", "Calle 123").param("cityDTO", "Cordoba")
                 .param("phoneDTO", "15500300").param("emailDTO", email)
@@ -48,7 +49,7 @@ public class LoginIntTest {
     }
 
     private MvcResult login(MockHttpSession session, String email, String password, String origin) throws Exception {
-        var request = post("/pasteleria/login").session(session)
+        var request = post("/pasteleria/login").with(csrf()).session(session)
                 .param("emailDTO", email).param("passwordDTO", password);
         if (origin != null) {
             request.param("origin", origin);
@@ -96,7 +97,7 @@ public class LoginIntTest {
         Product p3 = saveProduct("C");
         MockHttpSession session = new MockHttpSession();
         for (Product p : new Product[]{p1, p2, p3}) {
-            mockMvc.perform(post("/api/pasteleria/cart/items/" + p.getIdProduct() + "/increment")
+            mockMvc.perform(post("/api/pasteleria/cart/items/" + p.getIdProduct() + "/increment").with(csrf().asHeader())
                     .session(session)).andExpect(status().isOk());
         }
         String idBefore = session.getId();
