@@ -173,4 +173,66 @@ public class AdminOrderListIntTest {
         assertThat(seededIds(second)).isEqualTo(seededIds(first));
         assertThat(html(second)).isEqualTo(html(first));
     }
+
+    // ---- T4: empty states and invalid filter (RF-10, RF-11, RF-12) ----
+
+    private static final String NO_ORDERS_AT_ALL = "Todavía no hay pedidos";
+    private static final String NO_ORDERS_IN_STATE = "No hay pedidos en este estado";
+    private static final String INVALID_NOTICE = "Ese estado no existe. Se muestran todos los pedidos.";
+
+    /** Rolled back with the test transaction, so other classes keep their data. */
+    private void emptyTheDatabase() {
+        orderRepo.deleteAll();
+        orderRepo.flush();
+    }
+
+    @Test
+    void emptyStateOfAFilterIsDifferentFromNoOrdersAtAll() throws Exception {
+        String page = html(list("?state=received"));
+        assertThat(page).contains(NO_ORDERS_IN_STATE)
+                .contains("Elige otro estado o vuelve a ver todos los pedidos.")
+                .contains(NAV)
+                .doesNotContain(NO_ORDERS_AT_ALL)
+                .doesNotContain("<table");
+    }
+
+    @Test
+    void noOrdersAtAllShowsTheGeneralMessageWithAndWithoutFilter() throws Exception {
+        emptyTheDatabase();
+        for (String query : List.of("", "?state=received")) {
+            String page = html(list(query));
+            assertThat(page).as(query).contains(NO_ORDERS_AT_ALL).doesNotContain(NO_ORDERS_IN_STATE);
+        }
+    }
+
+    @Test
+    void invalidStateShowsNoticeAndEveryOrder() throws Exception {
+        MvcResult result = list("?state=inventado");
+        String page = html(result);
+        assertThat(page).contains(INVALID_NOTICE).doesNotContain("Filtro activo").doesNotContain("inventado");
+        assertThat(seededIds(result)).containsExactly(sameDayLater, sameDayEarlier, old, oldest);
+        assertThat(linkTag(navOf(page), "Todos")).contains("aria-current=\"true\"");
+        assertThat(html(list(""))).doesNotContain(INVALID_NOTICE);
+    }
+
+    @Test
+    void invalidStateWithNoOrdersShowsNoticeAndGeneralEmptyState() throws Exception {
+        emptyTheDatabase();
+        assertThat(html(list("?state=inventado"))).contains(INVALID_NOTICE).contains(NO_ORDERS_AT_ALL);
+    }
+
+    @Test
+    void invalidStateIsNotReflected() throws Exception {
+        assertThat(html(list("?state=%3Cscript%3Ealert(1)%3C%2Fscript%3E")))
+                .doesNotContain("<script>alert").doesNotContain("alert(1)");
+    }
+
+    @Test
+    void clientGets403AndGuestGoesToLoginOnAFilteredList() throws Exception {
+        assertThat(mockMvc.perform(get(LIST + "?state=preparation").with(TestAuth.client()))
+                .andReturn().getResponse().getStatus()).isEqualTo(403);
+        var guest = mockMvc.perform(get(LIST + "?state=preparation")).andReturn().getResponse();
+        assertThat(guest.getStatus()).isEqualTo(302);
+        assertThat(guest.getRedirectedUrl()).contains("/pasteleria/login");
+    }
 }

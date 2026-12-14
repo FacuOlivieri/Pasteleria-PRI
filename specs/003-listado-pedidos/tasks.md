@@ -16,7 +16,7 @@ Plan: `specs/003-listado-pedidos/plan.md`. Una tarea por vez: tests primero (en 
   - A VERIFICAR dentro de la tarea (y que el test lo cubra): `th:attr="aria-current=${cond} ? 'true'"` agrega `aria-current="true"` solo en la opción activa y omite el atributo en las demás; el `th:href` condicional de las opciones renderiza bien. Si alguno no se comporta así, se corrige el nombre o la forma, no el diseño.
   - Hecho cuando: rojo antes del código; `.\mvnw.cmd test -Dtest=AdminOrderListIntTest` y la suite completa en verde; los dos puntos A VERIFICAR comprobados con el HTML real del test.
 
-[ ] **T4. Estados vacíos y aviso de estado inexistente en el listado.** RF-10, RF-11, RF-12
+[x] **T4. Estados vacíos y aviso de estado inexistente en el listado.** RF-10, RF-11, RF-12
   - Tests primero (en `AdminOrderListIntTest`): hay pedidos pero ninguno en el estado elegido -> `No hay pedidos en este estado` y el nav sigue visible; base sin pedidos, con y sin filtro -> `Todavía no hay pedidos` (y no el mensaje anterior); `?state=inventado` -> `Ese estado no existe. Se muestran todos los pedidos.`, todos los pedidos listados, sin línea `Filtro activo` y "Todos" como opción activa; `?state=inventado` con base vacía -> aviso más `Todavía no hay pedidos`; ni el aviso ni la página repiten el texto recibido (`?state=<script>` no aparece en el HTML); un CLIENT recibe 403 y un invitado va al login en `/pasteleria/admin/order?state=preparation`.
   - Hecho cuando: rojo antes del código; `AdminOrderListIntTest` y la suite completa en verde (incluido `RoutePermissionsIntTest` sin modificar, lo que confirma que no cambió ningún permiso).
 

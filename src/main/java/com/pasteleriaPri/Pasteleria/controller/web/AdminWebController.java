@@ -1,6 +1,7 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.entity.OrderState;
 import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
 import com.pasteleriaPri.Pasteleria.helpers.OrderStateFilter;
@@ -19,6 +20,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 /**
  * The pastry shop's panel.
@@ -110,7 +113,11 @@ public class AdminWebController {
     @GetMapping("/order")
     public String orderList(@RequestParam(required = false) String state, Model model) {
         OrderState activeState = OrderStateFilter.parse(state).orElse(null);
-        model.addAttribute("orders", orderService.findNewestFirst(activeState));
+        List<OrderDTO> orders = orderService.findNewestFirst(activeState);
+        model.addAttribute("orders", orders);
+        model.addAttribute("invalidState", OrderStateFilter.isInvalid(state));
+        // count() only runs when a filter came back empty: it tells "no orders at all" from "none in this state".
+        model.addAttribute("noOrdersAtAll", orders.isEmpty() && (activeState == null || orderService.count() == 0));
         model.addAttribute("orderStates", OrderState.values());
         model.addAttribute("activeState", activeState);
         return "admin/order-list";
