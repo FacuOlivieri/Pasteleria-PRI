@@ -26,6 +26,7 @@ E-commerce de una pastelería: catálogo, carrito, checkout con envío de emails
   - La API REST (`/api/pasteleria/**`) sigue abierta salvo `/api/pasteleria/admin/**` y el carrito: no desplegar antes de la spec 004.
   - La cuenta de administrador de desarrollo con contraseña conocida y el seeder (`DevDataSeeder`) no deben llegar a producción (spec 005).
   - El principal `ClientDTO` no es `Serializable`: riesgo para Spring Session en la spec 005.
+- Riesgo aceptado (spec 004): la API REST permite crear órdenes sin sesión (invitados), con CSRF pero sin límite de frecuencia. Alguien puede llenar la base de órdenes falsas. Pendiente en una spec futura: limitar por frecuencia (rate limiting), y revisar el endpoint si empieza a verse abuso en producción.
 - `email.properties` guarda credenciales de correo dentro de `src/main/resources`. Está en `.gitignore` y no está versionado: tiene que seguir así.
 
 ## Cómo se cambia este documento
