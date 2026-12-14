@@ -38,7 +38,7 @@ controller (@RestController | @Controller) -> service interface + impl (@Service
 ### Security (spec 002)
 
 - Spring Security protects the web. `config/SecurityConfig` defines `formLogin` on `/pasteleria/login` (parameters `emailDTO` and `passwordDTO`), session with `changeSessionId` and CSRF on.
-- `config/RouteAccess` is the single place with the route/role matrix; anything not listed requires authentication (closed by default). `CsrfRequiredMatcher` decides where a CSRF token is required (web writes, `/api/pasteleria/admin/**` and the cart API; logout and the rest of the API are exempt until spec 003).
+- `config/RouteAccess` is the single place with the route/role matrix; anything not listed requires authentication (closed by default). `CsrfRequiredMatcher` decides where a CSRF token is required (web writes, `/api/pasteleria/admin/**` and the cart API; logout and the rest of the API are exempt until spec 004).
 - The principal is a `ClientDTO` (`@AuthenticationPrincipal ClientDTO`, null for guests). `AdminInterceptor`, `WebMvcConfig`, `recordLogin` and `getLoggedClient` no longer exist; the `loggedClient` model attribute is still published by `GlobalWebModelAdvice`.
 - `/pasteleria/checkout` allows guests. `/pasteleria/login?origin=...` returns to the origin route (`LoginOrigin`). The H2 console only opens with the `dev` profile.
 - Tests that write (POST/PUT/DELETE) need `.with(csrf())` (`csrf().asHeader()` for the cart and admin APIs). Authenticate with `support/TestAuth` (`admin()`, `client()`, `asClient(entity)`).

@@ -35,12 +35,13 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - Hoja de ruta aprobada (2026-12-12), una spec por vez:
   0. Higiene de secretos por `/feature`: sacar `application-local.properties` de git (hoy versionado con la contraseña de la DB).
   1. 002: Spring Security web: **hecha** (2026-12-14), falta merge y pasos manuales.
-  2. 003: autorización de la API REST con la misma sesión (sin JWT), 401/403 en JSON y 404 en update.
-  3. 004: producción y escalado (Flyway, Spring Session JDBC, imágenes compartidas, perfil `prod` sin seeder).
-  4. 005: arquitectura de pagos con un puerto `IPaymentGateway` y un gateway falso, estados de pago, idempotencia y la cadena `/api/webhooks/**`.
-  5. 006: arquitectura de notificaciones con un puerto `INotificationSender`, eventos `@Async` y WhatsApp solo en el log.
-  6. 007 y 008, lo último: conexión real con Mercado Pago y con WhatsApp, solo como adaptadores.
+  - 003: listado de pedidos (rama y worktree `feature/spec-003-listado-pedidos`, iniciativa aparte del usuario; renumeración del 2026-12-14).
+  2. 004: autorización de la API REST con la misma sesión (sin JWT), 401/403 en JSON y 404 en update (rama `feature/spec-004-api-rest-sesion`).
+  3. 005: producción y escalado (Flyway, Spring Session JDBC, imágenes compartidas, perfil `prod` sin seeder).
+  4. 006: arquitectura de pagos con un puerto `IPaymentGateway` y un gateway falso, estados de pago, idempotencia y la cadena `/api/webhooks/**`.
+  5. 007: arquitectura de notificaciones con un puerto `INotificationSender`, eventos `@Async` y WhatsApp solo en el log.
+  6. 008 y 009, lo último: conexión real con Mercado Pago y con WhatsApp, solo como adaptadores.
 - JWT solo si aparece una app móvil. Plan completo en el plan de Claude de la sesión del 2026-12-12.
 - Idea para una spec futura: separar `ClientDTO` en uno de entrada (`ClientRegistrationDTO`, con contraseña) y uno de salida (sin el campo). Hoy `passwordDTO` es a la vez entrada y salida y el Mapper lo deja en null al salir (spec 001, T6). Tocaría controllers, plantillas y tests.
-- No desplegar antes de la spec 003: la API REST sigue abierta salvo `/admin` y el carrito. `ClientDTO` no es `Serializable` (riesgo para Spring Session en la 004).
+- No desplegar antes de la spec 004: la API REST sigue abierta salvo `/admin` y el carrito. `ClientDTO` no es `Serializable` (riesgo para Spring Session en la 005).
 - `email.properties` está en `.gitignore` y sin versionar (verificado 2026-12-11).
