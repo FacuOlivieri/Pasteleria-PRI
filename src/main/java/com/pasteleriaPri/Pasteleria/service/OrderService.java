@@ -12,6 +12,7 @@ import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +24,9 @@ import java.util.Optional;
 @Service
 @Transactional
 public class OrderService implements IOrderService {
+
+    // idOrder breaks ties between orders placed the same day (orderDate has no time part).
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "orderDate", "idOrder");
 
     @Autowired
     private OrderRepository orderRepository;
@@ -102,6 +106,19 @@ public class OrderService implements IOrderService {
             orderDTOs.add(Mapper.toOrderDTO(order));
         }
         return orderDTOs;
+    }
+
+    @Override
+    public List<OrderDTO> findNewestFirst(OrderState state) {
+        List<Order> orders = state == null
+                ? orderRepository.findAll(NEWEST_FIRST)
+                : orderRepository.findByOrderState(state, NEWEST_FIRST);
+        return orders.stream().map(Mapper::toOrderDTO).toList();
+    }
+
+    @Override
+    public long count() {
+        return orderRepository.count();
     }
 
     @Override

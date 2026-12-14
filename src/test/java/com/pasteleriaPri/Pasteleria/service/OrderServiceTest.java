@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
@@ -18,6 +19,7 @@ import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Sort;
 
 import java.util.Collections;
 import java.util.List;
@@ -151,7 +153,45 @@ public class OrderServiceTest {
         assertSame(client, orderCaptor.getValue().getClient());
     }
 
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "orderDate", "idOrder");
+
+    @Test
+    void nullStateListsAllNewestFirst() {
+        Order newer = order(2L);
+        Order older = order(1L);
+        when(orderRepoMock.findAll(NEWEST_FIRST)).thenReturn(List.of(newer, older));
+
+        List<OrderDTO> result = orderService.findNewestFirst(null);
+
+        assertEquals(List.of(2L, 1L), result.stream().map(OrderDTO::getIdOrderDTO).toList());
+        verify(orderRepoMock, never()).findByOrderState(any(), any());
+    }
+
+    @Test
+    void stateFiltersWithTheSameNewestFirstSort() {
+        when(orderRepoMock.findByOrderState(OrderState.confirmation, NEWEST_FIRST))
+                .thenReturn(List.of(order(5L), order(3L)));
+
+        List<OrderDTO> result = orderService.findNewestFirst(OrderState.confirmation);
+
+        assertEquals(List.of(5L, 3L), result.stream().map(OrderDTO::getIdOrderDTO).toList());
+        verify(orderRepoMock, never()).findAll(any(Sort.class));
+    }
+
+    @Test
+    void countDelegatesToTheRepository() {
+        when(orderRepoMock.count()).thenReturn(42L);
+
+        assertEquals(42L, orderService.count());
+    }
+
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
+
+    private Order order(Long id) {
+        Order order = new Order();
+        order.setIdOrder(id);
+        return order;
+    }
 
     private OrderRequestDTO guestRequest(OrderLineRequestDTO... lines) {
         return OrderRequestDTO.builder()

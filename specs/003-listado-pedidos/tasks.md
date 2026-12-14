@@ -7,7 +7,7 @@ Plan: `specs/003-listado-pedidos/plan.md`. Una tarea por vez: tests primero (en 
   - Tests primero: `OrderStateFilterTest` (JUnit puro): los cinco nombres válidos devuelven su estado; `null`, `""` y `"   "` dan vacío y `isInvalid` falso; `"PREPARATION"`, `" preparation"`, `"preparation "`, `"todos"`, `"a,b"`, `"<script>"` y un texto largo dan vacío e `isInvalid` verdadero.
   - Hecho cuando: los tests estaban en rojo antes del código, `.\mvnw.cmd test -Dtest=OrderStateFilterTest` y luego `.\mvnw.cmd test` completo pasan en verde.
 
-[ ] **T2. Repositorio y servicio: `findByOrderState(OrderState, Sort)`, `findNewestFirst(OrderState)` y `count()`.** RF-1, RF-2, RF-3, RF-5, RF-6, RNF-3
+[x] **T2. Repositorio y servicio: `findByOrderState(OrderState, Sort)`, `findNewestFirst(OrderState)` y `count()`.** RF-1, RF-2, RF-3, RF-5, RF-6, RNF-3
   - Tests primero (se agregan a `OrderServiceTest`, Mockito, `orderRepoMock`, `ArgumentCaptor<Sort>`): con `null` llama a `findAll(Sort)` con exactamente `Sort.by(DESC, "orderDate", "idOrder")` y nunca a `findByOrderState`; con un estado llama a `findByOrderState(estado, <mismo Sort>)` y nunca a `findAll`; el resultado se mapea a DTO conservando el orden recibido; `count()` delega en el repositorio.
   - Hecho cuando: rojo antes del código; `.\mvnw.cmd test -Dtest=OrderServiceTest` y la suite completa en verde; `findAll()` del servicio y `OrderRestController` sin cambios (`rg "findAll\(\)" src/main` muestra los mismos llamadores que antes).
 
