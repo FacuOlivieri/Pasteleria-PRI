@@ -16,6 +16,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Pasteleria Pri - pasteles, cupcakes, macarons y chocolates artesanales.">
+    <!-- Token for the cart's fetch calls (cart.js reads it); forms get theirs from th:action. -->
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title th:text="${pageTitle} + ' | Pasteleria Pri'">Pasteleria Pri</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -51,7 +54,7 @@
           account links are noise to her, so her header is the logo and a way out
           and nothing else. isAdmin comes from GlobalWebModelAdvice.
 
-          Hiding links is presentation, never permission - AdminInterceptor is
+          Hiding links is presentation, never permission - the route rules in RouteAccess (Spring Security) are
           what actually guards the admin routes.
         -->
         <nav class="nav nav--admin" aria-label="Navegación del panel" th:if="${isAdmin}">
@@ -73,7 +76,7 @@
 
             <!--
               Signed out: sign in / create account. Signed in: name + sign out.
-              loggedClient comes from GlobalWebModelAdvice, which reads the session,
+              loggedClient comes from GlobalWebModelAdvice, which reads the security principal,
               so every web page gets it without the controller doing anything.
             -->
             <th:block th:if="${loggedClient == null}">

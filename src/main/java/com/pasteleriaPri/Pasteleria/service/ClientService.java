@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.context.annotation.SessionScope;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +20,6 @@ import java.util.Optional;
 
 
 @Service
-@SessionScope
 public class ClientService implements IClientService{
 
     @Autowired
@@ -29,8 +27,6 @@ public class ClientService implements IClientService{
 
     @Autowired
     private PasswordEncoder passwordEncoder;
-
-    private ClientDTO loggedClient;
 
     @Override
     public ClientDTO save(ClientDTO clientDTO) {
@@ -68,33 +64,6 @@ public class ClientService implements IClientService{
                         && client.getPassword() != null
                         && passwordEncoder.matches(rawPassword, client.getPassword()))
                 .map(Mapper::toClientDTO);
-    }
-
-    @Override
-    public void recordLogin(ClientDTO clientDTO) {
-
-        this.loggedClient = clientDTO == null ? null : ClientDTO.builder()
-                .idClientDTO(clientDTO.getIdClientDTO())
-                .usernameDTO(clientDTO.getUsernameDTO())
-                .surnameDTO(clientDTO.getSurnameDTO())
-                .emailDTO(clientDTO.getEmailDTO())
-                .phoneDTO(clientDTO.getPhoneDTO())
-                .addressDTO(clientDTO.getAddressDTO())
-                .cityDTO(clientDTO.getCityDTO())
-                // Without this the session copy would carry a null role and the
-                // admin interceptor would never let the pastry shop in.
-                .roleDTO(clientDTO.getRoleDTO())
-                .build();
-    }
-
-    @Override
-    public ClientDTO getLoggedClient() {
-        return loggedClient;
-    }
-
-    @Override
-    public void logout() {
-        this.loggedClient = null;
     }
 
     @Override

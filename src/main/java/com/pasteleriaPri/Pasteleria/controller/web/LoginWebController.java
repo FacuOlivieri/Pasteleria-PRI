@@ -1,17 +1,12 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
-import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.LoginFormDTO;
-import com.pasteleriaPri.Pasteleria.service.IClientService;
-import org.springframework.beans.factory.annotation.Autowired;
+import com.pasteleriaPri.Pasteleria.helpers.LoginOrigin;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.util.Optional;
 
 /**
  * Sign in and sign out.
@@ -24,50 +19,23 @@ import java.util.Optional;
 @Controller
 public class LoginWebController {
 
-    @Autowired
-    private IClientService clientService;
-
     @GetMapping("/pasteleria/login")
-    public String loginForm(Model model) {
+    public String loginForm(@RequestParam(required = false) String origin, Model model) {
+        LoginOrigin.sanitize(origin).ifPresent(valid -> model.addAttribute("origin", valid));
         if (!model.containsAttribute("loginFormDTO")) {
             model.addAttribute("loginFormDTO", new LoginFormDTO());
         }
         return "client/login";
     }
 
-    @PostMapping("/pasteleria/login")
-    public String login(@ModelAttribute LoginFormDTO loginFormDTO,
-                        RedirectAttributes redirectAttributes) {
-
-        Optional<ClientDTO> client = clientService.login(
-                loginFormDTO.getEmailDTO(), loginFormDTO.getPasswordDTO());
-
-        if (client.isEmpty()) {
-            // One message for both "no such email" and "wrong password". The service
-            // already refuses to tell them apart; saying "no account with that email"
-            // here would undo that and turn the form into a way to discover which
-            // addresses are registered.
-            redirectAttributes.addFlashAttribute("loginError",
-                    "El email o la contraseña no son correctos.");
-            // Send the email back so they do not retype it, but never the password.
-            redirectAttributes.addFlashAttribute("loginFormDTO",
-                    LoginFormDTO.builder().emailDTO(loginFormDTO.getEmailDTO()).build());
-            return "redirect:/pasteleria/login";
-        }
-
-        clientService.recordLogin(client.get());
-        return "redirect:/pasteleria";
-    }
-
     /**
-     * POST, not GET, on purpose: a GET logout can be fired by any {@code <img>} tag
-     * on any page, and browsers happily prefetch links. Signing someone out is a
-     * state change, so it takes a form submit.
+     * Route declaration only: Spring Security's LogoutFilter intercepts this POST first
+     * (invalidates the session, then redirects home). Declared so a GET answers 405
+     * instead of 404. POST, not GET, on purpose: a GET logout can be fired by any
+     * {@code <img>} tag, and browsers prefetch links.
      */
     @PostMapping("/pasteleria/logout")
-    public String logout(RedirectAttributes redirectAttributes) {
-        clientService.logout();
-        redirectAttributes.addFlashAttribute("pageMessage", "Cerraste sesión.");
-        return "redirect:/pasteleria";
+    public void logout() {
+        // Intentionally empty, see above.
     }
 }

@@ -3,8 +3,8 @@ package com.pasteleriaPri.Pasteleria.controller.web;
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.service.ICartService;
-import com.pasteleriaPri.Pasteleria.service.IClientService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
@@ -25,15 +25,13 @@ import org.springframework.web.bind.annotation.ModelAttribute;
         CartWebController.class,
         CheckoutWebController.class,
         ClientWebController.class,
-        LoginWebController.class
+        LoginWebController.class,
+        ErrorWebController.class
 })
 public class GlobalWebModelAdvice {
 
     @Autowired
     private ICartService cartService;
-
-    @Autowired
-    private IClientService clientService;
 
     @ModelAttribute("cartItemCount")
     public int cartItemCount() {
@@ -42,13 +40,13 @@ public class GlobalWebModelAdvice {
 
     /**
      * Null when nobody is signed in - the header fragment keys its whole
-     * signed-in/signed-out state off that. The DTO stored in the session has no
-     * password on it (see ClientService.recordLogin), so this is safe to hand to
-     * a template.
+     * signed-in/signed-out state off that. The principal is built without a
+     * password (see ClientAuthenticationProvider), so it is safe to hand to a
+     * template.
      */
     @ModelAttribute("loggedClient")
-    public ClientDTO loggedClient() {
-        return clientService.getLoggedClient();
+    public ClientDTO loggedClient(@AuthenticationPrincipal ClientDTO client) {
+        return client;
     }
 
     /**
@@ -57,12 +55,11 @@ public class GlobalWebModelAdvice {
      * {@code loggedClient.roleDTO.name() == 'ADMIN'} in three places in the
      * template - three places is three chances to write it differently.
      *
-     * This decides what a page SHOWS, never what it ALLOWS: AdminInterceptor is
-     * what actually guards the admin routes.
+     * This decides what a page SHOWS, never what it ALLOWS: RouteAccess
+     * (Spring Security) is what actually guards the admin routes.
      */
     @ModelAttribute("isAdmin")
-    public boolean isAdmin() {
-        ClientDTO loggedClient = clientService.getLoggedClient();
-        return loggedClient != null && loggedClient.getRoleDTO() == ClientRole.ADMIN;
+    public boolean isAdmin(@AuthenticationPrincipal ClientDTO client) {
+        return client != null && client.getRoleDTO() == ClientRole.ADMIN;
     }
 }

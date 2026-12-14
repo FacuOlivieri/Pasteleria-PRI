@@ -21,7 +21,11 @@ E-commerce de una pastelería: catálogo, carrito, checkout con envío de emails
 
 ## Deuda conocida (no es una regla, es un recordatorio)
 
-- Las contraseñas de los clientes se guardan con hash BCrypt (`PasswordEncoder` de `spring-security-crypto`) y `ClientService.login` las compara con `matches`. Resuelta en parte: sigue pendiente el marco de seguridad completo (Spring Security, sesiones o tokens, autorización por rol, y que la cuenta admin de desarrollo con contraseña conocida no llegue nunca a producción).
+- Las contraseñas de los clientes se guardan con hash BCrypt (`PasswordEncoder`) y se verifican con `matches`. Resuelta.
+- Marco de seguridad de la web resuelto (spec 002): Spring Security con `formLogin`, sesión renovada al iniciar sesión, roles CLIENT/ADMIN, rutas cerradas por defecto (`RouteAccess`) y CSRF activo. Pendientes:
+  - La API REST (`/api/pasteleria/**`) sigue abierta salvo `/api/pasteleria/admin/**` y el carrito: no desplegar antes de la spec 003.
+  - La cuenta de administrador de desarrollo con contraseña conocida y el seeder (`DevDataSeeder`) no deben llegar a producción (spec 004).
+  - El principal `ClientDTO` no es `Serializable`: riesgo para Spring Session en la spec 004.
 - `email.properties` guarda credenciales de correo dentro de `src/main/resources`. Está en `.gitignore` y no está versionado: tiene que seguir así.
 
 ## Cómo se cambia este documento

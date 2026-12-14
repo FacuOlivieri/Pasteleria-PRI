@@ -12,6 +12,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -20,8 +21,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(OutputCaptureExtension.class)
@@ -45,7 +49,7 @@ public class ClientWebIntTest {
     }
 
     private MvcResult register(String email, String password) throws Exception {
-        return mockMvc.perform(post("/pasteleria/client")
+        return mockMvc.perform(post("/pasteleria/client").with(csrf())
                         .param("usernameDTO", "Ana")
                         .param("surnameDTO", "Perez")
                         .param("addressDTO", "Calle 123")
@@ -57,7 +61,11 @@ public class ClientWebIntTest {
     }
 
     private MvcResult login(String email, String password) throws Exception {
-        return mockMvc.perform(post("/pasteleria/login")
+        return login(new MockHttpSession(), email, password);
+    }
+
+    private MvcResult login(MockHttpSession session, String email, String password) throws Exception {
+        return mockMvc.perform(post("/pasteleria/login").with(csrf()).session(session)
                         .param("emailDTO", email)
                         .param("passwordDTO", password))
                 .andReturn();
@@ -116,12 +124,12 @@ public class ClientWebIntTest {
         String email = uniqueEmail();
         register(email, PASSWORD);
 
-        assertGenericLoginError(login(email, "Wrong1234!"));
+        assertGenericLoginError(email, "Wrong1234!");
     }
 
     @Test
     void unknownEmailRedirectsToLoginWithGenericError() throws Exception {
-        assertGenericLoginError(login(uniqueEmail(), PASSWORD));
+        assertGenericLoginError(uniqueEmail(), PASSWORD);
     }
 
     @Test
@@ -129,12 +137,18 @@ public class ClientWebIntTest {
         String email = uniqueEmail();
         register(email, PASSWORD);
 
-        assertGenericLoginError(login(email, "a".repeat(73)));
+        assertGenericLoginError(email, "a".repeat(73));
     }
 
-    private void assertGenericLoginError(MvcResult result) {
+    // The flash saved by the security failure handler is not exposed by MvcResult.getFlashMap()
+    // (it is null: saved outside the DispatcherServlet), so it is read from the next GET.
+    private void assertGenericLoginError(String email, String password) throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        MvcResult result = login(session, email, password);
+
         assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("/pasteleria/login");
-        assertThat(result.getFlashMap().get("loginError")).isEqualTo(LOGIN_ERROR);
+        mockMvc.perform(get("/pasteleria/login").session(session))
+                .andExpect(model().attribute("loginError", LOGIN_ERROR));
     }
 
     @Test

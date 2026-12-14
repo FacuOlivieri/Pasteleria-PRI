@@ -1,26 +1,92 @@
 package com.pasteleriaPri.Pasteleria.config;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
+import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 
 /**
- * Transitional security setup: the chain lets every request through so the app
- * behaves as before and AdminInterceptor stays the only access control.
- * Later tasks of spec 002 tighten it.
+ * Wires the security chain. Who may open what is decided only in RouteAccess.
+ * CSRF is required only where CsrfRequiredMatcher says so.
  */
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
+    private static final String LOGIN_URL = "/pasteleria/login";
+    private static final String LOGOUT_URL = "/pasteleria/logout";
+
+    @Autowired
+    private RouteAccess routeAccess;
+
+    @Autowired
+    private CsrfRequiredMatcher csrfRequiredMatcher;
+
+    @Autowired
+    private LoginRedirectEntryPoint loginRedirectEntryPoint;
+
+    @Autowired
+    private LoginSuccessHandler loginSuccessHandler;
+
+    @Autowired
+    private LoginFailureHandler loginFailureHandler;
+
+    @Autowired
+    private AppLogoutSuccessHandler logoutSuccessHandler;
+
+    private static AccessDeniedHandlerImpl forbiddenPageHandler() {
+        AccessDeniedHandlerImpl handler = new AccessDeniedHandlerImpl();
+        handler.setErrorPage("/pasteleria/error/forbidden");
+        return handler;
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll())
-                .csrf(csrf -> csrf.disable())
-                .requestCache(cache -> cache.requestCache(new NullRequestCache()));
+        http.authorizeHttpRequests(auth -> auth.anyRequest().access(routeAccess))
+                // The API answers with a status; a browser is sent to the login form. Registered
+                // here (before formLogin's own default) so these two win; a single explicit
+                // authenticationEntryPoint(...) would make the mappings be ignored.
+                .exceptionHandling(e -> e
+                        .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(),
+                                PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
+                        .defaultAuthenticationEntryPointFor(loginRedirectEntryPoint, AnyRequestMatcher.INSTANCE)
+                        // The web gets the 403 page (forward); the API gets a bare 403 (RF-28).
+                        // Mappings only apply while no explicit accessDeniedHandler(...) is set.
+                        .defaultAccessDeniedHandlerFor(new AccessDeniedHandlerImpl(),
+                                PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
+                        .defaultAccessDeniedHandlerFor(forbiddenPageHandler(), AnyRequestMatcher.INSTANCE))
+                // Token kept in the session (RNF-2: never in a URL); required only where the matcher says.
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(new HttpSessionCsrfTokenRepository())
+                        .requireCsrfProtectionMatcher(csrfRequiredMatcher))
+                // Before CsrfFilter: a signed-in person at /pasteleria/login is redirected without a token check.
+                .addFilterBefore(new AuthenticatedLoginRedirectFilter(), CsrfFilter.class)
+                .requestCache(cache -> cache.requestCache(new NullRequestCache()))
+                // Same session, new id: keeps attributes (the session-scoped cart) and stops fixation.
+                .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))
+                .formLogin(form -> form
+                        .loginPage(LOGIN_URL)
+                        .loginProcessingUrl(LOGIN_URL)
+                        .usernameParameter("emailDTO")
+                        .passwordParameter("passwordDTO")
+                        .successHandler(loginSuccessHandler)
+                        .failureHandler(loginFailureHandler))
+                // Not logoutUrl(): it matches every HTTP method; POST only here (the matcher exempts it from CSRF).
+                .logout(logout -> logout
+                        .logoutRequestMatcher(PathPatternRequestMatcher.withDefaults()
+                                .matcher(HttpMethod.POST, LOGOUT_URL))
+                        .invalidateHttpSession(true)
+                        .logoutSuccessHandler(logoutSuccessHandler));
         return http.build();
     }
 }

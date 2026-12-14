@@ -3,10 +3,10 @@ package com.pasteleriaPri.Pasteleria.controller.web;
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.ContactFormDTO;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
-import com.pasteleriaPri.Pasteleria.service.IClientService;
 import com.pasteleriaPri.Pasteleria.service.IEmailService;
 import jakarta.mail.MessagingException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -27,17 +27,13 @@ public class HomeWebController {
     @Autowired
     private IEmailService emailService;
 
-    @Autowired
-    private IClientService clientService;
-
     @GetMapping({"/", "/pasteleria"})
-    public String home(Model model) {
+    public String home(Model model, @AuthenticationPrincipal ClientDTO client) {
         // The pastry shop's front door is her panel, not the shop window. The
         // landing page sells cakes to visitors; she is the one baking them.
         // Side effect worth knowing: while signed in as ADMIN there is no way to
         // see the public landing page - signing out is the way back to it.
-        ClientDTO loggedClient = clientService.getLoggedClient();
-        if (loggedClient != null && loggedClient.getRoleDTO() == ClientRole.ADMIN) {
+        if (client != null && client.getRoleDTO() == ClientRole.ADMIN) {
             return "redirect:/pasteleria/admin";
         }
 

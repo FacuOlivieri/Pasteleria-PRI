@@ -22,13 +22,4 @@ public interface IClientService {
      *         distinguished - see the implementation.
      */
     Optional<ClientDTO> login(String email, String rawPassword);
-
-    /** Records that this client is signed in on the current session. */
-    void recordLogin(ClientDTO clientDTO);
-
-    /** The client signed in on the current session, or null when nobody is. */
-    ClientDTO getLoggedClient();
-
-    /** Signs the current session out. Safe to call when nobody is signed in. */
-    void logout();
 }

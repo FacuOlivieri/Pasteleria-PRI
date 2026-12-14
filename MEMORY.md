@@ -5,6 +5,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 ## Etapa actual
 - **SDD recién adoptado (2026-12-11).**
 - **Spec 001 `specs/001-hashed-passwords/`** (contraseñas con BCrypt, primer paso hacia Spring Security): **implementada** (T1–T10) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-11). Pendiente solo la verificación manual (ver "Pendiente").
+- **Spec 002 `specs/002-spring-security-web/`** (Spring Security web, CSRF, roles, checkout de invitado): **implementada** (T1–T12, rama `feature/spec-002-spring-security-web`) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-14). Verificado a mano por el usuario (2026-12-14): login contra MySQL con el perfil `local`, y crear y editar producto con imagen con CSRF activo (V17). Pendientes el resto de los pasos manuales de `plan.md` y el merge de la rama.
 - Constitución: `docs/constitution.md` en **borrador**, pendiente de aprobación.
 - Agentes SDD en `.claude/agents/` adaptados desde otro proyecto (coordinator, planner, implementer, reviewer). Todavía sin probar en un flujo real.
 
@@ -15,7 +16,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - API REST paralela bajo `/api/pasteleria/...`.
 
 ## Estado de los tests
-- Última corrida de `./mvnw test` (reviewer, 2026-12-11): 92 tests, 0 fallas.
+- Última corrida de `./mvnw test` (reviewer, 2026-12-14): 295 tests, 0 fallas.
 
 ## Decisiones
 - Los tests de registro usan contraseñas válidas (ej. `Abcd1234!`) porque `Validator.validateClientRegistration` es obligatoria en `ClientService.save`.
@@ -25,6 +26,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - Seguridad de a poco: la spec 001 solo agrega `spring-security-crypto` (dependencia aprobada). Filter chain, formLogin, CSRF, proteger la API y JWT van en specs futuras.
 - Las contraseñas en claro de la base local no se migran: después de la spec 001 se recrea la base local completa.
 - API de clientes: error de validación → 400 con los mensajes; email duplicado → 409.
+- Spec 002: el principal es `ClientDTO` (`@AuthenticationPrincipal`); permisos en un solo lugar (`RouteAccess`, cerrado por defecto); CSRF activo solo en formularios web, API de admin y API del carrito; sesión de 2 h, HttpOnly y SameSite=Lax; el checkout admite invitados; consola H2 solo en `dev`; logout exento de CSRF.
 
 ## Pendiente
 - Aprobar o ajustar `docs/constitution.md`.
@@ -32,7 +34,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - Spec 001, verificación manual hecha por el usuario (2026-12-12): base local recreada en XAMPP/MySQL, admin y clientes nuevos guardados con hash. El seeder no re-hashea un admin que ya existe en claro, así que una base vieja hay que recrearla.
 - Hoja de ruta aprobada (2026-12-12), una spec por vez:
   0. Higiene de secretos por `/feature`: sacar `application-local.properties` de git (hoy versionado con la contraseña de la DB).
-  1. 002: Spring Security web (`formLogin`, sesión, CSRF, roles; reemplaza `AdminInterceptor` y `loggedClient`).
+  1. 002: Spring Security web: **hecha** (2026-12-14), falta merge y pasos manuales.
   2. 003: autorización de la API REST con la misma sesión (sin JWT), 401/403 en JSON y 404 en update.
   3. 004: producción y escalado (Flyway, Spring Session JDBC, imágenes compartidas, perfil `prod` sin seeder).
   4. 005: arquitectura de pagos con un puerto `IPaymentGateway` y un gateway falso, estados de pago, idempotencia y la cadena `/api/webhooks/**`.
@@ -40,4 +42,5 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
   6. 007 y 008, lo último: conexión real con Mercado Pago y con WhatsApp, solo como adaptadores.
 - JWT solo si aparece una app móvil. Plan completo en el plan de Claude de la sesión del 2026-12-12.
 - Idea para una spec futura: separar `ClientDTO` en uno de entrada (`ClientRegistrationDTO`, con contraseña) y uno de salida (sin el campo). Hoy `passwordDTO` es a la vez entrada y salida y el Mapper lo deja en null al salir (spec 001, T6). Tocaría controllers, plantillas y tests.
+- No desplegar antes de la spec 003: la API REST sigue abierta salvo `/admin` y el carrito. `ClientDTO` no es `Serializable` (riesgo para Spring Session en la 004).
 - `email.properties` está en `.gitignore` y sin versionar (verificado 2026-12-11).

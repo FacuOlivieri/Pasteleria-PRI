@@ -3,6 +3,7 @@ package com.pasteleriaPri.Pasteleria.service;
 import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.dto.CartItemDTO;
 import com.pasteleriaPri.Pasteleria.dto.CheckoutFormDTO;
+import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
@@ -10,6 +11,7 @@ import jakarta.mail.MessagingException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -17,6 +19,8 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -34,9 +38,6 @@ public class CheckoutServiceTest {
     private ICartService cartServiceMock;
 
     @Mock
-    private IClientService clientServiceMock;
-
-    @Mock
     private IOrderService orderServiceMock;
 
     @Mock
@@ -51,7 +52,7 @@ public class CheckoutServiceTest {
         when(cartServiceMock.getCart()).thenReturn(nonEmptyCart());
         when(orderServiceMock.createOrder(any(OrderRequestDTO.class))).thenReturn(savedOrder);
 
-        checkoutService.placeOrder(form());
+        checkoutService.placeOrder(form(), null);
 
         verify(emailServiceMock).sendOrderConfirmationToShop(savedOrder);
         verify(emailServiceMock).sendOrderConfirmationToClient(savedOrder);
@@ -71,13 +72,62 @@ public class CheckoutServiceTest {
         doThrow(new MessagingException("SMTP is down"))
                 .when(emailServiceMock).sendOrderConfirmationToShop(any(OrderDTO.class));
 
-        OrderDTO result = assertDoesNotThrow(() -> checkoutService.placeOrder(form()));
+        OrderDTO result = assertDoesNotThrow(() -> checkoutService.placeOrder(form(), null));
 
         assertEquals(savedOrder, result);
         verify(cartServiceMock).clear();
     }
 
+    @Test
+    void guestOrderHasNoClient() {
+        when(cartServiceMock.getCart()).thenReturn(nonEmptyCart());
+        when(orderServiceMock.createOrder(any(OrderRequestDTO.class))).thenReturn(OrderDTO.builder().idOrderDTO(1L).build());
+
+        checkoutService.placeOrder(form(), null);
+
+        assertNull(savedRequest().getClientIdDTO());
+    }
+
+    @Test
+    void signedInOrderCarriesTheClientId() {
+        when(cartServiceMock.getCart()).thenReturn(nonEmptyCart());
+        when(orderServiceMock.createOrder(any(OrderRequestDTO.class))).thenReturn(OrderDTO.builder().idOrderDTO(1L).build());
+
+        checkoutService.placeOrder(form(), account());
+
+        assertEquals(7L, savedRequest().getClientIdDTO());
+    }
+
+    @Test
+    void prefillWithoutClientIsAnEmptyForm() {
+        CheckoutFormDTO form = checkoutService.prefillForm(null);
+
+        assertNotNull(form);
+        assertNull(form.getRecipientEmailDTO());
+    }
+
+    @Test
+    void prefillWithClientSeedsTheRecipientFromTheAccount() {
+        CheckoutFormDTO form = checkoutService.prefillForm(account());
+
+        assertEquals("Ana Perez", form.getRecipientNameDTO());
+        assertEquals("ana@example.com", form.getRecipientEmailDTO());
+        assertEquals("Av. Siempre Viva 742", form.getStreetDTO());
+    }
+
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
+
+    private OrderRequestDTO savedRequest() {
+        ArgumentCaptor<OrderRequestDTO> captor = ArgumentCaptor.forClass(OrderRequestDTO.class);
+        verify(orderServiceMock).createOrder(captor.capture());
+        return captor.getValue();
+    }
+
+    private ClientDTO account() {
+        return ClientDTO.builder().idClientDTO(7L).usernameDTO("Ana").surnameDTO("Perez")
+                .emailDTO("ana@example.com").phoneDTO("1155667788")
+                .addressDTO("Av. Siempre Viva 742").cityDTO("Buenos Aires").build();
+    }
 
     private CartDTO nonEmptyCart() {
         return CartDTO.builder()

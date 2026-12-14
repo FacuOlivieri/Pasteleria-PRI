@@ -163,7 +163,7 @@ La primera fila que coincide gana. "Nivel" lo decide `RouteAccess`; "CSRF" lo de
 
 Notas:
 - Las filas 5 a 11 son **listas exactas**, no `/pasteleria/**`: el `/**` general es justo lo que dejaría abiertas las rutas nuevas.
-- `/pasteleria/error/forbidden` cae en la fila 16 a propósito: el `forward` desde el manejador de acceso denegado no pasa por los filtros, así que la persona la ve; pedida directo, un invitado va al login.
+- `/pasteleria/error/forbidden` es PÚBLICA en `RouteAccess` (corregido en T6): `authorizeHttpRequests` también se aplica a los dispatch FORWARD, así que, si exigiera sesión, un invitado con un 403 de CSRF iría al login en vez de ver el mensaje.
 - Respuesta cuando no se cumple el nivel: un invitado en la API de admin (fila 2) recibe 403; en cualquier otra ruta de la web, redirect al login con mensaje (RF-6). Un autenticado sin rol recibe 403 con la página de RF-8 (en la API de admin, 403 sin página).
 
 ## Funciones puras

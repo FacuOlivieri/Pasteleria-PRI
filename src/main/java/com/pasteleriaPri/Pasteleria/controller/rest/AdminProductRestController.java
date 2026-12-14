@@ -24,7 +24,7 @@ import java.util.List;
  * controller yet, so there is no existing JSON contract this would break.
  *
  * It sits under /api/pasteleria/admin rather than beside the public product API,
- * because that prefix is what AdminInterceptor guards. A management endpoint left
+ * because that prefix is what RouteAccess restricts to ADMIN. A management endpoint left
  * under the public prefix would be reachable by anyone.
  */
 @RestController
