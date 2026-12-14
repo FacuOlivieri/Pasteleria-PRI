@@ -3,6 +3,7 @@ package com.pasteleriaPri.Pasteleria.controller.web;
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
 import com.pasteleriaPri.Pasteleria.entity.OrderState;
 import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
+import com.pasteleriaPri.Pasteleria.helpers.OrderStateFilter;
 import com.pasteleriaPri.Pasteleria.service.IAdminProductService;
 import com.pasteleriaPri.Pasteleria.service.IEmailService;
 import com.pasteleriaPri.Pasteleria.service.IOrderService;
@@ -107,8 +108,11 @@ public class AdminWebController {
     }
 
     @GetMapping("/order")
-    public String orderList(Model model) {
-        model.addAttribute("orders", orderService.findAll());
+    public String orderList(@RequestParam(required = false) String state, Model model) {
+        OrderState activeState = OrderStateFilter.parse(state).orElse(null);
+        model.addAttribute("orders", orderService.findNewestFirst(activeState));
+        model.addAttribute("orderStates", OrderState.values());
+        model.addAttribute("activeState", activeState);
         return "admin/order-list";
     }
 

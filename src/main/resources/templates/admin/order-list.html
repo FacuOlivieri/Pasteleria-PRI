@@ -25,6 +25,22 @@
                 <a class="btn btn--quiet" th:href="@{/pasteleria/admin}">&larr; Volver al panel</a>
             </div>
 
+            <nav aria-label="Filtrar pedidos por estado" class="admin-toolbar">
+                <a class="btn"
+                   th:classappend="${activeState == null} ? 'btn--primary' : 'btn--outline'"
+                   th:attr="aria-current=${activeState == null} ? 'true'"
+                   th:href="@{/pasteleria/admin/order}">Todos</a>
+                <a class="btn" th:each="s : ${orderStates}"
+                   th:classappend="${s == activeState} ? 'btn--primary' : 'btn--outline'"
+                   th:attr="aria-current=${s == activeState} ? 'true'"
+                   th:href="@{/pasteleria/admin/order(state=${s.name()})}"
+                   th:text="${T(com.pasteleriaPri.Pasteleria.helpers.OrderStateLabels).label(s)}">Confirmado</a>
+            </nav>
+
+            <p th:if="${activeState != null}"
+               th:text="'Filtro activo: ' + ${T(com.pasteleriaPri.Pasteleria.helpers.OrderStateLabels).label(activeState)}">
+                Filtro activo: Confirmado</p>
+
             <div class="empty-state" th:if="${#lists.isEmpty(orders)}">
                 <h2>Todavía no hay pedidos</h2>
                 <p>Cuando un cliente compre, va a aparecer acá.</p>
