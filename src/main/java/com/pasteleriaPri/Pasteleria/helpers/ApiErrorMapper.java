@@ -1,0 +1,78 @@
+package com.pasteleriaPri.Pasteleria.helpers;
+
+import com.pasteleriaPri.Pasteleria.dto.ApiErrorDTO;
+import com.pasteleriaPri.Pasteleria.entity.OrderState;
+import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
+import com.pasteleriaPri.Pasteleria.exception.ForbiddenException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
+import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+/**
+ * Pure table "exception -> (status, Spanish message)" for the REST API (spec 004).
+ * It does not log and never copies exception text it does not own into the body.
+ */
+public final class ApiErrorMapper {
+
+    public static final String FORBIDDEN = "No tienes permiso para realizar esta acción.";
+    public static final String NOT_FOUND = "No se encontró el recurso pedido.";
+    public static final String NOT_READABLE = "La petición no tiene un formato válido.";
+    public static final String BAD_ID = "El identificador no es válido.";
+    public static final String BAD_STATE = "El estado indicado no es válido.";
+    public static final String BAD_DATA = "Algún dato de la petición no es válido.";
+    public static final String UNEXPECTED = "Ocurrió un error inesperado. Inténtalo de nuevo más tarde.";
+
+    private ApiErrorMapper() {
+    }
+
+    public static ApiErrorDTO map(Throwable e, String path) {
+        // NotFoundException extends NullPointerException: it is matched by its own class only,
+        // so a genuine NullPointerException falls through to the 500 below.
+        if (e instanceof NotFoundException) {
+            return build(HttpStatus.NOT_FOUND, NOT_FOUND, path);
+        }
+        if (e instanceof ForbiddenException) {
+            return build(HttpStatus.FORBIDDEN, FORBIDDEN, path);
+        }
+        // These messages are written in Spanish by the services themselves.
+        if (e instanceof InvalidClientDataException || e instanceof InvalidOrderDataException) {
+            return build(HttpStatus.BAD_REQUEST, e.getMessage(), path);
+        }
+        if (e instanceof DuplicateEmailException) {
+            return build(HttpStatus.CONFLICT, e.getMessage(), path);
+        }
+        if (e instanceof HttpMessageNotReadableException) {
+            return build(HttpStatus.BAD_REQUEST, NOT_READABLE, path);
+        }
+        if (e instanceof MethodArgumentTypeMismatchException mismatch) {
+            return build(HttpStatus.BAD_REQUEST, typeMismatchMessage(mismatch), path);
+        }
+        if (e instanceof ErrorResponse errorResponse) {
+            return build(HttpStatus.valueOf(errorResponse.getStatusCode().value()), BAD_DATA, path);
+        }
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED, path);
+    }
+
+    private static String typeMismatchMessage(MethodArgumentTypeMismatchException e) {
+        if (Long.class.equals(e.getRequiredType())) {
+            return BAD_ID;
+        }
+        if (OrderState.class.equals(e.getRequiredType())) {
+            return BAD_STATE;
+        }
+        return BAD_DATA;
+    }
+
+    private static ApiErrorDTO build(HttpStatus status, String message, String path) {
+        return ApiErrorDTO.builder()
+                .status(status.value())
+                .error(status.getReasonPhrase())
+                .message(message)
+                .path(path)
+                .build();
+    }
+}

@@ -25,7 +25,6 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -261,10 +260,10 @@ public class ClientControllerIntTest {
     }
 
     @Test
-    void updateUnknownIdKeepsCurrentBehaviourNotFoundExceptionPropagates() {
-        // Pinned as-is: NotFoundException is not handled by this controller (out of scope of spec 001).
-        assertThatThrownBy(() -> update(999_999L, validClient("ghost@test.com", RAW)))
-                .hasRootCauseInstanceOf(NotFoundException.class);
+    void updateUnknownIdReturns404InTheUniqueErrorFormat() throws Exception {
+        ResultActions result = update(999_999L, validClient("ghost@test.com", RAW))
+                .andExpect(status().isNotFound());
+        assertThat(body(result)).contains("\"status\":404").contains("No se encontró el recurso pedido.");
     }
 
     @Test

@@ -1,12 +1,9 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
-import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
-import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
-import com.pasteleriaPri.Pasteleria.service.ClientService;
+import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import com.pasteleriaPri.Pasteleria.service.IClientService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,7 +16,7 @@ import java.util.Optional;
 public class ClientRestController {
 
     @Autowired
-    private ClientService clientService;
+    private IClientService clientService;
 
 
     @PostMapping("/create")
@@ -44,10 +41,10 @@ public class ClientRestController {
 
         List<ClientDTO> clientDTOs = clientService.findAll();
         if (clientDTOs.isEmpty()) {
-            return ResponseEntity.notFound().build();
+            throw new NotFoundException("No clients found");
         }
 
-        return ResponseEntity.ok(clientService.findAll());
+        return ResponseEntity.ok(clientDTOs);
     }
 
     @DeleteMapping("/{id}")
@@ -63,17 +60,6 @@ public class ClientRestController {
     @PutMapping("/{id}")
     public ResponseEntity<ClientDTO> updateClient(@PathVariable Long id, @RequestBody ClientDTO clientDTO) {
         return ResponseEntity.ok(clientService.update(id, clientDTO));
-    }
-
-    // Controller-local on purpose: a global advice would change other controllers' responses.
-    @ExceptionHandler(InvalidClientDataException.class)
-    public ProblemDetail handleInvalidClientData(InvalidClientDataException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
-    }
-
-    @ExceptionHandler(DuplicateEmailException.class)
-    public ProblemDetail handleDuplicateEmail(DuplicateEmailException e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
 }
