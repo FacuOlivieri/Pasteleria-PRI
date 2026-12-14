@@ -10,6 +10,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
+import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 
@@ -61,6 +62,8 @@ public class SecurityConfig {
                                 PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
                         .defaultAccessDeniedHandlerFor(forbiddenPageHandler(), AnyRequestMatcher.INSTANCE))
                 .csrf(csrf -> csrf.disable())
+                // Anchored on CsrfFilter (still present in the chain's order when CSRF is off).
+                .addFilterBefore(new AuthenticatedLoginRedirectFilter(), CsrfFilter.class)
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 // Same session, new id: keeps attributes (the session-scoped cart) and stops fixation.
                 .sessionManagement(session -> session.sessionFixation(fixation -> fixation.changeSessionId()))

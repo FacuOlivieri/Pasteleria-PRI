@@ -1,6 +1,8 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
 import com.pasteleriaPri.Pasteleria.dto.LoginFormDTO;
+import com.pasteleriaPri.Pasteleria.helpers.LoginOrigin;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +20,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 public class LoginWebController {
 
     @GetMapping("/pasteleria/login")
-    public String loginForm(Model model) {
+    public String loginForm(@RequestParam(required = false) String origin, Model model) {
+        LoginOrigin.sanitize(origin).ifPresent(valid -> model.addAttribute("origin", valid));
         if (!model.containsAttribute("loginFormDTO")) {
             model.addAttribute("loginFormDTO", new LoginFormDTO());
         }

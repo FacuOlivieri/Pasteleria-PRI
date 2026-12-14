@@ -31,7 +31,7 @@ Prerrequisito (CUMPLIDO el 2026-12-13): el usuario aprobó las dependencias `org
 
 ## Bloque C — Origen del login, consola de desarrollo y CSRF
 
-[ ] **T8. Quien ya inició sesión no ve el login; el origen del login viaja por el formulario y por el checkout.** RF-7, RF-14, RF-25
+[x] **T8. Quien ya inició sesión no ve el login; el origen del login viaja por el formulario y por el checkout.** RF-7, RF-14, RF-25
   - Hecho cuando: `AuthenticatedLoginRedirectFilter` (antes de `CsrfFilter`) redirige a `/pasteleria` cuando una persona autenticada abre o envía `/pasteleria/login`, sin cambiar de cuenta ni procesar el envío, con y sin token. `LoginWebController.GET` calcula el `origin` válido; `login.html` agrega el hidden `origin` solo si existe; `LoginFailureHandler` conserva `?origin=` si es válido. `checkout/form.html` enlaza a `/pasteleria/login?origin=%2Fpasteleria%2Fcheckout`. Tests: autenticado GET y POST a `/pasteleria/login` -> 302 a `/pasteleria` y la cuenta no cambia (RF-14); como invitado, el HTML del checkout contiene ese enlace exacto (RF-25); invitado en `/pasteleria/admin/order/5` -> login con `origin`; entra como ADMIN -> 302 a esa ruta; entra como CLIENT con ese origen -> 302 a la ruta y luego 403 (caso límite de la spec); un fallo de login con `origin` válido lo conserva y con uno inválido lo descarta. Suite verde.
 
 [ ] **T9. Consola de la base de datos solo en `dev` y vencimiento de sesión.** RF-5, RF-30

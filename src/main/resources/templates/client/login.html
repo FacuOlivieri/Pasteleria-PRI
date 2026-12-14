@@ -29,6 +29,8 @@
                 <p class="form-alert form-alert--ok" th:if="${loginNotice}" th:text="${loginNotice}"></p>
                 <p class="form-alert form-alert--error" th:if="${loginError}" th:text="${loginError}"></p>
 
+                <input type="hidden" name="origin" th:if="${origin}" th:value="${origin}">
+
                 <div class="field">
                     <label for="email">Email</label>
                     <input type="email" id="email" th:field="*{emailDTO}" required maxlength="120" autofocus>
