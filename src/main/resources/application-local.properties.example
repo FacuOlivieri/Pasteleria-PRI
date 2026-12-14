@@ -1,0 +1,13 @@
+# Copy this file to application-local.properties (git-ignored) and fill in your local MySQL credentials.
+# Defaults below match a stock XAMPP install (user root, empty password).
+spring.application.name=Pasteleria
+
+spring.datasource.url=jdbc:mysql://localhost:3306/pasteleria_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+spring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
+spring.datasource.username=root
+spring.datasource.password=
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=true
+
+spring.thymeleaf.cache=false

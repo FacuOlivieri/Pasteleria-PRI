@@ -63,6 +63,7 @@ Small changes that don't deserve a spec go through `/feature`. The user approves
 - Spring profiles via `application-{dev,prod,test,local}.properties`; `application.properties` itself only sets `spring.application.name` (no active profile is forced there).
 - `test` profile: H2 in-memory (`create-drop`), used by `@SpringBootTest`/`@ActiveProfiles("test")` integration tests.
 - MySQL driver (`mysql-connector-j`) is a runtime dependency for non-test/dev use; H2 console dependency is also present.
+- `application-local.properties` is git-ignored (it holds local DB credentials). Create it by copying `application-local.properties.example`; never commit real credentials.
 - Email sending config (`config/EmailConfig.java`) reads `email.username`/`email.password` from `classpath:email.properties` and builds the `JavaMailSender` bean for Gmail SMTP. `EmailService` sends the home-page contact message and the order-confirmation emails (to the shop and to the order's recipient). `CheckoutService` calls them after the order is saved and only logs a failure — a broken mail server must never make a saved order look failed.
 
 ### Testing conventions

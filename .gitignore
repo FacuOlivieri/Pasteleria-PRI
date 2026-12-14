@@ -33,6 +33,8 @@ build/
 .vscode/
 
 email.properties
+# Local DB credentials; copy application-local.properties.example to create it
+/src/main/resources/application-local.properties
 /uploads/
 /CAMBIOS A REALIZAR.md
 /sql/
@@ -40,3 +42,4 @@ email.properties
 /r2.json
 /r3.json
 /r4.json
+.atl
