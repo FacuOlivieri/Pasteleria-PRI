@@ -9,7 +9,7 @@ Spring Boot 4.1.0 / Java 21 e-commerce backend and frontend with Thymeleaf for a
 ./mvnw test                                            # run all tests
 ./mvnw test -Dtest=ClientServiceTest                   # run a single test class
 ./mvnw test -Dtest=ClientServiceTest#createClient      # run a single test method
-./mvnw -Dspring.profiles.active=dev spring-boot:run    # run with a specific profile
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev  # run with a specific profile (dev = H2, local = MySQL/XAMPP)
 ```
 
 Use the Maven wrapper (`./mvnw`, or `.\mvnw.cmd` in PowerShell): `mvn` is not on the PATH of this machine's shell.
@@ -54,7 +54,6 @@ Rules and flow live in the `sdd` skill; project files are:
 
 Small changes that don't deserve a spec go through `/feature`. The user approves every phase and makes the commit after each task.
 
-
 ### Entity relationships
 
 - `Client` 1—* `Order`
@@ -82,15 +81,18 @@ Two distinct styles are used side by side — match the existing one for the lay
 - **Controller integration tests** (e.g. `ClientControllerIntTest`): `@SpringBootTest` + `@AutoConfigureMockMvc` + `@AutoConfigureTestDatabase` + `@ActiveProfiles("test")`, driving real HTTP through `MockMvc` against the H2 test DB.
 
 ### WorkFlow
+
 - Before editing, resume the changes in 5 bullet points and ask me
 - Asume that im a junior, explain the decisions, not just the code
 - Be skeptic in the changes I recommend, if something is weird, tell me
 - If you re less than 80% sure, ask me. Don't invent
 - When you finish, list what did you test and what not
+- Do the commits after completing a task, respecting the commit format
 
 ### Commit Format
 
 After validating tha everything is in order and validated, make a commit to the repo, using the next format:
+
 - "feat: (.....)" when creating a new feature
 - "fix: (.....)" when fixing a bug or modifying an existing file
 - "test: (.....)" for new Unit Test and Integration Test
@@ -98,4 +100,5 @@ After validating tha everything is in order and validated, make a commit to the 
 No `Co-Authored-By` or AI attribution lines in commit messages.
 
 ## Restrictions
+
 - Don't install dependencies without asking
