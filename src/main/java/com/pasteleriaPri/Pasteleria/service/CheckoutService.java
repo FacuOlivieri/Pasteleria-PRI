@@ -30,18 +30,13 @@ public class CheckoutService implements ICheckoutService {
     private ICartService cartService;
 
     @Autowired
-    private IClientService clientService;
-
-    @Autowired
     private IOrderService orderService;
 
     @Autowired
     private IEmailService emailService;
 
     @Override
-    public CheckoutFormDTO prefillForm() {
-        ClientDTO client = clientService.getLoggedClient();
-
+    public CheckoutFormDTO prefillForm(ClientDTO client) {
         if (client == null) {
             return new CheckoutFormDTO();
         }
@@ -59,14 +54,12 @@ public class CheckoutService implements ICheckoutService {
     }
 
     @Override
-    public OrderDTO placeOrder(CheckoutFormDTO form) {
+    public OrderDTO placeOrder(CheckoutFormDTO form, ClientDTO client) {
         CartDTO cart = cartService.getCart();
 
         if (cart.getItemsDTO() == null || cart.getItemsDTO().isEmpty()) {
             throw new IllegalStateException("Cannot place an order with an empty cart");
         }
-
-        ClientDTO loggedClient = clientService.getLoggedClient();
 
         // OrderLineRequestDTO cannot carry a price even by accident, which is the
         // point: OrderService reads every price from the product rows. Trusting a
@@ -81,7 +74,7 @@ public class CheckoutService implements ICheckoutService {
         }
 
         OrderRequestDTO request = OrderRequestDTO.builder()
-                .clientIdDTO(loggedClient != null ? loggedClient.getIdClientDTO() : null)
+                .clientIdDTO(client != null ? client.getIdClientDTO() : null)
                 .destinationAddressDTO(composeAddress(form))
                 .recipientNameDTO(form.getRecipientNameDTO())
                 .recipientEmailDTO(form.getRecipientEmailDTO())

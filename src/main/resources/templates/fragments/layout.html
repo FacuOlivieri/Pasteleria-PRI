@@ -51,7 +51,7 @@
           account links are noise to her, so her header is the logo and a way out
           and nothing else. isAdmin comes from GlobalWebModelAdvice.
 
-          Hiding links is presentation, never permission - AdminInterceptor is
+          Hiding links is presentation, never permission - the route rules in RouteAccess (Spring Security) are
           what actually guards the admin routes.
         -->
         <nav class="nav nav--admin" aria-label="Navegación del panel" th:if="${isAdmin}">
@@ -73,7 +73,7 @@
 
             <!--
               Signed out: sign in / create account. Signed in: name + sign out.
-              loggedClient comes from GlobalWebModelAdvice, which reads the session,
+              loggedClient comes from GlobalWebModelAdvice, which reads the security principal,
               so every web page gets it without the controller doing anything.
             -->
             <th:block th:if="${loggedClient == null}">

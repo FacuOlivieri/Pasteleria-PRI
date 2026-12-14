@@ -129,10 +129,8 @@ public class RoutePermissionsIntTest {
 
     // ---- RF-3, RF-8, RF-9, RF-10 ----
 
-    // TODO(T7): add "/pasteleria/admin" (dashboard). Its header still reads loggedClient from the
-    // recordLogin bridge, which TestAuth does not feed; the principal-based advice arrives in T7.
     @ParameterizedTest
-    @ValueSource(strings = {"/pasteleria/admin/product", "/pasteleria/admin/order"})
+    @ValueSource(strings = {"/pasteleria/admin", "/pasteleria/admin/product", "/pasteleria/admin/order"})
     void adminSeesThePanel(String path) throws Exception {
         assertThat(get(path, TestAuth.admin()).getStatus()).isEqualTo(200);
     }
