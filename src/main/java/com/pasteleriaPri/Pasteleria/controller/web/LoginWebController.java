@@ -1,17 +1,13 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
-import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.LoginFormDTO;
 import com.pasteleriaPri.Pasteleria.service.IClientService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.util.Optional;
 
 /**
  * Sign in and sign out.
@@ -33,30 +29,6 @@ public class LoginWebController {
             model.addAttribute("loginFormDTO", new LoginFormDTO());
         }
         return "client/login";
-    }
-
-    @PostMapping("/pasteleria/login")
-    public String login(@ModelAttribute LoginFormDTO loginFormDTO,
-                        RedirectAttributes redirectAttributes) {
-
-        Optional<ClientDTO> client = clientService.login(
-                loginFormDTO.getEmailDTO(), loginFormDTO.getPasswordDTO());
-
-        if (client.isEmpty()) {
-            // One message for both "no such email" and "wrong password". The service
-            // already refuses to tell them apart; saying "no account with that email"
-            // here would undo that and turn the form into a way to discover which
-            // addresses are registered.
-            redirectAttributes.addFlashAttribute("loginError",
-                    "El email o la contraseña no son correctos.");
-            // Send the email back so they do not retype it, but never the password.
-            redirectAttributes.addFlashAttribute("loginFormDTO",
-                    LoginFormDTO.builder().emailDTO(loginFormDTO.getEmailDTO()).build());
-            return "redirect:/pasteleria/login";
-        }
-
-        clientService.recordLogin(client.get());
-        return "redirect:/pasteleria";
     }
 
     /**
