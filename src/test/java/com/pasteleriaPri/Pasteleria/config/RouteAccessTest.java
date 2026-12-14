@@ -45,7 +45,7 @@ class RouteAccessTest {
             "POST,/pasteleria/logout,PUBLIC", "GET,/pasteleria/logout,PUBLIC",
             "GET,/css/base.css,PUBLIC", "GET,/js/cart.js,PUBLIC", "GET,/images/a.png,PUBLIC", "GET,/uploads/a.png,PUBLIC",
             "GET,/error,PUBLIC", "GET,/favicon.ico,PUBLIC",
-            "GET,/pasteleria/,AUTHENTICATED", "GET,/pasteleria/x,AUTHENTICATED", "GET,/pasteleria/error/forbidden,AUTHENTICATED",
+            "GET,/pasteleria/,AUTHENTICATED", "GET,/pasteleria/x,AUTHENTICATED", "GET,/pasteleria/error/forbidden,PUBLIC", "POST,/pasteleria/error/forbidden,PUBLIC",
             "GET,/h2-console,AUTHENTICATED", "GET,/h2-console/login.do,AUTHENTICATED", "GET,/otra-ruta,AUTHENTICATED"})
     void levelFollowsTheRouteMatrix(String method, String path, Level expected) {
         assertThat(access.levelFor(request(method, path))).as(method + " " + path).isEqualTo(expected);

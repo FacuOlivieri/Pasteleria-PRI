@@ -25,7 +25,8 @@ import org.springframework.web.bind.annotation.ModelAttribute;
         CartWebController.class,
         CheckoutWebController.class,
         ClientWebController.class,
-        LoginWebController.class
+        LoginWebController.class,
+        ErrorWebController.class
 })
 public class GlobalWebModelAdvice {
 

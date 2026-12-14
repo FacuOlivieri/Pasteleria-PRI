@@ -7,6 +7,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
 import org.springframework.security.web.savedrequest.NullRequestCache;
@@ -38,6 +39,12 @@ public class SecurityConfig {
     @Autowired
     private AppLogoutSuccessHandler logoutSuccessHandler;
 
+    private static AccessDeniedHandlerImpl forbiddenPageHandler() {
+        AccessDeniedHandlerImpl handler = new AccessDeniedHandlerImpl();
+        handler.setErrorPage("/pasteleria/error/forbidden");
+        return handler;
+    }
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(auth -> auth.anyRequest().access(routeAccess))
@@ -47,7 +54,12 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e
                         .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(),
                                 PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
-                        .defaultAuthenticationEntryPointFor(loginRedirectEntryPoint, AnyRequestMatcher.INSTANCE))
+                        .defaultAuthenticationEntryPointFor(loginRedirectEntryPoint, AnyRequestMatcher.INSTANCE)
+                        // The web gets the 403 page (forward); the API gets a bare 403 (RF-28).
+                        // Mappings only apply while no explicit accessDeniedHandler(...) is set.
+                        .defaultAccessDeniedHandlerFor(new AccessDeniedHandlerImpl(),
+                                PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
+                        .defaultAccessDeniedHandlerFor(forbiddenPageHandler(), AnyRequestMatcher.INSTANCE))
                 .csrf(csrf -> csrf.disable())
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 // Same session, new id: keeps attributes (the session-scoped cart) and stops fixation.

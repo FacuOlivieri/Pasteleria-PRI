@@ -90,7 +90,7 @@ public class RoutePermissionsIntTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/pasteleria/admin", "/pasteleria/admin/product", "/pasteleria/admin/xyz",
-            "/pasteleria/inexistente", "/pasteleria/", "/otra-ruta", "/h2-console", "/pasteleria/error/forbidden"})
+            "/pasteleria/inexistente", "/pasteleria/", "/otra-ruta", "/h2-console"})
     void guestOnProtectedRouteGoesToLoginWithNotice(String path) throws Exception {
         MvcResult result = mockMvc.perform(MockMvcRequestBuilders.get(path)).andReturn();
 

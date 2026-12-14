@@ -48,7 +48,10 @@ public class RouteAccess implements AuthorizationManager<RequestAuthorizationCon
             on(HttpMethod.POST, Level.PUBLIC, "/pasteleria/contact", "/pasteleria/client", "/pasteleria/login"),
             any(Level.PUBLIC, "/pasteleria/cart", "/pasteleria/cart/**",
                     "/pasteleria/checkout", "/pasteleria/checkout/**", "/pasteleria/logout"),
-            any(Level.PUBLIC, "/css/**", "/js/**", "/images/**", "/uploads/**", "/error", "/favicon.ico"));
+            any(Level.PUBLIC, "/css/**", "/js/**", "/images/**", "/uploads/**", "/error", "/favicon.ico",
+                    // Public so a guest denied by CSRF sees the message instead of the login; the
+                    // forward after an access denial is authorized again (all dispatcher types).
+                    "/pasteleria/error/forbidden"));
 
     private final AuthenticationTrustResolver trustResolver = new AuthenticationTrustResolverImpl();
 
