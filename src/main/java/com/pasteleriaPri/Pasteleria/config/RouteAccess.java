@@ -49,6 +49,9 @@ public class RouteAccess implements AuthorizationManager<RequestAuthorizationCon
             // in the controllers. HEAD/OPTIONS and unlisted API routes fall to AUTHENTICATED.
             any(Level.ADMIN, "/pasteleria/admin/**", API + "/admin/**"),
             any(Level.PUBLIC, API + "/cart/**"),
+            // Writes are public too on purpose: they must reach the 405, not a role denial (CSRF is checked first).
+            on(HttpMethod.GET, Level.PUBLIC, API + "/csrf"),
+            writes(Level.PUBLIC, API + "/csrf"),
             on(HttpMethod.GET, Level.PUBLIC, API + "/product", API + "/product/{id}", API + "/product/type/{id}",
                     API + "/product/price", API + "/productType", API + "/productType/{id}",
                     API + "/productBox", API + "/productBox/{id}", API + "/productBox/type/{boxType}",
