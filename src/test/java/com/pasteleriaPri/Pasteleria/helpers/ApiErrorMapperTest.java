@@ -3,6 +3,7 @@ package com.pasteleriaPri.Pasteleria.helpers;
 import com.pasteleriaPri.Pasteleria.dto.ApiErrorDTO;
 import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
 import com.pasteleriaPri.Pasteleria.exception.ForbiddenException;
+import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
@@ -69,6 +70,12 @@ class ApiErrorMapperTest {
     void duplicateEmailMapsTo409() {
         assertError(ApiErrorMapper.map(new DuplicateEmailException("Ya existe una cuenta con ese email"), PATH),
                 409, "Conflict", "Ya existe una cuenta con ese email");
+    }
+
+    @Test
+    void hasDependenciesMapsTo409WithFixedText() {
+        assertError(ApiErrorMapper.map(new HasDependenciesException("internal detail"), PATH),
+                409, "Conflict", "No se puede borrar porque tiene datos asociados.");
     }
 
     @Test

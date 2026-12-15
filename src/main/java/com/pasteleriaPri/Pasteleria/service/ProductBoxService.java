@@ -4,8 +4,10 @@ import com.pasteleriaPri.Pasteleria.dto.ProductBoxDTO;
 import com.pasteleriaPri.Pasteleria.entity.BoxSize;
 import com.pasteleriaPri.Pasteleria.entity.BoxType;
 import com.pasteleriaPri.Pasteleria.entity.ProductBox;
+import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
+import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductBoxRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -19,6 +21,9 @@ public class ProductBoxService implements IProductBoxService {
 
     @Autowired
     private ProductBoxRepository productBoxRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
 
     @Override
     public ProductBoxDTO save(ProductBoxDTO productBoxDTO) {
@@ -47,6 +52,9 @@ public class ProductBoxService implements IProductBoxService {
     public void deleteById(Long id) {
         ProductBox productBox = productBoxRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("ProductBox not found"));
+        if (orderRepository.existsByProductBoxes_IdProductBox(id)) {
+            throw new HasDependenciesException("ProductBox is used by an order");
+        }
         productBoxRepository.delete(productBox);
     }
 

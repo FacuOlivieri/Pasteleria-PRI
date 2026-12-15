@@ -2,8 +2,10 @@ package com.pasteleriaPri.Pasteleria.service;
 
 import com.pasteleriaPri.Pasteleria.dto.ProductTypeDTO;
 import com.pasteleriaPri.Pasteleria.entity.ProductType;
+import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
+import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductTypeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,9 @@ public class ProductTypeService implements IProductTypeService {
 
     @Autowired
     private ProductTypeRepository productTypeRepository;
+
+    @Autowired
+    private ProductRepository productRepository;
 
     @Override
     public ProductTypeDTO save(ProductTypeDTO productTypeDTO) {
@@ -45,6 +50,10 @@ public class ProductTypeService implements IProductTypeService {
     public void deleteById(Long id) {
         ProductType productType = productTypeRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("ProductType not found"));
+        // ProductType.products cascades ALL: without this check the products would be deleted too.
+        if (productRepository.existsByProductType_IdProductType(id)) {
+            throw new HasDependenciesException("ProductType has products");
+        }
         productTypeRepository.delete(productType);
     }
 

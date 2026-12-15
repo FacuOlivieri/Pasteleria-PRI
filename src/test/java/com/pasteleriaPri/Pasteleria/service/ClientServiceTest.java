@@ -4,7 +4,9 @@ import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
+import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
+import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
 import com.pasteleriaPri.Pasteleria.helpers.Validator;
@@ -37,6 +39,9 @@ public class ClientServiceTest {
 
     @Mock
     private ClientRepository clientRepoMock;
+
+    @Mock
+    private OrderRepository orderRepoMock;
 
     // Real encoder on purpose: a mocked one would let tests pass without any real hashing.
     @Spy
@@ -292,6 +297,7 @@ public class ClientServiceTest {
     void deleteClientSuccessfully(){
         Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null);
         when(clientRepoMock.findById(1L)).thenReturn(Optional.of(client1));
+        when(orderRepoMock.existsByClientIdClient(1L)).thenReturn(false);
 
         clientService.deleteById(1L);
 
@@ -299,6 +305,27 @@ public class ClientServiceTest {
         verify(clientRepoMock).delete(client1);
         verifyNoMoreInteractions(clientRepoMock);
 
+    }
+
+    @Test
+    void deleteClientWithOrdersThrowsAndNeverDeletes() {
+        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null);
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(client1));
+        when(orderRepoMock.existsByClientIdClient(1L)).thenReturn(true);
+
+        assertThrows(HasDependenciesException.class, () -> clientService.deleteById(1L));
+
+        verify(clientRepoMock, never()).delete(any());
+        verify(clientRepoMock, never()).deleteById(any());
+    }
+
+    @Test
+    void deleteUnknownClientThrowsNotFound() {
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> clientService.deleteById(1L));
+
+        verify(clientRepoMock, never()).delete(any());
     }
 
     // --- login -------------------------------------------------------------

@@ -4,11 +4,13 @@ import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
+import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
 import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
+import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -24,6 +26,9 @@ public class ClientService implements IClientService{
 
     @Autowired
     private ClientRepository clientRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -84,6 +89,10 @@ public class ClientService implements IClientService{
     @Override
     public void deleteById(Long id) {
         Client client = clientRepository.findById(id).orElseThrow(() -> new NotFoundException("Client not found"));
+        // Client.orders cascades ALL: without this check the orders would be deleted silently.
+        if (orderRepository.existsByClientIdClient(id)) {
+            throw new HasDependenciesException("Client has orders");
+        }
         clientRepository.delete(client);
     }
 

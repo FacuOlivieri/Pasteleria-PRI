@@ -4,6 +4,7 @@ import com.pasteleriaPri.Pasteleria.dto.ApiErrorDTO;
 import com.pasteleriaPri.Pasteleria.entity.OrderState;
 import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
 import com.pasteleriaPri.Pasteleria.exception.ForbiddenException;
+import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
@@ -35,6 +36,7 @@ public final class ApiErrorMapper {
     public static final String BAD_ID = "El identificador no es válido.";
     public static final String BAD_STATE = "El estado indicado no es válido.";
     public static final String BAD_DATA = "Algún dato de la petición no es válido.";
+    public static final String HAS_DEPENDENCIES = "No se puede borrar porque tiene datos asociados.";
     public static final String UNEXPECTED = "Ocurrió un error inesperado. Inténtalo de nuevo más tarde.";
 
     private ApiErrorMapper() {
@@ -62,6 +64,9 @@ public final class ApiErrorMapper {
         }
         if (e instanceof DuplicateEmailException) {
             return build(HttpStatus.CONFLICT, e.getMessage(), path);
+        }
+        if (e instanceof HasDependenciesException) {
+            return build(HttpStatus.CONFLICT, HAS_DEPENDENCIES, path);
         }
         if (e instanceof HttpMessageNotReadableException) {
             return build(HttpStatus.BAD_REQUEST, NOT_READABLE, path);
