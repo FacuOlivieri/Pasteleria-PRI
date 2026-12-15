@@ -6,6 +6,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - **SDD recién adoptado (2026-12-11).**
 - **Spec 001 `specs/001-hashed-passwords/`** (contraseñas con BCrypt, primer paso hacia Spring Security): **implementada** (T1–T10) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-11). Pendiente solo la verificación manual (ver "Pendiente").
 - **Spec 002 `specs/002-spring-security-web/`** (Spring Security web, CSRF, roles, checkout de invitado): **implementada** (T1–T12, rama `feature/spec-002-spring-security-web`) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-14). Verificado a mano por el usuario (2026-12-14): login contra MySQL con el perfil `local`, y crear y editar producto con imagen con CSRF activo (V17). Pendientes el resto de los pasos manuales de `plan.md` y el merge de la rama.
+- **Spec 004 `specs/004-api-rest-sesion/`** (API REST con la misma sesión): **implementada** (T1–T12, rama `feature/spec-004-api-rest-sesion`), suite de 514 tests en verde. Pendientes la validación RF por RF del `reviewer`, los pasos manuales de `plan.md` y el merge.
 - Constitución: `docs/constitution.md` en **borrador**, pendiente de aprobación.
 - Agentes SDD en `.claude/agents/` adaptados desde otro proyecto (coordinator, planner, implementer, reviewer). Todavía sin probar en un flujo real.
 
@@ -16,7 +17,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - API REST paralela bajo `/api/pasteleria/...`.
 
 ## Estado de los tests
-- Última corrida de `./mvnw test` (reviewer, 2026-12-14): 295 tests, 0 fallas.
+- Última corrida de `./mvnw test` (coordinador, 2026-12-15): 514 tests, 0 fallas.
 
 ## Decisiones
 - Los tests de registro usan contraseñas válidas (ej. `Abcd1234!`) porque `Validator.validateClientRegistration` es obligatoria en `ClientService.save`.
@@ -27,6 +28,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - Las contraseñas en claro de la base local no se migran: después de la spec 001 se recrea la base local completa.
 - API de clientes: error de validación → 400 con los mensajes; email duplicado → 409.
 - Spec 002: el principal es `ClientDTO` (`@AuthenticationPrincipal`); permisos en un solo lugar (`RouteAccess`, cerrado por defecto); CSRF activo solo en formularios web, API de admin y API del carrito; sesión de 2 h, HttpOnly y SameSite=Lax; el checkout admite invitados; consola H2 solo en `dev`; logout exento de CSRF.
+- Spec 004: API con la misma sesión, CSRF en toda escritura, 401/403/404/409 en JSON único, propiedad con `ApiOwnership`, el PUT de cliente ignora contraseña y rol, borrar con dependencias da 409. Los invitados pueden crear órdenes (riesgo aceptado en la constitución).
 
 ## Pendiente
 - Aprobar o ajustar `docs/constitution.md`.
@@ -43,5 +45,5 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
   6. 008 y 009, lo último: conexión real con Mercado Pago y con WhatsApp, solo como adaptadores.
 - JWT solo si aparece una app móvil. Plan completo en el plan de Claude de la sesión del 2026-12-12.
 - Idea para una spec futura: separar `ClientDTO` en uno de entrada (`ClientRegistrationDTO`, con contraseña) y uno de salida (sin el campo). Hoy `passwordDTO` es a la vez entrada y salida y el Mapper lo deja en null al salir (spec 001, T6). Tocaría controllers, plantillas y tests.
-- No desplegar antes de la spec 004: la API REST sigue abierta salvo `/admin` y el carrito. `ClientDTO` no es `Serializable` (riesgo para Spring Session en la 005).
+- La API REST ya exige sesión, rol y CSRF (spec 004), pero no desplegar antes de cerrar la validación y los pasos manuales de la 004. `ClientDTO` no es `Serializable` (riesgo para Spring Session en la 005). Borrar un producto con dependencias desde el panel web sigue en 500.
 - `email.properties` está en `.gitignore` y sin versionar (verificado 2026-12-11).
