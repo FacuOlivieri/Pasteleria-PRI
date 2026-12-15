@@ -96,13 +96,13 @@ class ApiErrorFormatIntTest {
 
     @Test
     void unknownClientIs404InTheUniqueFormat() throws Exception {
-        expectError(perform(get(BASE + "/client/999999")), 404, "Not Found", NOT_FOUND, BASE + "/client/999999");
+        expectError(perform(get(BASE + "/client/999999").with(TestAuth.admin())), 404, "Not Found", NOT_FOUND, BASE + "/client/999999");
     }
 
     @Test
     void emptyClientListIs404InTheUniqueFormat() throws Exception {
         clientRepository.deleteAll();
-        expectError(perform(get(BASE + "/client")), 404, "Not Found", NOT_FOUND, BASE + "/client");
+        expectError(perform(get(BASE + "/client").with(TestAuth.admin())), 404, "Not Found", NOT_FOUND, BASE + "/client");
     }
 
     @Test
@@ -119,7 +119,7 @@ class ApiErrorFormatIntTest {
 
     @Test
     void invalidOrderStateIs400() throws Exception {
-        expectError(perform(patch(BASE + "/order/1/state").param("orderState", "foo").with(csrf().asHeader())),
+        expectError(perform(patch(BASE + "/order/1/state").param("orderState", "foo").with(TestAuth.admin()).with(csrf().asHeader())),
                 400, "Bad Request", "El estado indicado no es válido.", BASE + "/order/1/state");
     }
 
@@ -143,7 +143,7 @@ class ApiErrorFormatIntTest {
 
     @Test
     void unsupportedMethodOnAnApiRouteIs405Json() throws Exception {
-        expectError(perform(delete(BASE + "/product").with(csrf().asHeader())), 405, "Method Not Allowed",
+        expectError(perform(delete(BASE + "/product").with(TestAuth.admin()).with(csrf().asHeader())), 405, "Method Not Allowed",
                 "Método no permitido para esta ruta.", BASE + "/product");
     }
 
@@ -156,7 +156,7 @@ class ApiErrorFormatIntTest {
 
     @Test
     void unknownApiRouteIs404Json() throws Exception {
-        expectError(perform(get(BASE + "/no-existe")), 404, "Not Found", NOT_FOUND, BASE + "/no-existe");
+        expectError(perform(get(BASE + "/no-existe").with(TestAuth.client())), 404, "Not Found", NOT_FOUND, BASE + "/no-existe");
     }
 
     @Test

@@ -9,6 +9,7 @@ import java.util.List;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
+import com.pasteleriaPri.Pasteleria.support.TestAuth;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -188,7 +189,7 @@ public class ClientControllerIntTest {
     }
 
     private ResultActions update(Long id, ClientDTO dto) throws Exception {
-        return mockMvc.perform(put("/api/pasteleria/client/" + id)
+        return mockMvc.perform(put("/api/pasteleria/client/" + id).with(TestAuth.admin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
                 .content(objectMapper.writeValueAsString(dto)));
@@ -271,9 +272,9 @@ public class ClientControllerIntTest {
         Client stored = registerAndLoad("leak@test.com");
         String hash = stored.getPassword();
 
-        String one = body(mockMvc.perform(get("/api/pasteleria/client/" + stored.getIdClient()))
+        String one = body(mockMvc.perform(get("/api/pasteleria/client/" + stored.getIdClient()).with(TestAuth.admin()))
                 .andExpect(status().isOk()));
-        String all = body(mockMvc.perform(get("/api/pasteleria/client")).andExpect(status().isOk()));
+        String all = body(mockMvc.perform(get("/api/pasteleria/client").with(TestAuth.admin())).andExpect(status().isOk()));
         String put = body(update(stored.getIdClient(), edit(stored, "")).andExpect(status().isOk()));
 
         for (String text : List.of(one, all, put)) {
@@ -301,8 +302,8 @@ public class ClientControllerIntTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
                 .content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated()));
-        String list = body(mockMvc.perform(get("/api/pasteleria/order")).andExpect(status().isOk()));
-        String byClient = body(mockMvc.perform(get("/api/pasteleria/order/client/" + client.getIdClient()))
+        String list = body(mockMvc.perform(get("/api/pasteleria/order").with(TestAuth.admin())).andExpect(status().isOk()));
+        String byClient = body(mockMvc.perform(get("/api/pasteleria/order/client/" + client.getIdClient()).with(TestAuth.admin()))
                 .andExpect(status().isOk()));
 
         for (String text : List.of(created, list, byClient)) {
