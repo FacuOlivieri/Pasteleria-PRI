@@ -5,8 +5,13 @@ import com.pasteleriaPri.Pasteleria.entity.OrderState;
 import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
 import com.pasteleriaPri.Pasteleria.exception.ForbiddenException;
 import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
+import com.pasteleriaPri.Pasteleria.exception.ImageStorageException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidImageTypeException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
+import org.springframework.validation.BindException;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -37,7 +42,13 @@ public final class ApiErrorMapper {
     public static final String BAD_STATE = "El estado indicado no es válido.";
     public static final String BAD_DATA = "Algún dato de la petición no es válido.";
     public static final String HAS_DEPENDENCIES = "No se puede borrar porque tiene datos asociados.";
-    public static final String UNEXPECTED = "Ocurrió un error inesperado. Inténtalo de nuevo más tarde.";
+    public static final String BAD_IMAGE_TYPE = "La imagen debe ser JPG o PNG.";
+    public static final String IMAGE_NOT_STORED = "No se pudo guardar la imagen.";
+    public static final String BAD_PRODUCT = "Los datos del producto no son válidos.";
+    public static final String BAD_CART = "La petición del carrito no es válida.";
+    private static final String PRODUCT_PATH = "/api/pasteleria/admin/product";
+    private static final String CART_PATH = "/api/pasteleria/cart/";
+    public static final String UNEXPECTED ="Ocurrió un error inesperado. Inténtalo de nuevo más tarde.";
 
     private ApiErrorMapper() {
     }
@@ -68,6 +79,24 @@ public final class ApiErrorMapper {
         if (e instanceof HasDependenciesException) {
             return build(HttpStatus.CONFLICT, HAS_DEPENDENCIES, path);
         }
+        // Subclasses first: the base InvalidProductDataException is the generic product error.
+        if (e instanceof InvalidImageTypeException) {
+            return build(HttpStatus.BAD_REQUEST, BAD_IMAGE_TYPE, path);
+        }
+        if (e instanceof ImageStorageException) {
+            return build(HttpStatus.BAD_REQUEST, IMAGE_NOT_STORED, path);
+        }
+        if (e instanceof InvalidProductDataException) {
+            return build(HttpStatus.BAD_REQUEST, BAD_PRODUCT, path);
+        }
+        if (isBindingFailure(e) && path != null) {
+            if (path.startsWith(PRODUCT_PATH)) {
+                return build(HttpStatus.BAD_REQUEST, BAD_PRODUCT, path);
+            }
+            if (path.startsWith(CART_PATH)) {
+                return build(HttpStatus.BAD_REQUEST, BAD_CART, path);
+            }
+        }
         if (e instanceof HttpMessageNotReadableException) {
             return build(HttpStatus.BAD_REQUEST, NOT_READABLE, path);
         }
@@ -87,6 +116,13 @@ public final class ApiErrorMapper {
             return build(HttpStatus.valueOf(errorResponse.getStatusCode().value()), BAD_DATA, path);
         }
         return build(HttpStatus.INTERNAL_SERVER_ERROR, UNEXPECTED, path);
+    }
+
+    // Form binding (also a bound-but-invalid @ModelAttribute) and path/param type mismatches.
+    private static boolean isBindingFailure(Throwable e) {
+        return e instanceof MethodArgumentTypeMismatchException
+                || e instanceof BindException
+                || e instanceof HandlerMethodValidationException;
     }
 
     private static String typeMismatchMessage(MethodArgumentTypeMismatchException e) {

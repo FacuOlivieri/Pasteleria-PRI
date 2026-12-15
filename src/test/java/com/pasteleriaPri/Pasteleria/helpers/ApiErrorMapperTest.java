@@ -7,7 +7,12 @@ import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import com.pasteleriaPri.Pasteleria.exception.ImageStorageException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidImageTypeException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
 import org.junit.jupiter.api.Test;
+import org.springframework.validation.BindException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -114,6 +119,31 @@ class ApiErrorMapperTest {
     void noResourceMapsTo404() {
         assertError(ApiErrorMapper.map(new NoResourceFoundException(HttpMethod.GET, PATH, "x"), PATH),
                 404, "Not Found", "No se encontró el recurso pedido.");
+    }
+
+    @Test
+    void imageExceptionsMapByTypeBeforeTheProductBase() {
+        assertError(ApiErrorMapper.map(new InvalidImageTypeException("web text"), PATH),
+                400, "Bad Request", "La imagen debe ser JPG o PNG.");
+        assertError(ApiErrorMapper.map(new ImageStorageException("web text"), PATH),
+                400, "Bad Request", "No se pudo guardar la imagen.");
+        assertError(ApiErrorMapper.map(new InvalidProductDataException("x"), PATH),
+                400, "Bad Request", "Los datos del producto no son válidos.");
+    }
+
+    @Test
+    void bindingFailuresDependOnThePath() {
+        BindException binding = new BindException(new Object(), "form");
+        MethodArgumentTypeMismatchException mismatch =
+                new MethodArgumentTypeMismatchException("abc", Long.class, "id", null, null);
+
+        assertEquals("Los datos del producto no son válidos.",
+                ApiErrorMapper.map(binding, "/api/pasteleria/admin/product/3").getMessage());
+        assertEquals("La petición del carrito no es válida.",
+                ApiErrorMapper.map(binding, "/api/pasteleria/cart/items/abc/increment").getMessage());
+        assertEquals("La petición del carrito no es válida.",
+                ApiErrorMapper.map(mismatch, "/api/pasteleria/cart/items/abc/increment").getMessage());
+        assertEquals("El identificador no es válido.", ApiErrorMapper.map(mismatch, PATH).getMessage());
     }
 
     @Test
