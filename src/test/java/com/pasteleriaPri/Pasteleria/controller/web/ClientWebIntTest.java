@@ -170,7 +170,8 @@ public class ClientWebIntTest {
         mockMvc.perform(put("/api/pasteleria/client/" + saved.getIdClient()).with(com.pasteleriaPri.Pasteleria.support.TestAuth.admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(updateBody))
+                        .content(updateBody)
+                        .with(csrf().asHeader()))
                 .andExpect(status().isOk());
 
         assertThat(output.getAll())

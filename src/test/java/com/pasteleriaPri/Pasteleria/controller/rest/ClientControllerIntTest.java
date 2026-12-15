@@ -26,6 +26,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -73,6 +74,7 @@ public class ClientControllerIntTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
                         .content(objectMapper.writeValueAsString(clientDTO))
+                        .with(csrf().asHeader())
         )
                 .andExpect(status().isCreated())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -120,7 +122,8 @@ public class ClientControllerIntTest {
         return mockMvc.perform(post("/api/pasteleria/client/create")
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
-                .content(objectMapper.writeValueAsString(dto)));
+                .content(objectMapper.writeValueAsString(dto))
+                .with(csrf().asHeader()));
     }
 
     private String body(ResultActions result) throws Exception {
@@ -192,7 +195,8 @@ public class ClientControllerIntTest {
         return mockMvc.perform(put("/api/pasteleria/client/" + id).with(TestAuth.admin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
-                .content(objectMapper.writeValueAsString(dto)));
+                .content(objectMapper.writeValueAsString(dto))
+                .with(csrf().asHeader()));
     }
 
     private ClientDTO edit(Client c, String password) {
@@ -301,7 +305,8 @@ public class ClientControllerIntTest {
         String created = body(mockMvc.perform(post("/api/pasteleria/order/create")
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
-                .content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated()));
+                .content(objectMapper.writeValueAsString(request))
+                .with(csrf().asHeader())).andExpect(status().isCreated()));
         String list = body(mockMvc.perform(get("/api/pasteleria/order").with(TestAuth.admin())).andExpect(status().isOk()));
         String byClient = body(mockMvc.perform(get("/api/pasteleria/order/client/" + client.getIdClient()).with(TestAuth.admin()))
                 .andExpect(status().isOk()));

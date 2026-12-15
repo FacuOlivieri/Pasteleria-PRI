@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -44,7 +45,7 @@ class ApiRolesIntTest {
     private MockMvc mockMvc;
 
     private void expect(MockHttpServletRequestBuilder request, RequestPostProcessor who, int status) throws Exception {
-        mockMvc.perform(who == null ? request : request.with(who)).andExpect(status().is(status));
+        mockMvc.perform((who == null ? request : request.with(who)).with(csrf().asHeader())).andExpect(status().is(status));
     }
 
     @Test

@@ -113,7 +113,7 @@ class ApiErrorFormatIntTest {
 
     @Test
     void malformedJsonIs400() throws Exception {
-        expectError(perform(post(BASE + "/client/create").contentType(MediaType.APPLICATION_JSON).content("{ not json")),
+        expectError(perform(post(BASE + "/client/create").contentType(MediaType.APPLICATION_JSON).content("{ not json").with(csrf().asHeader())),
                 400, "Bad Request", "La petición no tiene un formato válido.", BASE + "/client/create");
     }
 
