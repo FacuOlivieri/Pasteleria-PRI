@@ -1,5 +1,5 @@
 # Spec 003 — Listado de pedidos: orden por fecha y filtro por estado
-Estado: aprobada
+Estado: implementada
 
 ## Contexto y objetivo
 
