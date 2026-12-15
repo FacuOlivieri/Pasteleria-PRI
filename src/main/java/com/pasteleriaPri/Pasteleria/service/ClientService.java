@@ -91,27 +91,32 @@ public class ClientService implements IClientService{
     public ClientDTO update(Long id, ClientDTO clientDTO) {
         Client foundClient = clientRepository.findById(id).orElseThrow(() -> new NotFoundException("Client not found"));
 
-        // Decide the password first: a rejected update must leave the found entity untouched.
-        String newPassword = clientDTO.getPasswordDTO();
-        String passwordToStore = foundClient.getPassword();
-        if (!Validator.isBlank(newPassword)) {
-            Validator.passwordError(newPassword).ifPresent(message -> {
-                throw new InvalidClientDataException(message);
-            });
-            passwordToStore = passwordEncoder.encode(newPassword);
+        // 400 before 409: invalid data wins, and nothing below runs until it passes.
+        List<String> validationErrors = Validator.validateClientData(clientDTO);
+        if (!validationErrors.isEmpty()) {
+            throw new InvalidClientDataException(String.join(" ", validationErrors));
+        }
+        if (emailBelongsToAnotherClient(clientDTO.getEmailDTO(), foundClient)) {
+            throw new DuplicateEmailException("Ya existe una cuenta con ese email");
         }
 
         foundClient.setUsername(clientDTO.getUsernameDTO());
         foundClient.setSurname(clientDTO.getSurnameDTO());
         foundClient.setEmail(clientDTO.getEmailDTO());
-        foundClient.setPassword(passwordToStore);
         foundClient.setCity(clientDTO.getCityDTO());
         foundClient.setAddress(clientDTO.getAddressDTO());
         foundClient.setPhone(clientDTO.getPhoneDTO());
-        // Role is deliberately not updated here: an edit-profile form must not be
-        // able to promote its own account.
+        // Password and role are deliberately never touched here: a profile edit must not
+        // change credentials or promote its own account.
         clientRepository.save(foundClient);
 
         return Mapper.toClientDTO(foundClient);
+    }
+
+    // Same exact-match lookup as registration (findByEmail): case-sensitive, no trim.
+    private boolean emailBelongsToAnotherClient(String email, Client current) {
+        return clientRepository.findByEmail(email)
+                .filter(owner -> !owner.getIdClient().equals(current.getIdClient()))
+                .isPresent();
     }
 }

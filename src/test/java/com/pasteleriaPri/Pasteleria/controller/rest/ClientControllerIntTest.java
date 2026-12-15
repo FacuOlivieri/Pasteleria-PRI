@@ -182,6 +182,32 @@ public class ClientControllerIntTest {
         assertThat(body(result)).contains(TOO_WEAK).doesNotContain(DUPLICATE);
     }
 
+    @Test
+    void registerWithRoleAdminInTheBodyStoresAClientWithoutSession() throws Exception {
+        ClientDTO dto = validClient("escalate-anon@test.com", RAW);
+        dto.setRoleDTO(com.pasteleriaPri.Pasteleria.entity.ClientRole.ADMIN);
+
+        register(dto).andExpect(status().isCreated());
+
+        assertThat(repo.findByEmail("escalate-anon@test.com").orElseThrow().getRole())
+                .isEqualTo(com.pasteleriaPri.Pasteleria.entity.ClientRole.CLIENT);
+    }
+
+    @Test
+    void registerWithRoleAdminInTheBodyStoresAClientWithSession() throws Exception {
+        ClientDTO dto = validClient("escalate-admin@test.com", RAW);
+        dto.setRoleDTO(com.pasteleriaPri.Pasteleria.entity.ClientRole.ADMIN);
+
+        mockMvc.perform(post("/api/pasteleria/client/create").with(TestAuth.admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .characterEncoding(StandardCharsets.UTF_8)
+                .content(objectMapper.writeValueAsString(dto))
+                .with(csrf().asHeader())).andExpect(status().isCreated());
+
+        assertThat(repo.findByEmail("escalate-admin@test.com").orElseThrow().getRole())
+                .isEqualTo(com.pasteleriaPri.Pasteleria.entity.ClientRole.CLIENT);
+    }
+
     // ---- T8: update and read endpoints ----
 
     private static final String RAW = "Abcd1234!";
@@ -203,65 +229,6 @@ public class ClientControllerIntTest {
         ClientDTO dto = validClient(c.getEmail(), password);
         dto.setUsernameDTO("Changed");
         return dto;
-    }
-
-    @Test
-    void updateWithoutPasswordKeepsHashAndLoginStillWorks() throws Exception {
-        String[] blanks = {null, "", "   "};
-        for (int i = 0; i < blanks.length; i++) {
-            String email = "keep-" + i + "@test.com";
-            Client before = registerAndLoad(email);
-            String hashBefore = before.getPassword();
-
-            update(before.getIdClient(), edit(before, blanks[i])).andExpect(status().isOk());
-
-            Client after = repo.findByEmail(email).orElseThrow();
-            assertThat(after.getPassword()).isEqualTo(hashBefore);
-            assertThat(passwordEncoder.matches(RAW, after.getPassword())).isTrue();
-        }
-    }
-
-    @Test
-    void updateWithBlankPasswordUpdatesOtherFields() throws Exception {
-        Client before = registerAndLoad("fields@test.com");
-        update(before.getIdClient(), edit(before, "")).andExpect(status().isOk());
-        Client after = repo.findByEmail("fields@test.com").orElseThrow();
-        assertThat(after.getUsername()).isEqualTo("Changed");
-        assertThat(after.getPassword()).isEqualTo(before.getPassword());
-    }
-
-    @Test
-    void updateWithNewValidPasswordStoresNewHash() throws Exception {
-        Client before = registerAndLoad("newpass@test.com");
-        String newRaw = "Zyxw9876?";
-        ResultActions result = update(before.getIdClient(), edit(before, newRaw)).andExpect(status().isOk());
-
-        Client after = repo.findByEmail("newpass@test.com").orElseThrow();
-        assertThat(after.getPassword()).isNotEqualTo(before.getPassword()).isNotEqualTo(newRaw);
-        assertThat(passwordEncoder.matches(newRaw, after.getPassword())).isTrue();
-        assertThat(passwordEncoder.matches(RAW, after.getPassword())).isFalse();
-        assertThat(body(result)).doesNotContain(newRaw).doesNotContain(after.getPassword());
-    }
-
-    @Test
-    void updateWithWeakPasswordReturns400AndChangesNothing() throws Exception {
-        assertRejectedUpdate("weakupd@test.com", "abc", TOO_WEAK);
-    }
-
-    @Test
-    void updateWithPasswordOver72BytesReturns400AndChangesNothing() throws Exception {
-        assertRejectedUpdate("longupd@test.com", "Aa1!" + "a".repeat(69), TOO_LONG);
-    }
-
-    private void assertRejectedUpdate(String email, String badPassword, String message) throws Exception {
-        Client before = registerAndLoad(email);
-        ResultActions result = update(before.getIdClient(), edit(before, badPassword))
-                .andExpect(status().isBadRequest());
-        assertThat(body(result)).contains(message);
-
-        Client after = repo.findByEmail(email).orElseThrow();
-        assertThat(after.getPassword()).isEqualTo(before.getPassword());
-        assertThat(after.getUsername()).isEqualTo("Ana");
     }
 
     @Test

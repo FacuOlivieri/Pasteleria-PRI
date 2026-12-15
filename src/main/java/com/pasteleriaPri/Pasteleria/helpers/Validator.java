@@ -38,7 +38,15 @@ public class Validator {
                 && SPECIAL_CHAR.matcher(password).find();
     }
 
+    /** Registration = profile data + password. */
     public static List<String> validateClientRegistration(ClientDTO clientDTO) {
+        List<String> errors = validateClientData(clientDTO);
+        passwordError(clientDTO.getPasswordDTO()).ifPresent(errors::add);
+        return errors;
+    }
+
+    /** Required profile fields only; never looks at the password (used by profile update). */
+    public static List<String> validateClientData(ClientDTO clientDTO) {
         List<String> errors = new ArrayList<>();
 
         if (isBlank(clientDTO.getUsernameDTO())) {
@@ -59,7 +67,6 @@ public class Validator {
         if (isBlank(clientDTO.getCityDTO())) {
             errors.add("La ciudad es obligatoria.");
         }
-        passwordError(clientDTO.getPasswordDTO()).ifPresent(errors::add);
 
         return errors;
     }
