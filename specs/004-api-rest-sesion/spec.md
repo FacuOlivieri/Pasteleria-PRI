@@ -1,5 +1,5 @@
 # Spec 004 — Seguridad de la API REST con la misma sesión de la web
-Estado: aprobada
+Estado: implementada
 
 ## Contexto y objetivo
 

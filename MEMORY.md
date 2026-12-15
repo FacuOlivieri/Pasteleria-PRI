@@ -6,7 +6,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - **SDD recién adoptado (2026-12-11).**
 - **Spec 001 `specs/001-hashed-passwords/`** (contraseñas con BCrypt, primer paso hacia Spring Security): **implementada** (T1–T10) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-11). Pendiente solo la verificación manual (ver "Pendiente").
 - **Spec 002 `specs/002-spring-security-web/`** (Spring Security web, CSRF, roles, checkout de invitado): **implementada** (T1–T12, rama `feature/spec-002-spring-security-web`) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-14). Verificado a mano por el usuario (2026-12-14): login contra MySQL con el perfil `local`, y crear y editar producto con imagen con CSRF activo (V17). Pendientes el resto de los pasos manuales de `plan.md` y el merge de la rama.
-- **Spec 004 `specs/004-api-rest-sesion/`** (API REST con la misma sesión): **implementada** (T1–T12, rama `feature/spec-004-api-rest-sesion`), suite de 514 tests en verde. Pendientes la validación RF por RF del `reviewer`, los pasos manuales de `plan.md` y el merge.
+- **Spec 004 `specs/004-api-rest-sesion/`** (API REST con la misma sesión): **implementada** (T1–T12, rama `feature/spec-004-api-rest-sesion`), suite de 526 tests en verde; validada RF por RF por el `reviewer` (APROBADO en la 2.ª ronda, 2026-12-15; la 1.ª encontró y se corrigió HEAD abriendo rutas de ADMIN y una línea nula de pedido que daba 500). Pendientes los pasos manuales de `plan.md` y el merge.
 - Constitución: `docs/constitution.md` en **borrador**, pendiente de aprobación.
 - Agentes SDD en `.claude/agents/` adaptados desde otro proyecto (coordinator, planner, implementer, reviewer). Todavía sin probar en un flujo real.
 
@@ -17,7 +17,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - API REST paralela bajo `/api/pasteleria/...`.
 
 ## Estado de los tests
-- Última corrida de `./mvnw test` (coordinador, 2026-12-15): 514 tests, 0 fallas.
+- Última corrida de `./mvnw test` (coordinador, 2026-12-15): 526 tests, 0 fallas.
 
 ## Decisiones
 - Los tests de registro usan contraseñas válidas (ej. `Abcd1234!`) porque `Validator.validateClientRegistration` es obligatoria en `ClientService.save`.
