@@ -9,6 +9,9 @@ import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
@@ -23,6 +26,8 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 public final class ApiErrorMapper {
 
     public static final String FORBIDDEN = "No tienes permiso para realizar esta acción.";
+    public static final String UNAUTHENTICATED = "Inicia sesión para continuar.";
+    public static final String CSRF_REJECTED = "Tu sesión venció o la petición ya no es válida. Vuelve a intentarlo.";
     public static final String NOT_FOUND = "No se encontró el recurso pedido.";
     public static final String METHOD_NOT_ALLOWED = "Método no permitido para esta ruta.";
     public static final String UNSUPPORTED_MEDIA_TYPE = "Tipo de contenido no soportado.";
@@ -41,7 +46,14 @@ public final class ApiErrorMapper {
         if (e instanceof NotFoundException) {
             return build(HttpStatus.NOT_FOUND, NOT_FOUND, path);
         }
-        if (e instanceof ForbiddenException) {
+        if (e instanceof AuthenticationException) {
+            return build(HttpStatus.UNAUTHORIZED, UNAUTHENTICATED, path);
+        }
+        // CsrfException extends AccessDeniedException: the more specific check goes first.
+        if (e instanceof CsrfException) {
+            return build(HttpStatus.FORBIDDEN, CSRF_REJECTED, path);
+        }
+        if (e instanceof ForbiddenException || e instanceof AccessDeniedException) {
             return build(HttpStatus.FORBIDDEN, FORBIDDEN, path);
         }
         // These messages are written in Spanish by the services themselves.

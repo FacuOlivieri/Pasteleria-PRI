@@ -366,12 +366,15 @@ class CsrfIntTest {
     }
 
     @Test
-    void guestAndClientOnTheAdminApiGetABare403WithoutToken() throws Exception {
-        for (RequestPostProcessor who : new RequestPostProcessor[]{null, TestAuth.client()}) {
-            var request = post("/api/pasteleria/admin/product");
-            MockHttpServletResponse r = run(who == null ? request : request.with(who)).getResponse();
+    void guestAndClientOnTheAdminApiGetAJsonErrorWithoutToken() throws Exception {
+        MockHttpServletResponse guest = run(post("/api/pasteleria/admin/product")).getResponse();
+        MockHttpServletResponse client = run(post("/api/pasteleria/admin/product").with(TestAuth.client())).getResponse();
 
-            assertThat(r.getStatus()).isEqualTo(403);
+        assertThat(guest.getStatus()).isEqualTo(401);
+        assertThat(guest.getContentAsString()).contains("Inicia sesión para continuar.");
+        assertThat(client.getStatus()).isEqualTo(403);
+        assertThat(client.getContentAsString()).contains("No tienes permiso para realizar esta acción.");
+        for (MockHttpServletResponse r : new MockHttpServletResponse[]{guest, client}) {
             assertThat(r.getForwardedUrl()).isNull();
             assertThat(r.getRedirectedUrl()).isNull();
         }

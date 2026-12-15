@@ -8,6 +8,12 @@ import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InsufficientAuthenticationException;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
+import org.springframework.security.web.csrf.InvalidCsrfTokenException;
+import org.springframework.security.web.csrf.MissingCsrfTokenException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
@@ -24,6 +30,27 @@ class ApiErrorMapperTest {
         assertEquals(error, dto.getError());
         assertEquals(message, dto.getMessage());
         assertEquals(PATH, dto.getPath());
+    }
+
+    @Test
+    void authenticationExceptionMapsTo401() {
+        assertError(ApiErrorMapper.map(new InsufficientAuthenticationException("x"), PATH),
+                401, "Unauthorized", "Inicia sesión para continuar.");
+        assertError(ApiErrorMapper.map(new BadCredentialsException("x"), PATH),
+                401, "Unauthorized", "Inicia sesión para continuar.");
+    }
+
+    @Test
+    void accessDeniedMapsTo403WithRoleText() {
+        assertError(ApiErrorMapper.map(new AccessDeniedException("Access Denied"), PATH),
+                403, "Forbidden", "No tienes permiso para realizar esta acción.");
+    }
+
+    @Test
+    void csrfFailuresMapTo403WithCsrfText() {
+        String csrf = "Tu sesión venció o la petición ya no es válida. Vuelve a intentarlo.";
+        assertError(ApiErrorMapper.map(new InvalidCsrfTokenException(new DefaultCsrfToken("X-CSRF-TOKEN", "_csrf", "v"), "t"), PATH), 403, "Forbidden", csrf);
+        assertError(ApiErrorMapper.map(new MissingCsrfTokenException("t"), PATH), 403, "Forbidden", csrf);
     }
 
     @Test
