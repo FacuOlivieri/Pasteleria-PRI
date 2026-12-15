@@ -150,7 +150,7 @@ public class OrderService implements IOrderService {
         }
 
         for (OrderLineRequestDTO line : lines) {
-            if (line.getProductIdDTO() == null) {
+            if (line == null || line.getProductIdDTO() == null) {
                 throw new InvalidOrderDataException("Cada línea del pedido necesita un producto.");
             }
             if (line.getQuantityDTO() == null || line.getQuantityDTO() < 1) {
@@ -169,7 +169,7 @@ public class OrderService implements IOrderService {
             return products;
         }
         for (OrderLineRequestDTO line : lines) {
-            Long productId = line.getProductIdDTO();
+            Long productId = line == null ? null : line.getProductIdDTO();
             products.add(productId == null ? null : productRepository.findById(productId)
                     .orElseThrow(() -> new NotFoundException("Product not found with id: " + productId)));
         }

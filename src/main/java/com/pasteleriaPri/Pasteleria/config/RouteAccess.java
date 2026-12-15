@@ -46,7 +46,7 @@ public class RouteAccess implements AuthorizationManager<RequestAuthorizationCon
     // Rules are in the same order as the route matrix of spec 002 (plan.md).
     private static final List<Rule> RULES = List.of(
             // REST API matrix (spec 004, plan.md rows 1-14). Ownership (own client/order) is decided
-            // in the controllers. HEAD/OPTIONS and unlisted API routes fall to AUTHENTICATED.
+            // in the controllers. HEAD follows its GET; OPTIONS and unlisted API routes fall to AUTHENTICATED.
             any(Level.ADMIN, "/pasteleria/admin/**", API + "/admin/**"),
             any(Level.PUBLIC, API + "/cart/**"),
             // Writes are public too on purpose: they must reach the 405, not a role denial (CSRF is checked first).
@@ -117,8 +117,14 @@ public class RouteAccess implements AuthorizationManager<RequestAuthorizationCon
         return new Rule(anyOf(patterns, null), level);
     }
 
+    // Spring MVC serves HEAD with the GET handler, so a GET rule must cover HEAD too.
     private static Rule on(HttpMethod method, Level level, String... patterns) {
-        return new Rule(anyOf(patterns, method), level);
+        RequestMatcher matcher = anyOf(patterns, method);
+        if (method != HttpMethod.GET) {
+            return new Rule(matcher, level);
+        }
+        RequestMatcher head = anyOf(patterns, HttpMethod.HEAD);
+        return new Rule(request -> matcher.matches(request) || head.matches(request), level);
     }
 
     private static RequestMatcher anyOf(String[] patterns, HttpMethod method) {

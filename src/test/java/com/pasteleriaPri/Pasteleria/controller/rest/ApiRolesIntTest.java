@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -88,6 +89,27 @@ class ApiRolesIntTest {
         expect(get(BASE + "/client/1"), TestAuth.noRole(), 403);
         expect(get(BASE + "/order/client/1"), TestAuth.noRole(), 403);
         expect(get(BASE + "/product"), TestAuth.noRole(), 200);
+    }
+
+    /** HEAD is served by the GET handlers, so it must get the GET's access level (review finding B1). */
+    @Test
+    void headFollowsItsGet() throws Exception {
+        for (String path : new String[]{"/client", "/order"}) {
+            for (RequestPostProcessor who : new RequestPostProcessor[]{TestAuth.client(), TestAuth.noRole()}) {
+                var response = mockMvc.perform(head(BASE + path).with(who).with(csrf().asHeader()))
+                        .andExpect(status().isForbidden()).andReturn().getResponse();
+                org.assertj.core.api.Assertions.assertThat(response.getContentType()).contains("application/json");
+            }
+            expect(head(BASE + path), null, 401);
+        }
+        expect(head(BASE + "/client/999999"), TestAuth.noRole(), 403);
+        expect(head(BASE + "/order/1"), TestAuth.noRole(), 403);
+        expect(head(BASE + "/client/1"), null, 401);
+        expect(head(BASE + "/product"), null, 200);
+        expect(head(BASE + "/order"), TestAuth.admin(), 200);
+        expect(head(BASE + "/client"), TestAuth.admin(), 404);
+        expect(head("/pasteleria/admin/product"), TestAuth.client(), 403);
+        expect(options(BASE + "/client"), null, 401);
     }
 
     @Test

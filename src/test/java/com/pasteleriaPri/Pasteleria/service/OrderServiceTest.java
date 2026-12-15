@@ -113,6 +113,19 @@ public class OrderServiceTest {
         assertInvalidLine(null, 1, NO_PRODUCT);
     }
 
+    /** A JSON array like [null] must be a clean 400, not an NPE. */
+    @Test
+    void nullLineIsRejected() {
+        OrderRequestDTO request = OrderRequestDTO.builder()
+                .productDetailsDTO(Collections.singletonList(null)).build();
+
+        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
+                () -> orderService.createOrder(request));
+
+        assertEquals(NO_PRODUCT, error.getMessage());
+        verify(orderRepoMock, never()).save(any());
+    }
+
     @Test
     void anOrderWithNoLinesIsRejected() {
         OrderRequestDTO request = OrderRequestDTO.builder()

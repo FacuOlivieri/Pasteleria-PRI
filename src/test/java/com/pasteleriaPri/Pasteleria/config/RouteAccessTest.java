@@ -36,7 +36,7 @@ class RouteAccessTest {
             "GET,/api/pasteleria/cart/items/1/increment,PUBLIC", "POST,/api/pasteleria/cart/items/1/increment,PUBLIC",
             "GET,/api/pasteleria/csrf,PUBLIC", "POST,/api/pasteleria/csrf,PUBLIC", "PUT,/api/pasteleria/csrf,PUBLIC",
             "PATCH,/api/pasteleria/csrf,PUBLIC", "DELETE,/api/pasteleria/csrf,PUBLIC",
-            "HEAD,/api/pasteleria/csrf,AUTHENTICATED", "GET,/api/pasteleria/csrf/x,AUTHENTICATED",
+            "HEAD,/api/pasteleria/csrf,PUBLIC", "GET,/api/pasteleria/csrf/x,AUTHENTICATED",
             "GET,/api/pasteleria/product,PUBLIC", "GET,/api/pasteleria/product/7,PUBLIC",
             "GET,/api/pasteleria/product/type/3,PUBLIC", "GET,/api/pasteleria/product/price,PUBLIC",
             "GET,/api/pasteleria/productType,PUBLIC", "GET,/api/pasteleria/productType/2,PUBLIC",
@@ -51,8 +51,12 @@ class RouteAccessTest {
             "GET,/api/pasteleria/client/5,CLIENT_OR_ADMIN", "PUT,/api/pasteleria/client/5,CLIENT_OR_ADMIN",
             "DELETE,/api/pasteleria/order/5,ADMIN", "PATCH,/api/pasteleria/order/5/state,ADMIN",
             "DELETE,/api/pasteleria/client/5,ADMIN",
-            "HEAD,/api/pasteleria/product,AUTHENTICATED", "OPTIONS,/api/pasteleria/product,AUTHENTICATED",
-            "HEAD,/api/pasteleria/client/5,AUTHENTICATED", "OPTIONS,/api/pasteleria/order/create,AUTHENTICATED",
+            "HEAD,/api/pasteleria/product,PUBLIC", "OPTIONS,/api/pasteleria/product,AUTHENTICATED",
+            "HEAD,/api/pasteleria/client/5,CLIENT_OR_ADMIN", "OPTIONS,/api/pasteleria/order/create,AUTHENTICATED",
+            "HEAD,/api/pasteleria/client,ADMIN", "HEAD,/api/pasteleria/order,ADMIN",
+            "HEAD,/api/pasteleria/order/5,CLIENT_OR_ADMIN", "HEAD,/api/pasteleria/order/client/5,CLIENT_OR_ADMIN",
+            "HEAD,/pasteleria/admin/order,ADMIN", "HEAD,/pasteleria/product,PUBLIC", "HEAD,/pasteleria/client,AUTHENTICATED",
+            "OPTIONS,/api/pasteleria/client,AUTHENTICATED", "OPTIONS,/pasteleria/product,AUTHENTICATED",
             "POST,/api/pasteleria/order,AUTHENTICATED", "GET,/api/pasteleria/test-unlisted,AUTHENTICATED",
             "GET,/api/pasteleria/email,AUTHENTICATED", "POST,/api/pasteleria/client/5,AUTHENTICATED",
             "GET,/api/pasteleria/client/create,CLIENT_OR_ADMIN",
@@ -118,7 +122,10 @@ class RouteAccessTest {
 
     @Test
     void guestCannotUseUnlistedOrHeadRoutes() {
-        assertThat(access.isGranted(request("HEAD", "/api/pasteleria/product"), null)).isFalse();
+        assertThat(access.isGranted(request("HEAD", "/api/pasteleria/client"), null)).isFalse();
+        assertThat(access.isGranted(request("HEAD", "/api/pasteleria/client"), user("ROLE_CLIENT"))).isFalse();
+        assertThat(access.isGranted(request("HEAD", "/api/pasteleria/client"), noRole())).isFalse();
+        assertThat(access.isGranted(request("HEAD", "/api/pasteleria/client"), user("ROLE_ADMIN"))).isTrue();
         assertThat(access.isGranted(request("OPTIONS", "/api/pasteleria/product"), null)).isFalse();
         assertThat(access.isGranted(request("GET", "/api/pasteleria/test-unlisted"), null)).isFalse();
     }

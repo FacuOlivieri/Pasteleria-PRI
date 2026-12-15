@@ -130,7 +130,14 @@ class ApiOrderCreationIntTest {
     }
 
     @Test
-    void missingProductAndZeroQuantityTogetherIs404() throws Exception {
+    void nullLineInTheArrayIs400() throws Exception {
+        long before = orderRepo.count();
+        assertRejected(send("{\"productDetailsDTO\":[null],\"destinationAddressDTO\":\"Calle 1\"}"),
+                400, NO_PRODUCT, before);
+    }
+
+    @Test
+    void missingProductAndZeroQuantityTogetherIs404()throws Exception {
         long before = orderRepo.count();
         assertRejected(create(null, line(999999L, 0)), 404, ApiErrorMapper.NOT_FOUND, before);
     }
