@@ -180,7 +180,7 @@ class ApiOwnershipIntTest {
 
         assertForbidden(getAs("/order/client/" + beto.getIdClient(), TestAuth.asClient(ana)));
         assertThat(getAs("/order/client/" + ana.getIdClient(), TestAuth.asClient(boss)).getStatus()).isEqualTo(200);
-        // ADMIN + missing client -> 404 on order/client/{id} is T9 (RF-18); today the service returns [].
+        assertThat(getAs("/order/client/999999", TestAuth.asClient(boss)).getStatus()).isEqualTo(404);
     }
 
     @Test
