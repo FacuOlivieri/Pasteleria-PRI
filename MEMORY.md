@@ -7,6 +7,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - **Spec 001 `specs/001-hashed-passwords/`** (contraseñas con BCrypt, primer paso hacia Spring Security): **implementada** (T1–T10) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-11). Pendiente solo la verificación manual (ver "Pendiente").
 - **Spec 002 `specs/002-spring-security-web/`** (Spring Security web, CSRF, roles, checkout de invitado): **implementada** (T1–T12, rama `feature/spec-002-spring-security-web`) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-14). Verificado a mano por el usuario (2026-12-14): login contra MySQL con el perfil `local`, y crear y editar producto con imagen con CSRF activo (V17). Pendientes el resto de los pasos manuales de `plan.md` y el merge de la rama.
 - **Spec 004 `specs/004-api-rest-sesion/`** (API REST con la misma sesión): **implementada** (T1–T12, rama `feature/spec-004-api-rest-sesion`), suite de 526 tests en verde; validada RF por RF por el `reviewer` (APROBADO en la 2.ª ronda, 2026-12-15; la 1.ª encontró y se corrigió HEAD abriendo rutas de ADMIN y una línea nula de pedido que daba 500). Pendientes los pasos manuales de `plan.md` y el merge.
+- **Spec 003 `specs/003-listado-pedidos/`** (listado de pedidos del panel: más recientes primero y filtro por estado que se conserva al abrir un pedido): `spec.md`, `plan.md` y `tasks.md` **aprobados** (2026-12-14); **T1–T6 hechas** (rama `feature/spec-003-listado-pedidos`, worktree `.claude/worktrees/spec-003-listado-pedidos`). T7 verificada por HTTP contra la app real (ver `tasks.md`); falta que el usuario mire en un navegador aspecto, teclado y Atrás/recargar. `main` integrada en la rama (2026-12-15, suite de 572 tests en verde; hizo falta que un test del listado ignorara el token CSRF al comparar dos respuestas). Corrida real repetida con CSRF activo (2026-12-15): todo pasa (ver `tasks.md`). Spec **implementada** y validada RF por RF por el `reviewer` (APROBADO, 2026-12-15, 572 tests en verde; RF-1 a RF-16 y RNF-3 pasan; RF-4, RF-8, RNF-1 y RNF-2 solo probados por HTML). Hallazgos menores sin arreglar: falta un test de integración de `?state=a&state=b` (hoy da "inválido" sin 500) y el detalle de un id inexistente lanza `NoSuchElementException` como antes de la spec. T7 confirmada por el usuario en el navegador (2026-12-15, todo bien). Pendiente solo el merge a `main`. Hallazgo: en Thymeleaf `@{...(state=${null})}` renderiza `?state=` vacío y no lo omite; se usa un ternario.
 - Constitución: `docs/constitution.md` en **borrador**, pendiente de aprobación.
 - Agentes SDD en `.claude/agents/` adaptados desde otro proyecto (coordinator, planner, implementer, reviewer). Todavía sin probar en un flujo real.
 
@@ -17,7 +18,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - API REST paralela bajo `/api/pasteleria/...`.
 
 ## Estado de los tests
-- Última corrida de `./mvnw test` (coordinador, 2026-12-15): 526 tests, 0 fallas.
+- Última corrida de `./mvnw test` (coordinador, 2026-12-15): 526 tests, 0 fallas. En la rama de la spec 003, con `main` integrada (2026-12-15): 572 tests, 0 fallas.
 
 ## Decisiones
 - Los tests de registro usan contraseñas válidas (ej. `Abcd1234!`) porque `Validator.validateClientRegistration` es obligatoria en `ClientService.save`.

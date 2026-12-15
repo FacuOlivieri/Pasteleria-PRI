@@ -11,6 +11,8 @@ public interface IOrderService {
     OrderDTO createOrder(OrderRequestDTO orderRequestDTO);
     Optional<OrderDTO> findById(Long id);
     List<OrderDTO> findAll();
+    List<OrderDTO> findNewestFirst(OrderState state);
+    long count();
     void deleteById(Long id);
     List<OrderDTO> findByClientId(Long clientId);
     OrderDTO updateOrderState(Long id, OrderState orderState);

@@ -25,7 +25,30 @@
                 <a class="btn btn--quiet" th:href="@{/pasteleria/admin}">&larr; Volver al panel</a>
             </div>
 
-            <div class="empty-state" th:if="${#lists.isEmpty(orders)}">
+            <p class="form-alert form-alert--error" th:if="${invalidState}">Ese estado no existe. Se muestran todos los pedidos.</p>
+
+            <nav aria-label="Filtrar pedidos por estado" class="admin-toolbar">
+                <a class="btn"
+                   th:classappend="${activeState == null} ? 'btn--primary' : 'btn--outline'"
+                   th:attr="aria-current=${activeState == null} ? 'true'"
+                   th:href="@{/pasteleria/admin/order}">Todos</a>
+                <a class="btn" th:each="s : ${orderStates}"
+                   th:classappend="${s == activeState} ? 'btn--primary' : 'btn--outline'"
+                   th:attr="aria-current=${s == activeState} ? 'true'"
+                   th:href="@{/pasteleria/admin/order(state=${s.name()})}"
+                   th:text="${T(com.pasteleriaPri.Pasteleria.helpers.OrderStateLabels).label(s)}">Confirmado</a>
+            </nav>
+
+            <p th:if="${activeState != null}"
+               th:text="'Filtro activo: ' + ${T(com.pasteleriaPri.Pasteleria.helpers.OrderStateLabels).label(activeState)}">
+                Filtro activo: Confirmado</p>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(orders) and !noOrdersAtAll}">
+                <h2>No hay pedidos en este estado</h2>
+                <p>Elige otro estado o vuelve a ver todos los pedidos.</p>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(orders) and noOrdersAtAll}">
                 <h2>Todavía no hay pedidos</h2>
                 <p>Cuando un cliente compre, va a aparecer acá.</p>
             </div>
@@ -63,7 +86,7 @@
                         <td>
                             <div class="admin-row-actions">
                                 <a class="btn btn--quiet"
-                                   th:href="@{/pasteleria/admin/order/{id}(id=${order.idOrderDTO})}">Ver</a>
+                                   th:href="${activeState != null} ? @{/pasteleria/admin/order/{id}(id=${order.idOrderDTO},state=${activeState.name()})} : @{/pasteleria/admin/order/{id}(id=${order.idOrderDTO})}">Ver</a>
                             </div>
                         </td>
 

@@ -24,7 +24,7 @@
             <p class="form-alert form-alert--error" th:if="${adminError}" th:text="${adminError}"></p>
 
             <div class="admin-toolbar">
-                <a class="btn btn--quiet" th:href="@{/pasteleria/admin/order}">&larr; Volver a pedidos</a>
+                <a class="btn btn--quiet" th:href="${activeState != null} ? @{/pasteleria/admin/order(state=${activeState.name()})} : @{/pasteleria/admin/order}">&larr; Volver a pedidos</a>
             </div>
 
             <div class="admin-form">
@@ -74,6 +74,8 @@
 
                 <form class="admin-form__actions" method="post"
                       th:action="@{/pasteleria/admin/order/{id}/state(id=${order.idOrderDTO})}">
+                    <!--/* "state" is the list filter to come back to; "orderState" (select) is the NEW state of the order. */-->
+                    <input type="hidden" name="state" th:if="${activeState != null}" th:value="${activeState.name()}">
                     <div class="field" style="flex:1; margin-bottom:0;">
                         <label for="orderState">Estado</label>
                         <select id="orderState" name="orderState">
@@ -93,6 +95,7 @@
                 -->
                 <form class="admin-form__actions" method="post"
                       th:action="@{/pasteleria/admin/order/{id}/notify(id=${order.idOrderDTO})}">
+                    <input type="hidden" name="state" th:if="${activeState != null}" th:value="${activeState.name()}">
                     <p style="margin:0; flex:1; font-size:.92rem; color:var(--color-primary); opacity:.8;">
                         Le manda un mail a <span th:text="${order.recipientEmailDTO}">email</span> avisando el estado actual.
                     </p>

@@ -1,8 +1,10 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.entity.OrderState;
 import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
+import com.pasteleriaPri.Pasteleria.helpers.OrderStateFilter;
 import com.pasteleriaPri.Pasteleria.service.IAdminProductService;
 import com.pasteleriaPri.Pasteleria.service.IEmailService;
 import com.pasteleriaPri.Pasteleria.service.IOrderService;
@@ -18,6 +20,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
 
 /**
  * The pastry shop's panel.
@@ -107,13 +111,22 @@ public class AdminWebController {
     }
 
     @GetMapping("/order")
-    public String orderList(Model model) {
-        model.addAttribute("orders", orderService.findAll());
+    public String orderList(@RequestParam(required = false) String state, Model model) {
+        OrderState activeState = OrderStateFilter.parse(state).orElse(null);
+        List<OrderDTO> orders = orderService.findNewestFirst(activeState);
+        model.addAttribute("orders", orders);
+        model.addAttribute("invalidState", OrderStateFilter.isInvalid(state));
+        // count() only runs when a filter came back empty: it tells "no orders at all" from "none in this state".
+        model.addAttribute("noOrdersAtAll", orders.isEmpty() && (activeState == null || orderService.count() == 0));
+        model.addAttribute("orderStates", OrderState.values());
+        model.addAttribute("activeState", activeState);
         return "admin/order-list";
     }
 
     @GetMapping("/order/{id}")
-    public String orderDetail(@PathVariable Long id, Model model) {
+    public String orderDetail(@PathVariable Long id, @RequestParam(required = false) String state, Model model) {
+        // An invalid filter is ignored silently here; only the list warns about it.
+        model.addAttribute("activeState", OrderStateFilter.parse(state).orElse(null));
         model.addAttribute("order", orderService.findById(id).orElseThrow());
         model.addAttribute("orderStates", OrderState.values());
         return "admin/order-detail";
@@ -121,10 +134,11 @@ public class AdminWebController {
 
     @PostMapping("/order/{id}/state")
     public String changeOrderState(@PathVariable Long id, @RequestParam OrderState orderState,
+                                    @RequestParam(required = false) String state,
                                     RedirectAttributes redirectAttributes) {
         orderService.updateOrderState(id, orderState);
         redirectAttributes.addFlashAttribute("adminMessage", "Estado actualizado.");
-        return "redirect:/pasteleria/admin/order/" + id;
+        return redirectToDetail(id, OrderStateFilter.parse(state).orElse(null), redirectAttributes);
     }
 
     /**
@@ -133,12 +147,21 @@ public class AdminWebController {
      * notification should not require touching the state again.
      */
     @PostMapping("/order/{id}/notify")
-    public String notifyCustomer(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+    public String notifyCustomer(@PathVariable Long id, @RequestParam(required = false) String state,
+                                 RedirectAttributes redirectAttributes) {
         try {
             emailService.sendOrderStatusUpdate(orderService.findById(id).orElseThrow());
             redirectAttributes.addFlashAttribute("adminMessage", "Cliente notificado.");
         } catch (MessagingException | RuntimeException e) {
             redirectAttributes.addFlashAttribute("adminError", "No se pudo enviar el mail.");
+        }
+        return redirectToDetail(id, OrderStateFilter.parse(state).orElse(null), redirectAttributes);
+    }
+
+    /** The filter travelling back comes from the enum name, never from the received text. */
+    private String redirectToDetail(Long id, OrderState activeState, RedirectAttributes redirectAttributes) {
+        if (activeState != null) {
+            redirectAttributes.addAttribute("state", activeState.name());
         }
         return "redirect:/pasteleria/admin/order/" + id;
     }
