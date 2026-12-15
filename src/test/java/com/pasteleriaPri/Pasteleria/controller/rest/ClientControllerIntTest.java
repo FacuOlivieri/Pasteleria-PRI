@@ -306,6 +306,7 @@ public class ClientControllerIntTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
                 .content(objectMapper.writeValueAsString(request))
+                .with(TestAuth.asClient(client))
                 .with(csrf().asHeader())).andExpect(status().isCreated()));
         String list = body(mockMvc.perform(get("/api/pasteleria/order").with(TestAuth.admin())).andExpect(status().isOk()));
         String byClient = body(mockMvc.perform(get("/api/pasteleria/order/client/" + client.getIdClient()).with(TestAuth.admin()))
