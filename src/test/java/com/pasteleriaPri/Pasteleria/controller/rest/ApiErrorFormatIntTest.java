@@ -1,6 +1,7 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
+import com.pasteleriaPri.Pasteleria.support.TestAuth;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.TreeSet;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -137,5 +139,31 @@ class ApiErrorFormatIntTest {
     void genuineNullPointerIs500WithFixedText() throws Exception {
         expectError(perform(get(BASE + "/cart/test-boom")), 500, "Internal Server Error",
                 "Ocurrió un error inesperado. Inténtalo de nuevo más tarde.", BASE + "/cart/test-boom");
+    }
+
+    @Test
+    void unsupportedMethodOnAnApiRouteIs405Json() throws Exception {
+        expectError(perform(delete(BASE + "/product").with(csrf().asHeader())), 405, "Method Not Allowed",
+                "Método no permitido para esta ruta.", BASE + "/product");
+    }
+
+    @Test
+    void unsupportedContentTypeIs415Json() throws Exception {
+        expectError(perform(post(BASE + "/client/create").contentType(MediaType.TEXT_PLAIN).content("x")
+                .with(csrf().asHeader())), 415, "Unsupported Media Type",
+                "Tipo de contenido no soportado.", BASE + "/client/create");
+    }
+
+    @Test
+    void unknownApiRouteIs404Json() throws Exception {
+        expectError(perform(get(BASE + "/no-existe")), 404, "Not Found", NOT_FOUND, BASE + "/no-existe");
+    }
+
+    @Test
+    void webLogoutByGetStays405AndUnknownWebRouteIsNotJson() throws Exception {
+        mockMvc.perform(get("/pasteleria/logout").with(TestAuth.client())).andExpect(status().isMethodNotAllowed());
+        var response = mockMvc.perform(get("/pasteleria/inexistente").with(TestAuth.client())).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(404);
+        assertThat(String.valueOf(response.getContentType())).doesNotContain("json");
     }
 }

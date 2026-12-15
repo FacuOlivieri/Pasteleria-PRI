@@ -10,7 +10,11 @@ import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * Pure table "exception -> (status, Spanish message)" for the REST API (spec 004).
@@ -20,6 +24,8 @@ public final class ApiErrorMapper {
 
     public static final String FORBIDDEN = "No tienes permiso para realizar esta acción.";
     public static final String NOT_FOUND = "No se encontró el recurso pedido.";
+    public static final String METHOD_NOT_ALLOWED = "Método no permitido para esta ruta.";
+    public static final String UNSUPPORTED_MEDIA_TYPE = "Tipo de contenido no soportado.";
     public static final String NOT_READABLE = "La petición no tiene un formato válido.";
     public static final String BAD_ID = "El identificador no es válido.";
     public static final String BAD_STATE = "El estado indicado no es válido.";
@@ -50,6 +56,15 @@ public final class ApiErrorMapper {
         }
         if (e instanceof MethodArgumentTypeMismatchException mismatch) {
             return build(HttpStatus.BAD_REQUEST, typeMismatchMessage(mismatch), path);
+        }
+        if (e instanceof HttpRequestMethodNotSupportedException) {
+            return build(HttpStatus.METHOD_NOT_ALLOWED, METHOD_NOT_ALLOWED, path);
+        }
+        if (e instanceof HttpMediaTypeNotSupportedException) {
+            return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, UNSUPPORTED_MEDIA_TYPE, path);
+        }
+        if (e instanceof NoResourceFoundException || e instanceof NoHandlerFoundException) {
+            return build(HttpStatus.NOT_FOUND, NOT_FOUND, path);
         }
         if (e instanceof ErrorResponse errorResponse) {
             return build(HttpStatus.valueOf(errorResponse.getStatusCode().value()), BAD_DATA, path);

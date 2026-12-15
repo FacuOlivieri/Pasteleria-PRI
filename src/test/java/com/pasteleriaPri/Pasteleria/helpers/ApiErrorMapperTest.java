@@ -7,6 +7,10 @@ import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpMethod;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -58,6 +62,24 @@ class ApiErrorMapperTest {
 
         assertError(dto, 500, "Internal Server Error", "Ocurrió un error inesperado. Inténtalo de nuevo más tarde.");
         assertFalse(dto.getMessage().contains("secret"));
+    }
+
+    @Test
+    void methodNotSupportedMapsTo405() {
+        assertError(ApiErrorMapper.map(new HttpRequestMethodNotSupportedException("DELETE"), PATH),
+                405, "Method Not Allowed", "Método no permitido para esta ruta.");
+    }
+
+    @Test
+    void mediaTypeNotSupportedMapsTo415() {
+        assertError(ApiErrorMapper.map(new HttpMediaTypeNotSupportedException("text/plain"), PATH),
+                415, "Unsupported Media Type", "Tipo de contenido no soportado.");
+    }
+
+    @Test
+    void noResourceMapsTo404() {
+        assertError(ApiErrorMapper.map(new NoResourceFoundException(HttpMethod.GET, PATH, "x"), PATH),
+                404, "Not Found", "No se encontró el recurso pedido.");
     }
 
     @Test
