@@ -27,6 +27,7 @@ E-commerce de una pastelería: catálogo, carrito, checkout con envío de emails
   - El principal `ClientDTO` no es `Serializable`: riesgo para Spring Session en la spec 005.
   - La API no ofrece forma de cambiar la contraseña de un cliente (el PUT la ignora a propósito). Falta una spec que lo resuelva.
   - Borrar un producto con datos asociados desde el panel web da una página de error 500 (la API da 409). Falta un mensaje en el panel.
+  - Las rutas malformadas que rechaza el firewall de Spring Security antes de la cadena (`//api/...`, `;jsessionid` en la ruta, `..%2f`) responden 400 con el JSON estándar de Spring Boot (sin `message`) o con la página HTML de Tomcat, no con el formato único de errores de la API (verificado en la spec 004 contra un servidor real, 2026-12-15). Sin impacto de seguridad. Pendiente en una spec futura si se quiere uniformar.
 - Riesgo aceptado (spec 004): la API REST permite crear órdenes sin sesión (invitados), con CSRF pero sin límite de frecuencia. Alguien puede llenar la base de órdenes falsas. Pendiente en una spec futura: limitar por frecuencia (rate limiting), y revisar el endpoint si empieza a verse abuso en producción.
 - `email.properties` guarda credenciales de correo dentro de `src/main/resources`. Está en `.gitignore` y no está versionado: tiene que seguir así.
 
