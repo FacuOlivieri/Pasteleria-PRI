@@ -3,7 +3,7 @@ package com.pasteleriaPri.Pasteleria.service;
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductTypeDTO;
-import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidImageTypeException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -107,7 +107,7 @@ public class AdminProductService implements IAdminProductService {
                 continue;
             }
             if (!Validator.validateImageFile(file)) {
-                throw new InvalidProductDataException("Las imágenes deben ser archivos JPG o PNG.");
+                throw new InvalidImageTypeException("Las imágenes deben ser archivos JPG o PNG.");
             }
             realFiles.add(file);
         }

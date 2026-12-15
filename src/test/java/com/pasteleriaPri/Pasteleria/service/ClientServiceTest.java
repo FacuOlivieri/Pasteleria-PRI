@@ -4,7 +4,9 @@ import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.exception.DuplicateEmailException;
+import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
+import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
 import com.pasteleriaPri.Pasteleria.helpers.Validator;
@@ -37,6 +39,9 @@ public class ClientServiceTest {
 
     @Mock
     private ClientRepository clientRepoMock;
+
+    @Mock
+    private OrderRepository orderRepoMock;
 
     // Real encoder on purpose: a mocked one would let tests pass without any real hashing.
     @Spy
@@ -118,8 +123,12 @@ public class ClientServiceTest {
                 .idClient(1L)
                 .username("Facundo")
                 .surname("Lopez")
+                .phone("1")
+                .address("Old 1")
+                .city("Old city")
                 .password(hash)
                 .email("facu@gmail.com")
+                .role(ClientRole.ADMIN)
                 .build();
     }
 
@@ -127,99 +136,110 @@ public class ClientServiceTest {
         return ClientDTO.builder()
                 .usernameDTO("Fede")
                 .surnameDTO("Gomez")
+                .phoneDTO("15300200")
+                .addressDTO("Jujuy 3030")
+                .cityDTO("San Justo")
                 .passwordDTO(password)
                 .emailDTO("fede@gmail.com")
+                .roleDTO(ClientRole.CLIENT)
                 .build();
     }
 
     @Test
-    void updateClient() {
+    void updateCopiesTheSixFieldsAndNeverTouchesPasswordOrRole() {
         String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
         when(clientRepoMock.findById(1L)).thenReturn(Optional.of(clientWithHash(oldHash)));
+        when(clientRepoMock.findByEmail("fede@gmail.com")).thenReturn(Optional.empty());
+        clearInvocations(passwordEncoder);
 
-        clientService.update(1L, updateDto("Newpass1!"));
+        ClientDTO result = clientService.update(1L, updateDto("Newpass1!"));
 
         verify(clientRepoMock).save(clientCaptor.capture());
-        verify(clientRepoMock).findById(1L);
-        verifyNoMoreInteractions(clientRepoMock);
-        assertEquals("Fede", clientCaptor.getValue().getUsername());
-        assertEquals("Gomez", clientCaptor.getValue().getSurname());
-        String stored = clientCaptor.getValue().getPassword();
-        assertNotEquals("Newpass1!", stored);
-        assertTrue(passwordEncoder.matches("Newpass1!", stored));
-        assertEquals("fede@gmail.com", clientCaptor.getValue().getEmail());
+        Client saved = clientCaptor.getValue();
+        assertEquals("Fede", saved.getUsername());
+        assertEquals("Gomez", saved.getSurname());
+        assertEquals("fede@gmail.com", saved.getEmail());
+        assertEquals("15300200", saved.getPhone());
+        assertEquals("Jujuy 3030", saved.getAddress());
+        assertEquals("San Justo", saved.getCity());
+        assertEquals(oldHash, saved.getPassword());
+        assertEquals(ClientRole.ADMIN, saved.getRole());
+        assertNull(result.getPasswordDTO());
+        assertEquals(ClientRole.ADMIN, result.getRoleDTO());
+        verifyNoInteractions(passwordEncoder);
     }
 
     @Test
-    void updateKeepsTheHashWhenPasswordIsNullEmptyOrSpaces() {
-        for (String blank : new String[]{null, "", "   "}) {
+    void updateIgnoresAnyPasswordInTheDto() {
+        String[] passwords = {null, "", "   ", "weak", "Aa1!" + "x".repeat(69), "Valid1234!"};
+        for (String password : passwords) {
             String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
             when(clientRepoMock.findById(1L)).thenReturn(Optional.of(clientWithHash(oldHash)));
+            when(clientRepoMock.findByEmail("fede@gmail.com")).thenReturn(Optional.empty());
 
-            clientService.update(1L, updateDto(blank));
+            clientService.update(1L, updateDto(password));
 
-            verify(clientRepoMock, atLeastOnce()).save(clientCaptor.capture());
+            verify(clientRepoMock).save(clientCaptor.capture());
             assertEquals(oldHash, clientCaptor.getValue().getPassword());
             clearInvocations(clientRepoMock);
         }
     }
 
     @Test
-    void updateKeepsTheHashWhenBlankPasswordIsOver72Bytes() {
-        String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
-        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(clientWithHash(oldHash)));
-
-        // Blank wins over length: 80 spaces mean "no new password".
-        clientService.update(1L, updateDto(" ".repeat(80)));
-
-        verify(clientRepoMock).save(clientCaptor.capture());
-        assertEquals(oldHash, clientCaptor.getValue().getPassword());
-    }
-
-    @Test
-    void updateStillChangesOtherFieldsWhenPasswordIsBlank() {
-        String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
-        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(clientWithHash(oldHash)));
-
-        clientService.update(1L, updateDto(""));
-
-        verify(clientRepoMock).save(clientCaptor.capture());
-        assertEquals("Fede", clientCaptor.getValue().getUsername());
-        assertEquals("Gomez", clientCaptor.getValue().getSurname());
-        assertEquals("fede@gmail.com", clientCaptor.getValue().getEmail());
-    }
-
-    @Test
-    void updateRejectsWeakPasswordWithoutSavingOrModifying() {
-        String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
-        Client stored = clientWithHash(oldHash);
+    void updateWithMissingFieldsThrowsInvalidDataWithoutSavingOrModifying() {
+        Client stored = clientWithHash("hash");
         when(clientRepoMock.findById(1L)).thenReturn(Optional.of(stored));
+        ClientDTO dto = updateDto("Valid1234!");
+        dto.setPhoneDTO(" ");
+        dto.setCityDTO(null);
 
         InvalidClientDataException ex = assertThrows(InvalidClientDataException.class,
-                () -> clientService.update(1L, updateDto("weak")));
+                () -> clientService.update(1L, dto));
 
-        assertEquals(Validator.passwordError("weak").orElseThrow(), ex.getMessage());
+        assertEquals(String.join(" ", Validator.validateClientData(dto)), ex.getMessage());
         verify(clientRepoMock, never()).save(any(Client.class));
-        // Nothing may change in the found entity, not even the other fields.
         assertEquals("Facundo", stored.getUsername());
         assertEquals("facu@gmail.com", stored.getEmail());
-        assertEquals(oldHash, stored.getPassword());
     }
 
     @Test
-    void updateRejectsPasswordOver72BytesWithoutSaving() {
-        String oldHash = passwordEncoder.encode(OLD_HASH_SOURCE);
-        Client stored = clientWithHash(oldHash);
+    void updateWithMissingFieldsAndAnotherAccountsEmailReportsInvalidData() {
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(clientWithHash("hash")));
+        ClientDTO dto = updateDto(null);
+        dto.setUsernameDTO("");
+
+        assertThrows(InvalidClientDataException.class, () -> clientService.update(1L, dto));
+
+        verify(clientRepoMock, never()).findByEmail(anyString());
+    }
+
+    @Test
+    void updateWithAnotherAccountsEmailThrowsDuplicateWithoutSaving() {
+        Client stored = clientWithHash("hash");
         when(clientRepoMock.findById(1L)).thenReturn(Optional.of(stored));
-        String tooLong = "Aa1!" + "x".repeat(69);
+        Client other = clientWithHash("other");
+        other.setIdClient(2L);
+        when(clientRepoMock.findByEmail("fede@gmail.com")).thenReturn(Optional.of(other));
 
-        InvalidClientDataException ex = assertThrows(InvalidClientDataException.class,
-                () -> clientService.update(1L, updateDto(tooLong)));
+        DuplicateEmailException ex = assertThrows(DuplicateEmailException.class,
+                () -> clientService.update(1L, updateDto(null)));
 
-        assertEquals(Validator.passwordError(tooLong).orElseThrow(), ex.getMessage());
+        assertEquals("Ya existe una cuenta con ese email", ex.getMessage());
         verify(clientRepoMock, never()).save(any(Client.class));
         assertEquals("Facundo", stored.getUsername());
-        assertEquals(oldHash, stored.getPassword());
+    }
+
+    @Test
+    void updateWithTheOwnEmailSaves() {
+        Client stored = clientWithHash("hash");
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(stored));
+        when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(stored));
+        ClientDTO dto = updateDto(null);
+        dto.setEmailDTO("facu@gmail.com");
+
+        clientService.update(1L, dto);
+
+        verify(clientRepoMock).save(stored);
     }
 
     @Test
@@ -277,6 +297,7 @@ public class ClientServiceTest {
     void deleteClientSuccessfully(){
         Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null);
         when(clientRepoMock.findById(1L)).thenReturn(Optional.of(client1));
+        when(orderRepoMock.existsByClientIdClient(1L)).thenReturn(false);
 
         clientService.deleteById(1L);
 
@@ -284,6 +305,27 @@ public class ClientServiceTest {
         verify(clientRepoMock).delete(client1);
         verifyNoMoreInteractions(clientRepoMock);
 
+    }
+
+    @Test
+    void deleteClientWithOrdersThrowsAndNeverDeletes() {
+        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null);
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(client1));
+        when(orderRepoMock.existsByClientIdClient(1L)).thenReturn(true);
+
+        assertThrows(HasDependenciesException.class, () -> clientService.deleteById(1L));
+
+        verify(clientRepoMock, never()).delete(any());
+        verify(clientRepoMock, never()).deleteById(any());
+    }
+
+    @Test
+    void deleteUnknownClientThrowsNotFound() {
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class, () -> clientService.deleteById(1L));
+
+        verify(clientRepoMock, never()).delete(any());
     }
 
     // --- login -------------------------------------------------------------

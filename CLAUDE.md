@@ -31,17 +31,21 @@ controller (@RestController | @Controller) -> service interface + impl (@Service
   Both call the same service layer; neither touches a repository directly. `@SpringBootApplication` scans the whole base package, so subpackages need no extra component-scan config.
 - **Services** are split into an interface (`IXxxService`) and implementation (`XxxService`), injected via `@Autowired` field injection (not constructor injection) — follow this pattern for new services.
 - **DTOs vs entities**: controllers and services never leak JPA entities across the API boundary — everything crossing the controller layer is a `dto/*DTO` (Lombok `@Builder`). Conversion between entity and DTO is centralized in one static class, `helpers/Mapper.java` (no MapStruct/ModelMapper) — add new conversions there rather than inlining mapping logic in services.
-- **Not-found handling**: `exception/NotFoundException` is thrown from services (`repository.findById(...).orElseThrow(...)`) — note it extends `NullPointerException`, not `RuntimeException`, which is unusual and matters if you're writing `catch`/`@ExceptionHandler` logic around it.
+- **Not-found handling**: `exception/NotFoundException` is thrown from services (`repository.findById(...).orElseThrow(...)`) — note it extends `NullPointerException` (so it is a `RuntimeException`, but a genuine NPE must not be treated as not-found), which is unusual and matters if you're writing `catch`/`@ExceptionHandler` logic around it.
 - **`helpers/Validator.java`** is no longer a stub: `validateClientRegistration` (required fields + password strength: 8+ chars with upper, lower, digit and special char) is called from `ClientService.save`, which throws `InvalidClientDataException`; `validateImageFile` checks uploaded product images. Validation only happens where it is explicitly called — don't assume it elsewhere. Test data for registration must satisfy these rules.
 - **SOLID Principles**: Maintain use of SOLID principles.
 
-### Security (spec 002)
+### Security (specs 002 and 004)
 
 - Spring Security protects the web. `config/SecurityConfig` defines `formLogin` on `/pasteleria/login` (parameters `emailDTO` and `passwordDTO`), session with `changeSessionId` and CSRF on.
-- `config/RouteAccess` is the single place with the route/role matrix; anything not listed requires authentication (closed by default). `CsrfRequiredMatcher` decides where a CSRF token is required (web writes, `/api/pasteleria/admin/**` and the cart API; logout and the rest of the API are exempt until spec 003).
+- `config/RouteAccess` is the single place with the route/role matrix; anything not listed requires authentication (closed by default). `CsrfRequiredMatcher` decides where a CSRF token is required: every write (POST/PUT/PATCH/DELETE) to the web and to `/api/**`, except logout. Permissions win over CSRF (a guest on a protected route gets 401, not a CSRF error).
 - The principal is a `ClientDTO` (`@AuthenticationPrincipal ClientDTO`, null for guests). `AdminInterceptor`, `WebMvcConfig`, `recordLogin` and `getLoggedClient` no longer exist; the `loggedClient` model attribute is still published by `GlobalWebModelAdvice`.
 - `/pasteleria/checkout` allows guests. `/pasteleria/login?origin=...` returns to the origin route (`LoginOrigin`). The H2 console only opens with the `dev` profile.
-- Tests that write (POST/PUT/DELETE) need `.with(csrf())` (`csrf().asHeader()` for the cart and admin APIs). Authenticate with `support/TestAuth` (`admin()`, `client()`, `asClient(entity)`).
+- The REST API uses the same session as the web (no JWT). Errors from `/api/**` always use one JSON shape (`ApiErrorDTO`: `status`, `error`, `message`, `path`), built by `helpers/ApiErrorMapper` from `RestExceptionAdvice` (controllers), `ApiNoHandlerExceptionResolver` (405/415/unknown route) and the security handlers `ApiAuthenticationEntryPoint` and `ApiAccessDeniedHandler`.
+- `GET /api/pasteleria/csrf` hands the CSRF token to scripts (header `X-CSRF-TOKEN`). The masked default token handler is kept.
+- Ownership of clients and orders is checked in the REST controllers with `helpers/ApiOwnership` (403 for foreign client ids, 404 for foreign orders). An account with a null role has no authorities.
+- Deleting a resource with dependencies gives 409 (`HasDependenciesException`).
+- Tests that write (POST/PUT/PATCH/DELETE) need `.with(csrf())` on the web and `csrf().asHeader()` on `/api/**`. Authenticate with `support/TestAuth` (`admin()`, `client()`, `asClient(entity)`, `noRole()`).
 
 ### Spec Driven Development (SDD)
 

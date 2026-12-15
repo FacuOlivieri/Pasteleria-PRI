@@ -167,10 +167,11 @@ public class ClientWebIntTest {
         String updateBody = "{\"usernameDTO\":\"Ana\",\"surnameDTO\":\"Perez\",\"addressDTO\":\"Calle 123\","
                 + "\"cityDTO\":\"Cordoba\",\"phoneDTO\":\"15500300\",\"emailDTO\":\"" + email
                 + "\",\"passwordDTO\":\"" + newPassword + "\"}";
-        mockMvc.perform(put("/api/pasteleria/client/" + saved.getIdClient())
+        mockMvc.perform(put("/api/pasteleria/client/" + saved.getIdClient()).with(com.pasteleriaPri.Pasteleria.support.TestAuth.admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(updateBody))
+                        .content(updateBody)
+                        .with(csrf().asHeader()))
                 .andExpect(status().isOk());
 
         assertThat(output.getAll())

@@ -9,4 +9,10 @@ import java.util.List;
 @Repository
 public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByClientIdClient(Long clientId);
+
+    boolean existsByClientIdClient(Long clientId);
+
+    boolean existsByOrderDetails_Product_IdProduct(Long productId);
+
+    boolean existsByProductBoxes_IdProductBox(Long productBoxId);
 }

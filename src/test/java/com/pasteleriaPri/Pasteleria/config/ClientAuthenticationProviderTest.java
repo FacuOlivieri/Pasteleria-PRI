@@ -61,8 +61,15 @@ class ClientAuthenticationProviderTest {
     }
 
     @Test
-    void nullRoleIsTreatedAsClient() {
-        assertAuthenticatedAs(client(null), "ROLE_CLIENT");
+    void nullRoleIsAuthenticatedWithoutAuthorities() {
+        ClientDTO dto = client(null);
+        when(clientService.login("a@b.com", "Secret1!")).thenReturn(Optional.of(dto));
+
+        Authentication result = provider.authenticate(request("a@b.com", "Secret1!"));
+
+        assertTrue(result.isAuthenticated());
+        assertSame(dto, result.getPrincipal());
+        assertTrue(result.getAuthorities().isEmpty());
     }
 
     @Test

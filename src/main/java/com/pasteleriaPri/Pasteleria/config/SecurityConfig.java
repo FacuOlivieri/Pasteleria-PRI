@@ -9,7 +9,6 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
@@ -36,6 +35,12 @@ public class SecurityConfig {
     private LoginRedirectEntryPoint loginRedirectEntryPoint;
 
     @Autowired
+    private ApiAuthenticationEntryPoint apiAuthenticationEntryPoint;
+
+    @Autowired
+    private ApiAccessDeniedHandler apiAccessDeniedHandler;
+
+    @Autowired
     private LoginSuccessHandler loginSuccessHandler;
 
     @Autowired
@@ -57,12 +62,12 @@ public class SecurityConfig {
                 // here (before formLogin's own default) so these two win; a single explicit
                 // authenticationEntryPoint(...) would make the mappings be ignored.
                 .exceptionHandling(e -> e
-                        .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(),
+                        .defaultAuthenticationEntryPointFor(apiAuthenticationEntryPoint,
                                 PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
                         .defaultAuthenticationEntryPointFor(loginRedirectEntryPoint, AnyRequestMatcher.INSTANCE)
-                        // The web gets the 403 page (forward); the API gets a bare 403 (RF-28).
+                        // The web gets the 403 page (forward); the API gets the JSON error.
                         // Mappings only apply while no explicit accessDeniedHandler(...) is set.
-                        .defaultAccessDeniedHandlerFor(new AccessDeniedHandlerImpl(),
+                        .defaultAccessDeniedHandlerFor(apiAccessDeniedHandler,
                                 PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
                         .defaultAccessDeniedHandlerFor(forbiddenPageHandler(), AnyRequestMatcher.INSTANCE))
                 // Token kept in the session (RNF-2: never in a URL); required only where the matcher says.

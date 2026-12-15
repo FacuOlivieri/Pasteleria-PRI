@@ -34,7 +34,32 @@ class RouteAccessTest {
             "GET,/pasteleria/admin/xyz,ADMIN", "DELETE,/api/pasteleria/admin/product/1,ADMIN",
             "GET,/api/pasteleria/admin,ADMIN",
             "GET,/api/pasteleria/cart/items/1/increment,PUBLIC", "POST,/api/pasteleria/cart/items/1/increment,PUBLIC",
-            "GET,/api/pasteleria/order,PUBLIC", "POST,/api/pasteleria/order/create,PUBLIC",
+            "GET,/api/pasteleria/csrf,PUBLIC", "POST,/api/pasteleria/csrf,PUBLIC", "PUT,/api/pasteleria/csrf,PUBLIC",
+            "PATCH,/api/pasteleria/csrf,PUBLIC", "DELETE,/api/pasteleria/csrf,PUBLIC",
+            "HEAD,/api/pasteleria/csrf,PUBLIC", "GET,/api/pasteleria/csrf/x,AUTHENTICATED",
+            "GET,/api/pasteleria/product,PUBLIC", "GET,/api/pasteleria/product/7,PUBLIC",
+            "GET,/api/pasteleria/product/type/3,PUBLIC", "GET,/api/pasteleria/product/price,PUBLIC",
+            "GET,/api/pasteleria/productType,PUBLIC", "GET,/api/pasteleria/productType/2,PUBLIC",
+            "GET,/api/pasteleria/productBox,PUBLIC", "GET,/api/pasteleria/productBox/2,PUBLIC",
+            "GET,/api/pasteleria/productBox/type/FOO,PUBLIC", "GET,/api/pasteleria/productBox/size/FOO,PUBLIC",
+            "POST,/api/pasteleria/client/create,PUBLIC", "POST,/api/pasteleria/order/create,PUBLIC",
+            "POST,/api/pasteleria/product/create,ADMIN", "PUT,/api/pasteleria/product/1,ADMIN",
+            "DELETE,/api/pasteleria/product/1,ADMIN", "POST,/api/pasteleria/productType/create,ADMIN",
+            "PATCH,/api/pasteleria/productBox/1,ADMIN", "DELETE,/api/pasteleria/productBox/1,ADMIN",
+            "GET,/api/pasteleria/order,ADMIN", "GET,/api/pasteleria/client,ADMIN",
+            "GET,/api/pasteleria/order/5,CLIENT_OR_ADMIN", "GET,/api/pasteleria/order/client/5,CLIENT_OR_ADMIN",
+            "GET,/api/pasteleria/client/5,CLIENT_OR_ADMIN", "PUT,/api/pasteleria/client/5,CLIENT_OR_ADMIN",
+            "DELETE,/api/pasteleria/order/5,ADMIN", "PATCH,/api/pasteleria/order/5/state,ADMIN",
+            "DELETE,/api/pasteleria/client/5,ADMIN",
+            "HEAD,/api/pasteleria/product,PUBLIC", "OPTIONS,/api/pasteleria/product,AUTHENTICATED",
+            "HEAD,/api/pasteleria/client/5,CLIENT_OR_ADMIN", "OPTIONS,/api/pasteleria/order/create,AUTHENTICATED",
+            "HEAD,/api/pasteleria/client,ADMIN", "HEAD,/api/pasteleria/order,ADMIN",
+            "HEAD,/api/pasteleria/order/5,CLIENT_OR_ADMIN", "HEAD,/api/pasteleria/order/client/5,CLIENT_OR_ADMIN",
+            "HEAD,/pasteleria/admin/order,ADMIN", "HEAD,/pasteleria/product,PUBLIC", "HEAD,/pasteleria/client,AUTHENTICATED",
+            "OPTIONS,/api/pasteleria/client,AUTHENTICATED", "OPTIONS,/pasteleria/product,AUTHENTICATED",
+            "POST,/api/pasteleria/order,AUTHENTICATED", "GET,/api/pasteleria/test-unlisted,AUTHENTICATED",
+            "GET,/api/pasteleria/email,AUTHENTICATED", "POST,/api/pasteleria/client/5,AUTHENTICATED",
+            "GET,/api/pasteleria/client/create,CLIENT_OR_ADMIN",
             "GET,/,PUBLIC", "GET,/pasteleria,PUBLIC", "POST,/pasteleria,AUTHENTICATED",
             "POST,/pasteleria/contact,PUBLIC", "GET,/pasteleria/contact,AUTHENTICATED",
             "GET,/pasteleria/product,PUBLIC", "GET,/pasteleria/product/7,PUBLIC", "POST,/pasteleria/product,AUTHENTICATED",
@@ -70,6 +95,43 @@ class RouteAccessTest {
         assertThat(access.isGranted(r, anonymous())).isFalse();
         assertThat(access.isGranted(r, user("ROLE_CLIENT"))).isTrue();
         assertThat(access.isGranted(r, user("ROLE_ADMIN"))).isTrue();
+    }
+
+    @Test
+    void clientOrAdminNeedsOneOfTheTwoRoles() {
+        MockHttpServletRequest r = request("GET", "/api/pasteleria/client/5");
+        assertThat(access.isGranted(r, null)).isFalse();
+        assertThat(access.isGranted(r, anonymous())).isFalse();
+        assertThat(access.isGranted(r, noRole())).isFalse();
+        assertThat(access.isGranted(r, user("ROLE_CLIENT"))).isTrue();
+        assertThat(access.isGranted(r, user("ROLE_ADMIN"))).isTrue();
+    }
+
+    // V10: an account without role is authenticated, with no authority at all.
+    @Test
+    void noRoleIsAuthenticatedButHasNoRole() {
+        MockHttpServletRequest unlisted = request("GET", "/api/pasteleria/test-unlisted");
+        MockHttpServletRequest catalog = request("GET", "/api/pasteleria/product");
+        MockHttpServletRequest admin = request("GET", "/api/pasteleria/client");
+        assertThat(new org.springframework.security.authentication.AuthenticationTrustResolverImpl()
+                .isAuthenticated(noRole())).isTrue();
+        assertThat(access.isGranted(unlisted, noRole())).isTrue();
+        assertThat(access.isGranted(catalog, noRole())).isTrue();
+        assertThat(access.isGranted(admin, noRole())).isFalse();
+    }
+
+    @Test
+    void guestCannotUseUnlistedOrHeadRoutes() {
+        assertThat(access.isGranted(request("HEAD", "/api/pasteleria/client"), null)).isFalse();
+        assertThat(access.isGranted(request("HEAD", "/api/pasteleria/client"), user("ROLE_CLIENT"))).isFalse();
+        assertThat(access.isGranted(request("HEAD", "/api/pasteleria/client"), noRole())).isFalse();
+        assertThat(access.isGranted(request("HEAD", "/api/pasteleria/client"), user("ROLE_ADMIN"))).isTrue();
+        assertThat(access.isGranted(request("OPTIONS", "/api/pasteleria/product"), null)).isFalse();
+        assertThat(access.isGranted(request("GET", "/api/pasteleria/test-unlisted"), null)).isFalse();
+    }
+
+    private static Authentication noRole() {
+        return UsernamePasswordAuthenticationToken.authenticated("u", null, java.util.List.of());
     }
 
     @Test

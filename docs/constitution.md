@@ -22,10 +22,13 @@ E-commerce de una pastelería: catálogo, carrito, checkout con envío de emails
 ## Deuda conocida (no es una regla, es un recordatorio)
 
 - Las contraseñas de los clientes se guardan con hash BCrypt (`PasswordEncoder`) y se verifican con `matches`. Resuelta.
-- Marco de seguridad de la web resuelto (spec 002): Spring Security con `formLogin`, sesión renovada al iniciar sesión, roles CLIENT/ADMIN, rutas cerradas por defecto (`RouteAccess`) y CSRF activo. Pendientes:
-  - La API REST (`/api/pasteleria/**`) sigue abierta salvo `/api/pasteleria/admin/**` y el carrito: no desplegar antes de la spec 003.
-  - La cuenta de administrador de desarrollo con contraseña conocida y el seeder (`DevDataSeeder`) no deben llegar a producción (spec 004).
-  - El principal `ClientDTO` no es `Serializable`: riesgo para Spring Session en la spec 004.
+- Marco de seguridad resuelto (specs 002 y 004): Spring Security con `formLogin`, sesión renovada al iniciar sesión, roles CLIENT/ADMIN, rutas cerradas por defecto (`RouteAccess`, web y API) y CSRF en toda escritura de la web y de la API. La API REST usa la misma sesión que la web (sin JWT), con errores 401/403/404/409 en un formato JSON único y propiedad de clientes y órdenes (`ApiOwnership`). Pendientes:
+  - La cuenta de administrador de desarrollo con contraseña conocida y el seeder (`DevDataSeeder`) no deben llegar a producción (spec 005).
+  - El principal `ClientDTO` no es `Serializable`: riesgo para Spring Session en la spec 005.
+  - La API no ofrece forma de cambiar la contraseña de un cliente (el PUT la ignora a propósito). Falta una spec que lo resuelva.
+  - Borrar un producto con datos asociados desde el panel web da una página de error 500 (la API da 409). Falta un mensaje en el panel.
+  - Las rutas malformadas que rechaza el firewall de Spring Security antes de la cadena (`//api/...`, `;jsessionid` en la ruta, `..%2f`) responden 400 con el JSON estándar de Spring Boot (sin `message`) o con la página HTML de Tomcat, no con el formato único de errores de la API (verificado en la spec 004 contra un servidor real, 2026-12-15). Sin impacto de seguridad. Pendiente en una spec futura si se quiere uniformar.
+- Riesgo aceptado (spec 004): la API REST permite crear órdenes sin sesión (invitados), con CSRF pero sin límite de frecuencia. Alguien puede llenar la base de órdenes falsas. Pendiente en una spec futura: limitar por frecuencia (rate limiting), y revisar el endpoint si empieza a verse abuso en producción.
 - `email.properties` guarda credenciales de correo dentro de `src/main/resources`. Está en `.gitignore` y no está versionado: tiene que seguir así.
 
 ## Cómo se cambia este documento

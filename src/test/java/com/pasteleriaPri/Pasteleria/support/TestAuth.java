@@ -34,6 +34,13 @@ public final class TestAuth {
         return as(Mapper.toClientDTO(saved));
     }
 
+    /** An account with a null role: authenticated, no authority (RF-13). */
+    public static RequestPostProcessor noRole() {
+        ClientDTO principal = dto(3L, "Sinrol", "norole@test.com", null);
+        return SecurityMockMvcRequestPostProcessors.authentication(
+                UsernamePasswordAuthenticationToken.authenticated(principal, null, List.of()));
+    }
+
     private static ClientDTO dto(Long id, String name, String email, ClientRole role) {
         return ClientDTO.builder().idClientDTO(id).usernameDTO(name).emailDTO(email).roleDTO(role).build();
     }

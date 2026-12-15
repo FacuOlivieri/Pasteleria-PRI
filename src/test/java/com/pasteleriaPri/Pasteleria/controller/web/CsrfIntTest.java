@@ -366,12 +366,15 @@ class CsrfIntTest {
     }
 
     @Test
-    void guestAndClientOnTheAdminApiGetABare403WithoutToken() throws Exception {
-        for (RequestPostProcessor who : new RequestPostProcessor[]{null, TestAuth.client()}) {
-            var request = post("/api/pasteleria/admin/product");
-            MockHttpServletResponse r = run(who == null ? request : request.with(who)).getResponse();
+    void guestAndClientOnTheAdminApiGetAJsonErrorWithoutToken() throws Exception {
+        MockHttpServletResponse guest = run(post("/api/pasteleria/admin/product")).getResponse();
+        MockHttpServletResponse client = run(post("/api/pasteleria/admin/product").with(TestAuth.client())).getResponse();
 
-            assertThat(r.getStatus()).isEqualTo(403);
+        assertThat(guest.getStatus()).isEqualTo(401);
+        assertThat(guest.getContentAsString()).contains("Inicia sesión para continuar.");
+        assertThat(client.getStatus()).isEqualTo(403);
+        assertThat(client.getContentAsString()).contains("No tienes permiso para realizar esta acción.");
+        for (MockHttpServletResponse r : new MockHttpServletResponse[]{guest, client}) {
             assertThat(r.getForwardedUrl()).isNull();
             assertThat(r.getRedirectedUrl()).isNull();
         }
@@ -399,10 +402,18 @@ class CsrfIntTest {
     }
 
     @Test
-    void restApiOutsideAdminAndCartStaysExemptWithoutToken() throws Exception {
-        MockHttpServletResponse r = run(post("/api/pasteleria/client").contentType("application/json").content("{}")).getResponse();
+    void restApiWritesOutsideAdminAndCartNeedAToken() throws Exception {
+        String body = "{\"usernameDTO\":\"Ana\",\"surnameDTO\":\"Perez\",\"addressDTO\":\"Calle 123\",\"cityDTO\":\"Cordoba\","
+                + "\"phoneDTO\":\"15500300\",\"emailDTO\":\"" + UUID.randomUUID() + "@test.com\",\"passwordDTO\":\"" + PASSWORD + "\"}";
+        var create = post("/api/pasteleria/client/create").contentType("application/json").content(body);
 
-        assertThat(r.getStatus()).isNotEqualTo(403);
+        MockHttpServletResponse without = run(create).getResponse();
+        MockHttpServletResponse with = run(post("/api/pasteleria/client/create").contentType("application/json")
+                .content(body).with(csrf().asHeader())).getResponse();
+
+        assertThat(without.getStatus()).isEqualTo(403);
+        assertThat(without.getContentAsString()).contains("Tu sesión venció o la petición ya no es válida.");
+        assertThat(with.getStatus()).isEqualTo(201);
     }
 
     // ---- RNF-2: the token never travels in a URL nor reaches the log ----

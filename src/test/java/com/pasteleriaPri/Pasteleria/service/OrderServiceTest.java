@@ -8,6 +8,7 @@ import com.pasteleriaPri.Pasteleria.entity.OrderProductDetail;
 import com.pasteleriaPri.Pasteleria.entity.OrderState;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
+import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
 import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
@@ -73,34 +74,56 @@ public class OrderServiceTest {
         assertEquals(37000.0, saved.getPayment().getPaymentAmount());
     }
 
+    private static final String NO_LINES = "El pedido necesita al menos un producto.";
+    private static final String NO_PRODUCT = "Cada línea del pedido necesita un producto.";
+    private static final String BAD_QUANTITY = "La cantidad de cada producto debe ser al menos 1.";
+
+    /** Existing products are looked up first (404 wins over 400), so invalid-line tests stub them. */
+    private void assertInvalidLine(Long productId, Integer quantity, String message) {
+        if (productId != null) {
+            lenient().when(productRepoMock.findById(productId))
+                    .thenReturn(Optional.of(product(productId, "Torta Violeta", 18500.0)));
+        }
+
+        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
+                () -> orderService.createOrder(guestRequest(line(productId, quantity))));
+
+        assertEquals(message, error.getMessage());
+        verify(orderRepoMock, never()).save(any());
+    }
+
     @Test
     void negativeQuantityIsRejected() {
-        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
-                () -> orderService.createOrder(guestRequest(line(1L, -5))));
-
-        assertTrue(error.getMessage().contains("at least 1"));
-        // Rejected before anything is looked up, let alone saved.
-        verifyNoInteractions(productRepoMock);
-        verifyNoInteractions(orderRepoMock);
+        assertInvalidLine(1L, -5, BAD_QUANTITY);
     }
 
     @Test
     void zeroQuantityIsRejected() {
-        assertThrows(InvalidOrderDataException.class,
-                () -> orderService.createOrder(guestRequest(line(1L, 0))));
+        assertInvalidLine(1L, 0, BAD_QUANTITY);
     }
 
     /** Would be an NPE unboxing the Integer inside the loop, not a clean error. */
     @Test
     void nullQuantityIsRejected() {
-        assertThrows(InvalidOrderDataException.class,
-                () -> orderService.createOrder(guestRequest(line(1L, null))));
+        assertInvalidLine(1L, null, BAD_QUANTITY);
     }
 
     @Test
     void missingProductIdIsRejected() {
-        assertThrows(InvalidOrderDataException.class,
-                () -> orderService.createOrder(guestRequest(line(null, 1))));
+        assertInvalidLine(null, 1, NO_PRODUCT);
+    }
+
+    /** A JSON array like [null] must be a clean 400, not an NPE. */
+    @Test
+    void nullLineIsRejected() {
+        OrderRequestDTO request = OrderRequestDTO.builder()
+                .productDetailsDTO(Collections.singletonList(null)).build();
+
+        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
+                () -> orderService.createOrder(request));
+
+        assertEquals(NO_PRODUCT, error.getMessage());
+        verify(orderRepoMock, never()).save(any());
     }
 
     @Test
@@ -109,13 +132,57 @@ public class OrderServiceTest {
                 .productDetailsDTO(Collections.emptyList())
                 .build();
 
-        assertThrows(InvalidOrderDataException.class, () -> orderService.createOrder(request));
+        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
+                () -> orderService.createOrder(request));
+
+        assertEquals(NO_LINES, error.getMessage());
+        verify(orderRepoMock, never()).save(any());
     }
 
     @Test
     void nullLineListIsRejected() {
-        assertThrows(InvalidOrderDataException.class,
+        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
                 () -> orderService.createOrder(OrderRequestDTO.builder().build()));
+
+        assertEquals(NO_LINES, error.getMessage());
+    }
+
+    /** RF-29: a missing product is a 404 even when another rule of the same order is also broken. */
+    @Test
+    void missingProductWinsOverInvalidQuantity() {
+        when(productRepoMock.findById(1L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> orderService.createOrder(guestRequest(line(1L, 0))));
+        verify(orderRepoMock, never()).save(any());
+    }
+
+    @Test
+    void missingClientIsNotFoundAndNothingIsSaved() {
+        when(clientRepoMock.findById(7L)).thenReturn(Optional.empty());
+        OrderRequestDTO request = OrderRequestDTO.builder()
+                .clientIdDTO(7L)
+                .productDetailsDTO(List.of(line(1L, 1)))
+                .build();
+
+        assertThrows(NotFoundException.class, () -> orderService.createOrder(request));
+        verify(orderRepoMock, never()).save(any());
+    }
+
+    @Test
+    void findByClientIdOfAMissingClientIsNotFound() {
+        when(clientRepoMock.existsById(9L)).thenReturn(false);
+
+        assertThrows(NotFoundException.class, () -> orderService.findByClientId(9L));
+        verifyNoInteractions(orderRepoMock);
+    }
+
+    @Test
+    void findByClientIdOfAClientWithoutOrdersIsEmpty() {
+        when(clientRepoMock.existsById(9L)).thenReturn(true);
+        when(orderRepoMock.findByClientIdClient(9L)).thenReturn(Collections.emptyList());
+
+        assertTrue(orderService.findByClientId(9L).isEmpty());
     }
 
     /** Guest checkout: no client id means the order is saved with no client. */

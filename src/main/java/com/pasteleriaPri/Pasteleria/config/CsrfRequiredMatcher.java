@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import java.util.Set;
 
 /**
- * Decides which requests must carry a CSRF token (RF-18).
+ * Decides which requests must carry a CSRF token: every write of the web and of the REST API (RF-18, spec 004 RF-22).
  *
  * CsrfFilter runs BEFORE the authorization filter, so a plain "token required" rule would
  * answer a guest or a CLIENT with the CSRF error instead of the login redirect (RF-6) or
@@ -25,10 +25,6 @@ public class CsrfRequiredMatcher implements RequestMatcher {
 
     private static final PathPatternRequestMatcher.Builder PATHS = PathPatternRequestMatcher.withDefaults();
     private static final RequestMatcher LOGOUT = PATHS.matcher(HttpMethod.POST, "/pasteleria/logout");
-    private static final RequestMatcher API = PATHS.matcher("/api/pasteleria/**");
-    private static final RequestMatcher API_PROTECTED =
-            request -> PATHS.matcher("/api/pasteleria/admin/**").matches(request)
-                    || PATHS.matcher("/api/pasteleria/cart/**").matches(request);
 
     @Autowired
     private RouteAccess routeAccess;
@@ -40,10 +36,6 @@ public class CsrfRequiredMatcher implements RequestMatcher {
         }
         // RF-17: logout works without token, also with an expired session.
         if (LOGOUT.matches(request)) {
-            return false;
-        }
-        // RF-27: the rest of the REST API stays exempt until spec 003 (remove with it).
-        if (API.matches(request) && !API_PROTECTED.matches(request)) {
             return false;
         }
         // RF-6, RF-8: denied requests flow on to the authorization filter instead.
