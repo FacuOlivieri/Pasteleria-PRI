@@ -320,6 +320,7 @@ a { color: var(--color-primary); }
     color: var(--color-ink);
 }
 
+.page-alert--error,
 .form-alert--error {
     background: #FDE7EF;
     border-left: 4px solid #A11446;

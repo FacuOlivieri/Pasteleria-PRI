@@ -3,8 +3,9 @@
    mini-cart panel, all kept in sync with the session cart via AJAX instead
    of a full page reload.
 
-   No CSRF token is sent: this project has no Spring Security / CSRF filter
-   configured anywhere, so there is nothing to integrate with here.
+   Every write sends the CSRF token read from the layout's <meta> tags. When
+   the server rejects a request (expired session, missing token) the badge is
+   left alone and a visible alert tells the person to reload.
    ========================================================================= */
 
 (function () {
@@ -53,9 +54,13 @@
 
         fetch('/api/pasteleria/cart/items/' + productId + '/' + action, {
             method: 'POST',
-            credentials: 'same-origin'
+            credentials: 'same-origin',
+            headers: csrfHeaders()
         })
             .then(function (response) {
+                if (!response.ok) {
+                    throw new Error('HTTP ' + response.status);
+                }
                 return response.json();
             })
             .then(function (cart) {
@@ -74,7 +79,32 @@
             })
             .catch(function (error) {
                 console.error('Cart update failed:', error);
+                showCartError();
             });
+    }
+
+    // A missing <meta> sends no header on purpose: the server answers 403 and
+    // the alert below shows, instead of the failure being silent.
+    function csrfHeaders() {
+        var token = document.querySelector('meta[name="_csrf"]');
+        var header = document.querySelector('meta[name="_csrf_header"]');
+        var headers = {};
+        if (token && header) {
+            headers[header.getAttribute('content')] = token.getAttribute('content');
+        }
+        return headers;
+    }
+
+    function showCartError() {
+        var main = document.querySelector('main');
+        if (!main || main.querySelector('.page-alert--error')) {
+            return;
+        }
+        var alert = document.createElement('div');
+        alert.className = 'page-alert page-alert--error';
+        alert.setAttribute('role', 'alert');
+        alert.textContent = 'No se pudo actualizar el carrito. Recarga la página e inténtalo de nuevo.';
+        main.insertBefore(alert, main.firstChild);
     }
 
     function updateCount(cart, productId, countEl) {

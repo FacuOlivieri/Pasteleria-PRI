@@ -9,14 +9,14 @@ import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
-import org.springframework.security.web.authentication.Http403ForbiddenEntryPoint;
 import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 
 /**
  * Wires the security chain. Who may open what is decided only in RouteAccess.
- * CSRF is still off here (a later task of spec 002 turns it on).
+ * CSRF is required only where CsrfRequiredMatcher says so.
  */
 @Configuration
 @EnableWebSecurity
@@ -29,7 +29,16 @@ public class SecurityConfig {
     private RouteAccess routeAccess;
 
     @Autowired
+    private CsrfRequiredMatcher csrfRequiredMatcher;
+
+    @Autowired
     private LoginRedirectEntryPoint loginRedirectEntryPoint;
+
+    @Autowired
+    private ApiAuthenticationEntryPoint apiAuthenticationEntryPoint;
+
+    @Autowired
+    private ApiAccessDeniedHandler apiAccessDeniedHandler;
 
     @Autowired
     private LoginSuccessHandler loginSuccessHandler;
@@ -53,16 +62,19 @@ public class SecurityConfig {
                 // here (before formLogin's own default) so these two win; a single explicit
                 // authenticationEntryPoint(...) would make the mappings be ignored.
                 .exceptionHandling(e -> e
-                        .defaultAuthenticationEntryPointFor(new Http403ForbiddenEntryPoint(),
+                        .defaultAuthenticationEntryPointFor(apiAuthenticationEntryPoint,
                                 PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
                         .defaultAuthenticationEntryPointFor(loginRedirectEntryPoint, AnyRequestMatcher.INSTANCE)
-                        // The web gets the 403 page (forward); the API gets a bare 403 (RF-28).
+                        // The web gets the 403 page (forward); the API gets the JSON error.
                         // Mappings only apply while no explicit accessDeniedHandler(...) is set.
-                        .defaultAccessDeniedHandlerFor(new AccessDeniedHandlerImpl(),
+                        .defaultAccessDeniedHandlerFor(apiAccessDeniedHandler,
                                 PathPatternRequestMatcher.withDefaults().matcher("/api/**"))
                         .defaultAccessDeniedHandlerFor(forbiddenPageHandler(), AnyRequestMatcher.INSTANCE))
-                .csrf(csrf -> csrf.disable())
-                // Anchored on CsrfFilter (still present in the chain's order when CSRF is off).
+                // Token kept in the session (RNF-2: never in a URL); required only where the matcher says.
+                .csrf(csrf -> csrf
+                        .csrfTokenRepository(new HttpSessionCsrfTokenRepository())
+                        .requireCsrfProtectionMatcher(csrfRequiredMatcher))
+                // Before CsrfFilter: a signed-in person at /pasteleria/login is redirected without a token check.
                 .addFilterBefore(new AuthenticatedLoginRedirectFilter(), CsrfFilter.class)
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))
                 // Same session, new id: keeps attributes (the session-scoped cart) and stops fixation.
@@ -74,7 +86,7 @@ public class SecurityConfig {
                         .passwordParameter("passwordDTO")
                         .successHandler(loginSuccessHandler)
                         .failureHandler(loginFailureHandler))
-                // Not logoutUrl(): with CSRF off it matches every HTTP method, even GET.
+                // Not logoutUrl(): it matches every HTTP method; POST only here (the matcher exempts it from CSRF).
                 .logout(logout -> logout
                         .logoutRequestMatcher(PathPatternRequestMatcher.withDefaults()
                                 .matcher(HttpMethod.POST, LOGOUT_URL))

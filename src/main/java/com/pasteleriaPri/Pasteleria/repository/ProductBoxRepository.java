@@ -12,4 +12,6 @@ import java.util.List;
 public interface ProductBoxRepository extends JpaRepository<ProductBox, Long> {
     List<ProductBox> findByBoxType(BoxType boxType);
     List<ProductBox> findByBoxSize(BoxSize boxSize);
+
+    boolean existsByProducts_IdProduct(Long productId);
 }

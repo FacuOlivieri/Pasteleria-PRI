@@ -16,6 +16,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Pasteleria Pri - pasteles, cupcakes, macarons y chocolates artesanales.">
+    <!-- Token for the cart's fetch calls (cart.js reads it); forms get theirs from th:action. -->
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title th:text="${pageTitle} + ' | Pasteleria Pri'">Pasteleria Pri</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

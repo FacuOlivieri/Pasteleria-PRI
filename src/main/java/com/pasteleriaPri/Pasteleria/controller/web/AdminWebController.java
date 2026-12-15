@@ -26,9 +26,9 @@ import java.util.List;
 /**
  * The pastry shop's panel.
  *
- * There is no permission check in this class on purpose: AdminInterceptor covers
- * every /pasteleria/admin/** route from WebMvcConfig. Adding a second check here
- * would suggest the interceptor is optional, and the next controller would then
+ * There is no permission check in this class on purpose: RouteAccess (Spring Security) covers
+ * every /pasteleria/admin/** route. Adding a second check here
+ * would suggest the central rule is optional, and the next controller would then
  * be written without one.
  */
 @Controller

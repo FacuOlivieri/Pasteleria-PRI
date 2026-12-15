@@ -12,4 +12,10 @@ import java.util.List;
 public interface OrderRepository extends JpaRepository<Order, Long> {
     List<Order> findByClientIdClient(Long clientId);
     List<Order> findByOrderState(OrderState orderState, Sort sort);
+
+    boolean existsByClientIdClient(Long clientId);
+
+    boolean existsByOrderDetails_Product_IdProduct(Long productId);
+
+    boolean existsByProductBoxes_IdProductBox(Long productBoxId);
 }

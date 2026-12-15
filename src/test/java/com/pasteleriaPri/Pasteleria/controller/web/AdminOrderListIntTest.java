@@ -171,7 +171,12 @@ public class AdminOrderListIntTest {
         MvcResult first = list("?state=preparation");
         MvcResult second = list("?state=preparation");
         assertThat(seededIds(second)).isEqualTo(seededIds(first));
-        assertThat(html(second)).isEqualTo(html(first));
+        assertThat(withoutCsrfToken(html(second))).isEqualTo(withoutCsrfToken(html(first)));
+    }
+
+    /** The CSRF token changes on every request (meta tag and logout form), so it is not part of "same result". */
+    private static String withoutCsrfToken(String html) {
+        return html.replaceAll("<(meta|input)[^>]*_csrf[^>]*>", "");
     }
 
     // ---- T4: empty states and invalid filter (RF-10, RF-11, RF-12) ----

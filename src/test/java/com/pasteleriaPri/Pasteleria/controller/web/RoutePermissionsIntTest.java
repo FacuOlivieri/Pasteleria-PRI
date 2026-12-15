@@ -166,10 +166,12 @@ public class RoutePermissionsIntTest {
     void adminApiIsForbiddenForGuestAndClientAndOpenForAdmin() throws Exception {
         String path = "/api/pasteleria/admin/product";
         MockHttpServletResponse guest = get(path, null);
-        assertThat(guest.getStatus()).isEqualTo(403);
+        assertThat(guest.getStatus()).isEqualTo(401);
         assertThat(guest.getRedirectedUrl()).isNull();
+        assertThat(guest.getContentAsString()).contains("Inicia sesión para continuar.");
         assertThat(get(path, TestAuth.client()).getStatus()).isEqualTo(403);
         assertThat(get(path, TestAuth.admin()).getStatus()).isEqualTo(200);
-        assertThat(mockMvc.perform(post(path)).andReturn().getResponse().getStatus()).isEqualTo(403);
+        MockHttpServletResponse guestWrite = mockMvc.perform(post(path)).andReturn().getResponse();
+        assertThat(guestWrite.getStatus()).isEqualTo(401);
     }
 }

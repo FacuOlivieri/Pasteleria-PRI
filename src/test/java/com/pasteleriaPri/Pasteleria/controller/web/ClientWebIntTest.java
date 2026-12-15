@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -48,7 +49,7 @@ public class ClientWebIntTest {
     }
 
     private MvcResult register(String email, String password) throws Exception {
-        return mockMvc.perform(post("/pasteleria/client")
+        return mockMvc.perform(post("/pasteleria/client").with(csrf())
                         .param("usernameDTO", "Ana")
                         .param("surnameDTO", "Perez")
                         .param("addressDTO", "Calle 123")
@@ -64,7 +65,7 @@ public class ClientWebIntTest {
     }
 
     private MvcResult login(MockHttpSession session, String email, String password) throws Exception {
-        return mockMvc.perform(post("/pasteleria/login").session(session)
+        return mockMvc.perform(post("/pasteleria/login").with(csrf()).session(session)
                         .param("emailDTO", email)
                         .param("passwordDTO", password))
                 .andReturn();
@@ -166,10 +167,11 @@ public class ClientWebIntTest {
         String updateBody = "{\"usernameDTO\":\"Ana\",\"surnameDTO\":\"Perez\",\"addressDTO\":\"Calle 123\","
                 + "\"cityDTO\":\"Cordoba\",\"phoneDTO\":\"15500300\",\"emailDTO\":\"" + email
                 + "\",\"passwordDTO\":\"" + newPassword + "\"}";
-        mockMvc.perform(put("/api/pasteleria/client/" + saved.getIdClient())
+        mockMvc.perform(put("/api/pasteleria/client/" + saved.getIdClient()).with(com.pasteleriaPri.Pasteleria.support.TestAuth.admin())
                         .contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
-                        .content(updateBody))
+                        .content(updateBody)
+                        .with(csrf().asHeader()))
                 .andExpect(status().isOk());
 
         assertThat(output.getAll())

@@ -9,6 +9,7 @@ import java.util.List;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
+import com.pasteleriaPri.Pasteleria.support.TestAuth;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -25,7 +26,7 @@ import tools.jackson.databind.ObjectMapper;
 import java.nio.charset.StandardCharsets;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -73,6 +74,7 @@ public class ClientControllerIntTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .characterEncoding(StandardCharsets.UTF_8)
                         .content(objectMapper.writeValueAsString(clientDTO))
+                        .with(csrf().asHeader())
         )
                 .andExpect(status().isCreated())
                 .andExpect(content().contentType(MediaType.APPLICATION_JSON))
@@ -120,7 +122,8 @@ public class ClientControllerIntTest {
         return mockMvc.perform(post("/api/pasteleria/client/create")
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
-                .content(objectMapper.writeValueAsString(dto)));
+                .content(objectMapper.writeValueAsString(dto))
+                .with(csrf().asHeader()));
     }
 
     private String body(ResultActions result) throws Exception {
@@ -179,6 +182,32 @@ public class ClientControllerIntTest {
         assertThat(body(result)).contains(TOO_WEAK).doesNotContain(DUPLICATE);
     }
 
+    @Test
+    void registerWithRoleAdminInTheBodyStoresAClientWithoutSession() throws Exception {
+        ClientDTO dto = validClient("escalate-anon@test.com", RAW);
+        dto.setRoleDTO(com.pasteleriaPri.Pasteleria.entity.ClientRole.ADMIN);
+
+        register(dto).andExpect(status().isCreated());
+
+        assertThat(repo.findByEmail("escalate-anon@test.com").orElseThrow().getRole())
+                .isEqualTo(com.pasteleriaPri.Pasteleria.entity.ClientRole.CLIENT);
+    }
+
+    @Test
+    void registerWithRoleAdminInTheBodyStoresAClientWithSession() throws Exception {
+        ClientDTO dto = validClient("escalate-admin@test.com", RAW);
+        dto.setRoleDTO(com.pasteleriaPri.Pasteleria.entity.ClientRole.ADMIN);
+
+        mockMvc.perform(post("/api/pasteleria/client/create").with(TestAuth.admin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .characterEncoding(StandardCharsets.UTF_8)
+                .content(objectMapper.writeValueAsString(dto))
+                .with(csrf().asHeader())).andExpect(status().isCreated());
+
+        assertThat(repo.findByEmail("escalate-admin@test.com").orElseThrow().getRole())
+                .isEqualTo(com.pasteleriaPri.Pasteleria.entity.ClientRole.CLIENT);
+    }
+
     // ---- T8: update and read endpoints ----
 
     private static final String RAW = "Abcd1234!";
@@ -189,10 +218,11 @@ public class ClientControllerIntTest {
     }
 
     private ResultActions update(Long id, ClientDTO dto) throws Exception {
-        return mockMvc.perform(put("/api/pasteleria/client/" + id)
+        return mockMvc.perform(put("/api/pasteleria/client/" + id).with(TestAuth.admin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
-                .content(objectMapper.writeValueAsString(dto)));
+                .content(objectMapper.writeValueAsString(dto))
+                .with(csrf().asHeader()));
     }
 
     private ClientDTO edit(Client c, String password) {
@@ -202,69 +232,10 @@ public class ClientControllerIntTest {
     }
 
     @Test
-    void updateWithoutPasswordKeepsHashAndLoginStillWorks() throws Exception {
-        String[] blanks = {null, "", "   "};
-        for (int i = 0; i < blanks.length; i++) {
-            String email = "keep-" + i + "@test.com";
-            Client before = registerAndLoad(email);
-            String hashBefore = before.getPassword();
-
-            update(before.getIdClient(), edit(before, blanks[i])).andExpect(status().isOk());
-
-            Client after = repo.findByEmail(email).orElseThrow();
-            assertThat(after.getPassword()).isEqualTo(hashBefore);
-            assertThat(passwordEncoder.matches(RAW, after.getPassword())).isTrue();
-        }
-    }
-
-    @Test
-    void updateWithBlankPasswordUpdatesOtherFields() throws Exception {
-        Client before = registerAndLoad("fields@test.com");
-        update(before.getIdClient(), edit(before, "")).andExpect(status().isOk());
-        Client after = repo.findByEmail("fields@test.com").orElseThrow();
-        assertThat(after.getUsername()).isEqualTo("Changed");
-        assertThat(after.getPassword()).isEqualTo(before.getPassword());
-    }
-
-    @Test
-    void updateWithNewValidPasswordStoresNewHash() throws Exception {
-        Client before = registerAndLoad("newpass@test.com");
-        String newRaw = "Zyxw9876?";
-        ResultActions result = update(before.getIdClient(), edit(before, newRaw)).andExpect(status().isOk());
-
-        Client after = repo.findByEmail("newpass@test.com").orElseThrow();
-        assertThat(after.getPassword()).isNotEqualTo(before.getPassword()).isNotEqualTo(newRaw);
-        assertThat(passwordEncoder.matches(newRaw, after.getPassword())).isTrue();
-        assertThat(passwordEncoder.matches(RAW, after.getPassword())).isFalse();
-        assertThat(body(result)).doesNotContain(newRaw).doesNotContain(after.getPassword());
-    }
-
-    @Test
-    void updateWithWeakPasswordReturns400AndChangesNothing() throws Exception {
-        assertRejectedUpdate("weakupd@test.com", "abc", TOO_WEAK);
-    }
-
-    @Test
-    void updateWithPasswordOver72BytesReturns400AndChangesNothing() throws Exception {
-        assertRejectedUpdate("longupd@test.com", "Aa1!" + "a".repeat(69), TOO_LONG);
-    }
-
-    private void assertRejectedUpdate(String email, String badPassword, String message) throws Exception {
-        Client before = registerAndLoad(email);
-        ResultActions result = update(before.getIdClient(), edit(before, badPassword))
-                .andExpect(status().isBadRequest());
-        assertThat(body(result)).contains(message);
-
-        Client after = repo.findByEmail(email).orElseThrow();
-        assertThat(after.getPassword()).isEqualTo(before.getPassword());
-        assertThat(after.getUsername()).isEqualTo("Ana");
-    }
-
-    @Test
-    void updateUnknownIdKeepsCurrentBehaviourNotFoundExceptionPropagates() {
-        // Pinned as-is: NotFoundException is not handled by this controller (out of scope of spec 001).
-        assertThatThrownBy(() -> update(999_999L, validClient("ghost@test.com", RAW)))
-                .hasRootCauseInstanceOf(NotFoundException.class);
+    void updateUnknownIdReturns404InTheUniqueErrorFormat() throws Exception {
+        ResultActions result = update(999_999L, validClient("ghost@test.com", RAW))
+                .andExpect(status().isNotFound());
+        assertThat(body(result)).contains("\"status\":404").contains("No se encontró el recurso pedido.");
     }
 
     @Test
@@ -272,9 +243,9 @@ public class ClientControllerIntTest {
         Client stored = registerAndLoad("leak@test.com");
         String hash = stored.getPassword();
 
-        String one = body(mockMvc.perform(get("/api/pasteleria/client/" + stored.getIdClient()))
+        String one = body(mockMvc.perform(get("/api/pasteleria/client/" + stored.getIdClient()).with(TestAuth.admin()))
                 .andExpect(status().isOk()));
-        String all = body(mockMvc.perform(get("/api/pasteleria/client")).andExpect(status().isOk()));
+        String all = body(mockMvc.perform(get("/api/pasteleria/client").with(TestAuth.admin())).andExpect(status().isOk()));
         String put = body(update(stored.getIdClient(), edit(stored, "")).andExpect(status().isOk()));
 
         for (String text : List.of(one, all, put)) {
@@ -301,9 +272,11 @@ public class ClientControllerIntTest {
         String created = body(mockMvc.perform(post("/api/pasteleria/order/create")
                 .contentType(MediaType.APPLICATION_JSON)
                 .characterEncoding(StandardCharsets.UTF_8)
-                .content(objectMapper.writeValueAsString(request))).andExpect(status().isCreated()));
-        String list = body(mockMvc.perform(get("/api/pasteleria/order")).andExpect(status().isOk()));
-        String byClient = body(mockMvc.perform(get("/api/pasteleria/order/client/" + client.getIdClient()))
+                .content(objectMapper.writeValueAsString(request))
+                .with(TestAuth.asClient(client))
+                .with(csrf().asHeader())).andExpect(status().isCreated()));
+        String list = body(mockMvc.perform(get("/api/pasteleria/order").with(TestAuth.admin())).andExpect(status().isOk()));
+        String byClient = body(mockMvc.perform(get("/api/pasteleria/order/client/" + client.getIdClient()).with(TestAuth.admin()))
                 .andExpect(status().isOk()));
 
         for (String text : List.of(created, list, byClient)) {

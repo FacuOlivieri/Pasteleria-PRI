@@ -93,4 +93,4 @@ Esta spec no cambia lo que el detalle del pedido muestra ni hace, ni el cambio d
 
 ## Dudas abiertas
 
-- [NECESITA ACLARACIÓN] Numeración: la hoja de ruta de `MEMORY.md` reserva la 003 para la autorización de la API REST (y la spec 002 la nombra así). Esta spec toma el 003 por decisión del 2026-12-14; falta decidir cuándo se renumera la hoja de ruta.
+Ninguna. (La duda de numeración se resolvió el 2026-12-15: la API REST salió como spec 004 y la hoja de ruta de `MEMORY.md` ya lista esta como 003.)

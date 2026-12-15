@@ -3,8 +3,11 @@ package com.pasteleriaPri.Pasteleria.service;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.entity.ProductType;
+import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
+import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
+import com.pasteleriaPri.Pasteleria.repository.ProductBoxRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductTypeRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +26,12 @@ public class ProductService implements IProductService {
 
     @Autowired
     private ProductTypeRepository productTypeRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
+
+    @Autowired
+    private ProductBoxRepository productBoxRepository;
 
     @Override
     @Transactional
@@ -62,11 +71,14 @@ public class ProductService implements IProductService {
 
     @Override
     public void deleteById(Long id) {
-        if(productRepository.existsById(id)) {
-            productRepository.deleteById(id);
-        } else  {
+        if (!productRepository.existsById(id)) {
             throw new NotFoundException("Product not found");
         }
+        if (orderRepository.existsByOrderDetails_Product_IdProduct(id)
+                || productBoxRepository.existsByProducts_IdProduct(id)) {
+            throw new HasDependenciesException("Product is used by an order or a box");
+        }
+        productRepository.deleteById(id);
     }
 
     @Override

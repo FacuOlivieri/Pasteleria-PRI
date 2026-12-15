@@ -39,7 +39,7 @@ public class ClientAuthenticationProvider implements AuthenticationProvider {
         ClientDTO client = clientService.login(email, password)
                 .orElseThrow(() -> new BadCredentialsException(BAD_CREDENTIALS));
 
-        return UsernamePasswordAuthenticationToken.authenticated(client, null, List.of(authorityOf(client)));
+        return UsernamePasswordAuthenticationToken.authenticated(client, null, authoritiesOf(client));
     }
 
     @Override
@@ -47,9 +47,9 @@ public class ClientAuthenticationProvider implements AuthenticationProvider {
         return UsernamePasswordAuthenticationToken.class.isAssignableFrom(authentication);
     }
 
-    // A null role (old accounts) is a CLIENT, never an ADMIN.
-    private static SimpleGrantedAuthority authorityOf(ClientDTO client) {
-        ClientRole role = client.getRoleDTO() == null ? ClientRole.CLIENT : client.getRoleDTO();
-        return new SimpleGrantedAuthority("ROLE_" + role.name());
+    // A null role (old accounts) is authenticated with no authority: neither CLIENT nor ADMIN (RF-13).
+    private static List<SimpleGrantedAuthority> authoritiesOf(ClientDTO client) {
+        ClientRole role = client.getRoleDTO();
+        return role == null ? List.of() : List.of(new SimpleGrantedAuthority("ROLE_" + role.name()));
     }
 }

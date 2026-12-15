@@ -98,6 +98,28 @@ class ValidatorTest {
         assertTrue(Validator.validateClientRegistration(validClient(strongOfBytes(72))).isEmpty());
     }
 
+    private static final List<String> ALL_FIELD_MESSAGES = List.of(
+            "El nombre es obligatorio.", "El apellido es obligatorio.", "El email es obligatorio.",
+            "El teléfono es obligatorio.", "La dirección es obligatoria.", "La ciudad es obligatoria.");
+
+    @Test
+    void validateClientData_missingFields_keepsTheTextsAndOrderOfRegistration() {
+        assertEquals(ALL_FIELD_MESSAGES, Validator.validateClientData(ClientDTO.builder().build()));
+    }
+
+    @Test
+    void validateClientData_doesNotAskForPassword() {
+        assertTrue(Validator.validateClientData(validClient(null)).isEmpty());
+        assertTrue(Validator.validateClientData(validClient("weak")).isEmpty());
+    }
+
+    @Test
+    void validateClientRegistration_isFieldMessagesThenPasswordMessage() {
+        List<String> expected = new java.util.ArrayList<>(ALL_FIELD_MESSAGES);
+        expected.add(REQUIRED);
+        assertEquals(expected, Validator.validateClientRegistration(ClientDTO.builder().build()));
+    }
+
     private static ClientDTO validClient(String password) {
         return ClientDTO.builder()
                 .usernameDTO("Ana")

@@ -4,7 +4,10 @@ import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductTypeDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.entity.ProductType;
+import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
+import com.pasteleriaPri.Pasteleria.repository.ProductBoxRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductTypeRepository;
 import org.junit.jupiter.api.Test;
@@ -40,8 +43,57 @@ public class ProductServiceTest {
     @Mock
     private ProductTypeRepository productTypeRepoMock;
 
+    @Mock
+    private OrderRepository orderRepoMock;
+
+    @Mock
+    private ProductBoxRepository productBoxRepoMock;
+
     @InjectMocks
     private ProductService productService;
+
+    @Test
+    void deleteProductInAnOrderLineThrowsAndNeverDeletes() {
+        when(productRepoMock.existsById(9L)).thenReturn(true);
+        when(orderRepoMock.existsByOrderDetails_Product_IdProduct(9L)).thenReturn(true);
+
+        assertThrows(HasDependenciesException.class, () -> productService.deleteById(9L));
+
+        verify(productRepoMock, never()).deleteById(any());
+        verify(productRepoMock, never()).delete(any());
+    }
+
+    @Test
+    void deleteProductInsideABoxThrowsAndNeverDeletes() {
+        when(productRepoMock.existsById(9L)).thenReturn(true);
+        when(orderRepoMock.existsByOrderDetails_Product_IdProduct(9L)).thenReturn(false);
+        when(productBoxRepoMock.existsByProducts_IdProduct(9L)).thenReturn(true);
+
+        assertThrows(HasDependenciesException.class, () -> productService.deleteById(9L));
+
+        verify(productRepoMock, never()).deleteById(any());
+        verify(productRepoMock, never()).delete(any());
+    }
+
+    @Test
+    void deleteProductWithoutDependenciesDeletes() {
+        when(productRepoMock.existsById(9L)).thenReturn(true);
+        when(orderRepoMock.existsByOrderDetails_Product_IdProduct(9L)).thenReturn(false);
+        when(productBoxRepoMock.existsByProducts_IdProduct(9L)).thenReturn(false);
+
+        productService.deleteById(9L);
+
+        verify(productRepoMock).deleteById(9L);
+    }
+
+    @Test
+    void deleteUnknownProductThrowsNotFound() {
+        when(productRepoMock.existsById(9L)).thenReturn(false);
+
+        assertThrows(NotFoundException.class, () -> productService.deleteById(9L));
+
+        verify(productRepoMock, never()).deleteById(any());
+    }
 
     @Captor
     private ArgumentCaptor<Product> productCaptor;

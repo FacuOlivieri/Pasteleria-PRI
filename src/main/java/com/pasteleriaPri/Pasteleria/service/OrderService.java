@@ -39,11 +39,10 @@ public class OrderService implements IOrderService {
 
     @Override
     public OrderDTO createOrder(OrderRequestDTO orderRequestDTO) {
-        // Validated here rather than in a controller: OrderRestController and the
-        // web checkout both land on this method, and a rule that only one of the
-        // two doors enforces is not a rule.
-        validateLines(orderRequestDTO.getProductDetailsDTO());
-
+        // Order of checks (RF-29): missing client, then missing products (both 404), and only
+        // then the shape of the lines (400). Done here rather than in a controller:
+        // OrderRestController and the web checkout both land on this method, and a rule
+        // that only one of the two doors enforces is not a rule.
         // Guest checkout: no client id means no account behind the order. The
         // recipient name/email/phone carried on the order itself are what keeps
         // it reachable, so a null client here is a valid state, not a failure.
@@ -52,15 +51,18 @@ public class OrderService implements IOrderService {
                         .orElseThrow(() -> new NotFoundException("Client not found"))
                 : null;
 
+        List<OrderLineRequestDTO> lines = orderRequestDTO.getProductDetailsDTO();
+        List<Product> products = findProducts(lines);
+        validateLines(lines);
+
         List<OrderProductDetail> orderDetails = new ArrayList<>();
         double total = 0.0;
         Order order = createNewOrder(orderRequestDTO, client);
 
         //Por cada producto que este en la request del Cliente, se crea la linea en la orden de la compra
-        for (OrderLineRequestDTO productDetailDTO : orderRequestDTO.getProductDetailsDTO()) {
-            Product product = productRepository.findById(productDetailDTO.getProductIdDTO())
-                    .orElseThrow(() -> new NotFoundException("Product not found with id: " + productDetailDTO.getProductIdDTO()));
-
+        for (int i = 0; i < lines.size(); i++) {
+            OrderLineRequestDTO productDetailDTO = lines.get(i);
+            Product product = products.get(i);
 
             //Calculo Subtotal del Producto. El precio sale SIEMPRE de la fila del
             //producto: lo unico que aporta la request es que producto y cuantos.
@@ -130,6 +132,9 @@ public class OrderService implements IOrderService {
 
     @Override
     public List<OrderDTO> findByClientId(Long clientId) {
+        if (!clientRepository.existsById(clientId)) {
+            throw new NotFoundException("Client not found");
+        }
         List<Order> orders = orderRepository.findByClientIdClient(clientId);
         List<OrderDTO> orderDTOs = new ArrayList<>();
         for (Order order : orders) {
@@ -158,18 +163,34 @@ public class OrderService implements IOrderService {
      */
     private void validateLines(List<OrderLineRequestDTO> lines) {
         if (lines == null || lines.isEmpty()) {
-            throw new InvalidOrderDataException("An order needs at least one product line");
+            throw new InvalidOrderDataException("El pedido necesita al menos un producto.");
         }
 
         for (OrderLineRequestDTO line : lines) {
-            if (line.getProductIdDTO() == null) {
-                throw new InvalidOrderDataException("Every order line needs a product id");
+            if (line == null || line.getProductIdDTO() == null) {
+                throw new InvalidOrderDataException("Cada línea del pedido necesita un producto.");
             }
             if (line.getQuantityDTO() == null || line.getQuantityDTO() < 1) {
-                throw new InvalidOrderDataException(
-                        "Quantity must be at least 1 for product " + line.getProductIdDTO());
+                throw new InvalidOrderDataException("La cantidad de cada producto debe ser al menos 1.");
             }
         }
+    }
+
+    /**
+     * Resolves every line that carries a product id, in line order; null where a line has no id
+     * (validateLines rejects those right after). A missing product is a 404 here, before any 400.
+     */
+    private List<Product> findProducts(List<OrderLineRequestDTO> lines) {
+        List<Product> products = new ArrayList<>();
+        if (lines == null) {
+            return products;
+        }
+        for (OrderLineRequestDTO line : lines) {
+            Long productId = line == null ? null : line.getProductIdDTO();
+            products.add(productId == null ? null : productRepository.findById(productId)
+                    .orElseThrow(() -> new NotFoundException("Product not found with id: " + productId)));
+        }
+        return products;
     }
 
     private @NonNull Order createNewOrder(OrderRequestDTO orderRequestDTO, Client client) {

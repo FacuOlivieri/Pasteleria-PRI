@@ -1,6 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
-import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
+import com.pasteleriaPri.Pasteleria.exception.ImageStorageException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -33,7 +33,7 @@ public class FileStorageService implements IFileStorageService {
             Files.copy(file.getInputStream(), targetDir.resolve(filename));
             return "/uploads/" + filename;
         } catch (IOException e) {
-            throw new InvalidProductDataException("No se pudo guardar la imagen.");
+            throw new ImageStorageException("No se pudo guardar la imagen.");
         }
     }
 
