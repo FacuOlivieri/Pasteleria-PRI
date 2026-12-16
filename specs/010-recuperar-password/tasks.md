@@ -30,7 +30,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - Rutas `GET` y `POST /pasteleria/password/forgot`, su plantilla, el acceso en el login y las reglas en `RouteAccess`.
   - Hecho cuando: los tests prueban la misma respuesta con cuenta y sin ella, el error con un email inválido y el rechazo sin token CSRF.
 
-[ ] **T8. Web: elegir la contraseña nueva.** RF-9, RF-10, RF-11, RF-13, RF-14, RF-17, RNF-6
+[x] **T8. Web: elegir la contraseña nueva.** RF-9, RF-10, RF-11, RF-13, RF-14, RF-17, RNF-6
   - Rutas `GET` y `POST /pasteleria/password/reset`, su plantilla, el aviso en el login y las reglas en `RouteAccess`.
   - Hecho cuando: los tests prueban que abrir el enlace dos veces no lo gasta, que los enlaces inválidos dan un único mensaje, que tras el cambio se entra con la clave nueva y no con la vieja, que una sesión iniciada se cierra y que un invitado conserva el carrito.
 

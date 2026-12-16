@@ -2,6 +2,7 @@ package com.pasteleriaPri.Pasteleria.controller.web;
 
 import com.pasteleriaPri.Pasteleria.dto.LoginFormDTO;
 import com.pasteleriaPri.Pasteleria.helpers.LoginOrigin;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,8 +21,13 @@ import org.springframework.web.bind.annotation.PostMapping;
 public class LoginWebController {
 
     @GetMapping("/pasteleria/login")
-    public String loginForm(@RequestParam(required = false) String origin, Model model) {
+    public String loginForm(@RequestParam(required = false) String origin,
+                            HttpServletRequest request, Model model) {
         LoginOrigin.sanitize(origin).ifPresent(valid -> model.addAttribute("origin", valid));
+        // The flag has no value, and not every servlet implementation reads that as "": check presence.
+        if (request.getParameterMap().containsKey("passwordChanged")) {
+            model.addAttribute("loginNotice", "Tu contraseña se cambió. Inicia sesión con la nueva.");
+        }
         if (!model.containsAttribute("loginFormDTO")) {
             model.addAttribute("loginFormDTO", new LoginFormDTO());
         }

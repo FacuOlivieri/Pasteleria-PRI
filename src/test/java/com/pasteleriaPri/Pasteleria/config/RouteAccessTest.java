@@ -69,6 +69,8 @@ class RouteAccessTest {
             "GET,/pasteleria/login,PUBLIC", "POST,/pasteleria/login,PUBLIC", "PUT,/pasteleria/login,AUTHENTICATED",
             "GET,/pasteleria/password/forgot,PUBLIC", "POST,/pasteleria/password/forgot,PUBLIC",
             "HEAD,/pasteleria/password/forgot,PUBLIC", "PUT,/pasteleria/password/forgot,AUTHENTICATED",
+            "GET,/pasteleria/password/reset,PUBLIC", "POST,/pasteleria/password/reset,PUBLIC",
+            "HEAD,/pasteleria/password/reset,PUBLIC", "PUT,/pasteleria/password/reset,AUTHENTICATED",
             "POST,/pasteleria/logout,PUBLIC", "GET,/pasteleria/logout,PUBLIC",
             "GET,/css/base.css,PUBLIC", "GET,/js/cart.js,PUBLIC", "GET,/images/a.png,PUBLIC", "GET,/uploads/a.png,PUBLIC",
             "GET,/error,PUBLIC", "GET,/favicon.ico,PUBLIC",
