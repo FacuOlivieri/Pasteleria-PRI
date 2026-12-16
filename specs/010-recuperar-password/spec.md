@@ -32,6 +32,7 @@ El número 010 es el siguiente libre: la hoja de ruta ya reserva del 005 al 009.
 - RF-6: SI ya se pidió un enlace para la misma cuenta hace menos de 2 minutos, ENTONCES EL SISTEMA muestra el mensaje neutro, no envía otro correo y conserva el enlace anterior.
 - RF-7: CUANDO se genera un enlace nuevo para una cuenta, EL SISTEMA anula los enlaces anteriores de esa cuenta.
 - RF-8: SI el correo con el enlace no se puede enviar, ENTONCES EL SISTEMA muestra igualmente el mensaje neutro y deja el error registrado en el log.
+- RF-21: SI ya se enviaron 50 correos con enlace en la hora en curso, sumando todas las cuentas (valor configurable), ENTONCES EL SISTEMA muestra el mensaje neutro, no envía el correo, conserva el enlace anterior y deja un aviso en el log.
 
 ### Usar el enlace
 - RF-9: CUANDO se abre un enlace vigente, EL SISTEMA muestra un formulario para escribir la contraseña nueva dos veces.
@@ -44,7 +45,7 @@ El número 010 es el siguiente libre: la hoja de ruta ya reserva del 005 al 009.
 
 ### Después del cambio
 - RF-16: CUANDO cambia la contraseña, EL SISTEMA cierra todas las sesiones abiertas de esa cuenta.
-- RF-17: CUANDO cambia la contraseña, EL SISTEMA lleva a la pantalla de inicio de sesión con un aviso de éxito, sin iniciar sesión automáticamente.
+- RF-17: CUANDO cambia la contraseña, EL SISTEMA lleva a la pantalla de inicio de sesión con un aviso de éxito, sin iniciar sesión automáticamente. Si en ese navegador había una sesión iniciada, aunque sea de otra cuenta, la cierra.
 - RF-18: CUANDO cambia la contraseña, EL SISTEMA envía a la cuenta un correo que avisa del cambio, sin incluir la contraseña.
 - RF-19: SI el correo de aviso no se puede enviar, ENTONCES EL SISTEMA mantiene el cambio de contraseña y deja el error registrado en el log.
 - RF-20: SI cambia el email o el rol de una cuenta, o se elimina, ENTONCES EL SISTEMA deja sin efecto los enlaces pendientes de esa cuenta.
@@ -63,13 +64,14 @@ El número 010 es el siguiente libre: la hoja de ruta ya reserva del 005 al 009.
 - El email se compara igual que en el inicio de sesión: coincidencia exacta, distinguiendo mayúsculas.
 - El mismo enlace se envía dos veces a la vez (doble clic, dos pestañas): solo un cambio se aplica; el otro recibe el mensaje de enlace no válido.
 - Un antivirus o la vista previa del correo abre el enlace antes que la persona: sigue funcionando (RF-10).
-- Se abre el enlace con una sesión iniciada: el formulario funciona igual y el cambio cierra las sesiones de la cuenta del enlace (RF-16).
+- Se abre el enlace con una sesión iniciada: el formulario funciona igual y el cambio cierra las sesiones de la cuenta del enlace (RF-16) y la de ese navegador (RF-17).
+- Un invitado con productos en el carrito cambia su contraseña: conserva el carrito, porque no tenía sesión iniciada que cerrar.
 - La contraseña nueva es igual a la anterior: se acepta.
 - Falla el envío del enlace: el enlace anterior ya quedó anulado y hay que esperar los 2 minutos para pedir otro.
 
 ## Riesgos conocidos
 - El registro responde «Ya existe una cuenta con ese email», así que hoy igual se puede averiguar quién está registrado. El mensaje neutro evita sumar otra vía, pero no cierra esa. Queda para otra spec.
-- No hay límite por IP: alguien puede pedir enlaces para muchas cuentas distintas y consumir la cuota de envío del correo.
+- No hay límite por IP. El tope por hora (RF-21) acota cuántos correos puede provocar un ataque, pero mientras dure puede dejar sin enlace a clientes reales. El límite por IP va en una spec aparte, antes de publicar.
 - El envío real depende de tener configuradas las credenciales de correo.
 
 ## Fuera de alcance
@@ -77,7 +79,7 @@ El número 010 es el siguiente libre: la hoja de ruta ya reserva del 005 al 009.
 - Cambiar la contraseña desde un perfil con la sesión iniciada.
 - Recuperación de cuentas de administrador o sin rol (se cambian a mano en la base).
 - Códigos por SMS o WhatsApp, segundo factor y preguntas de seguridad.
-- Límite por IP y captcha.
+- Límite por IP (spec futura) y captcha.
 - Cerrar la enumeración de cuentas en el registro.
 
 ## Criterios de finalización
