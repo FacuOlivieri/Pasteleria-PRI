@@ -26,6 +26,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
         CheckoutWebController.class,
         ClientWebController.class,
         LoginWebController.class,
+        PasswordResetWebController.class,
         ErrorWebController.class
 })
 public class GlobalWebModelAdvice {

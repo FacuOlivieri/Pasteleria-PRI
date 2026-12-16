@@ -31,6 +31,10 @@ public class EmailConfig {
         /* 3) */properties.put("mail.smtp.host", "smtp.gmail.com");
         /* 4) */properties.put("mail.smtp.port", "587");
         /* 5) */properties.put("mail.smtp.ssl.trust", "smtp.gmail.com");
+        // Milliseconds. JavaMail waits forever by default, hanging whoever is sending.
+        properties.put("mail.smtp.connectiontimeout", "5000");
+        properties.put("mail.smtp.timeout", "10000");
+        properties.put("mail.smtp.writetimeout", "10000");
         return properties;
 
     }

@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.dto;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -33,6 +34,11 @@ public class ClientDTO {
     // with sharper teeth: a role that could travel DTO -> entity would let the
     // sign-up form choose its own privileges.
     private ClientRole roleDTO;
+
+    // Mapped entity -> DTO only. The session keeps it to notice a password change;
+    // it is internal, so the API never sends or accepts it.
+    @JsonIgnore
+    private Integer credentialsVersionDTO;
 
     private List<OrderDTO> ordersDTO;
 

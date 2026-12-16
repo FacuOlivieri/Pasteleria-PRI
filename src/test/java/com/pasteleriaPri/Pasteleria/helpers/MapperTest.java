@@ -6,6 +6,7 @@ import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.Order;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -47,6 +48,30 @@ class MapperTest {
         ClientDTO dto = ClientDTO.builder().emailDTO("a@b.com").passwordDTO(SECRET).build();
 
         assertEquals(SECRET, Mapper.toClient(dto).getPassword());
+    }
+
+    @Test
+    void toClientDTOCopiesTheCredentialsVersion() {
+        Client client = clientWithHash();
+        client.setCredentialsVersion(3);
+
+        assertEquals(3, Mapper.toClientDTO(client).getCredentialsVersionDTO());
+    }
+
+    @Test
+    void toClientIgnoresTheCredentialsVersion() {
+        ClientDTO dto = ClientDTO.builder().emailDTO("a@b.com").credentialsVersionDTO(3).build();
+
+        assertNull(Mapper.toClient(dto).getCredentialsVersion());
+    }
+
+    @Test
+    void clientDTOJsonDoesNotExposeTheCredentialsVersion() {
+        ClientDTO dto = ClientDTO.builder().credentialsVersionDTO(3).build();
+
+        String json = JsonMapper.builder().build().writeValueAsString(dto);
+
+        assertFalse(json.contains("credentialsVersion"));
     }
 
     @Test

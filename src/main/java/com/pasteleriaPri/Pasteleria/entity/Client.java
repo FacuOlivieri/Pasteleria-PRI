@@ -2,11 +2,16 @@ package com.pasteleriaPri.Pasteleria.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
+import java.time.Instant;
 import java.util.List;
 
 @Entity
 @Table(name = "clients")
+// Write only the changed columns, so saving a profile cannot put back the old
+// password if it was reset while that request was running.
+@DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor
@@ -37,6 +42,14 @@ public class Client {
     // matter of adding one field to the sign-up form post.
     @Enumerated(EnumType.STRING)
     private ClientRole role;
+
+    // Password recovery (spec 010). All nullable: existing accounts have no value.
+    // Only the hash of the emailed secret is stored, never the secret itself.
+    private String resetTokenHash;
+    private Instant resetExpiresAt;
+    private Instant resetRequestedAt;
+    // Goes up on every password change, so older sessions can be told apart.
+    private Integer credentialsVersion;
 
     @OneToMany(mappedBy = "client", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Order> orders;
