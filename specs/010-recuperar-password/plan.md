@@ -21,7 +21,7 @@ Rutas relativas a `src/main/java/com/pasteleriaPri/Pasteleria/` salvo indicació
 | `helpers/HourlyCap` (nuevo) | Contador por hora con `tryAcquire(now)` y `release()` | 21 |
 | `service/IPasswordResetService`, `PasswordResetService` (nuevos) | Pedir, comprobar y usar el enlace | 4–8, 11–15, 18, 19, 21 |
 | `service/IEmailService`, `EmailService` | Correo con el enlace y correo de aviso | 4, 18 |
-| `service/ClientService` | `update`: si cambia el email, borra el enlace pendiente; método para leer la versión de credenciales | 16, 20 |
+| `service/ClientService` | `update`: si cambia el email, borra el enlace pendiente; `@Transactional`, para que `@DynamicUpdate` proteja la contraseña aunque se desactive `open-in-view`; método para leer la versión de credenciales | 16, 20 |
 | `dto/ClientDTO`, `helpers/Mapper` | `credentialsVersionDTO` con `@JsonIgnore`, solo entidad → DTO | 16 |
 | `controller/web/PasswordResetWebController` (nuevo) | Las 4 rutas | 2, 3, 9, 11, 17 |
 | `controller/web/LoginWebController` | Aviso de éxito con `?passwordChanged` | 17 |
