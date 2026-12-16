@@ -14,7 +14,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
 [x] **T3. Piezas auxiliares: `ResetTokens`, `HourlyCap` y `Validator.isValidEmail`.** RF-3, RF-21, RNF-2, RNF-3
   - Hecho cuando: los tests unitarios prueban que dos secretos son distintos y el hash es estable; que el tope corta en el límite, se libera con `release()` y se renueva a la hora; y que se rechazan emails vacíos o sin formato.
 
-[ ] **T4. Correos de enlace y de aviso.** RF-4, RF-18, RNF-7
+[x] **T4. Correos de enlace y de aviso.** RF-4, RF-18, RNF-7
   - Dos métodos en `IEmailService`/`EmailService` y sus plantillas.
   - Hecho cuando: `EmailServiceTest` prueba destinatario, asunto y enlace, y que el aviso no incluye la contraseña.
 

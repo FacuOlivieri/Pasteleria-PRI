@@ -96,6 +96,29 @@ public class EmailService implements IEmailService {
         mailSender.send(message);
     }
 
+    @Override
+    public void sendPasswordReset(String to, String resetUrl) throws MessagingException {
+        Context context = new Context();
+        context.setVariable("resetUrl", resetUrl);
+        sendHtml(to, "Cambiá tu contraseña", templateEngine.process("email/password-reset", context));
+    }
+
+    @Override
+    public void sendPasswordChanged(String to) throws MessagingException {
+        sendHtml(to, "Tu contraseña cambió", templateEngine.process("email/password-changed", new Context()));
+    }
+
+    private void sendHtml(String to, String subject, String html) throws MessagingException {
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+
+        helper.setTo(to);
+        helper.setSubject(subject);
+        helper.setText(html, true);
+
+        mailSender.send(message);
+    }
+
     private String renderOrderEmail(String templateName, OrderDTO order) {
         Context context = new Context();
         context.setVariable("order", order);
