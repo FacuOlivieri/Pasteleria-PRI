@@ -1,6 +1,6 @@
 # Spec 010 — Recuperar contraseña olvidada
 
-Estado: aprobada
+Estado: implementada (2026-12-16)
 
 ## Contexto y objetivo
 Hoy un cliente que olvida su contraseña no puede volver a entrar a su cuenta: no hay ninguna forma de cambiarla. Esta spec agrega el flujo clásico de recuperación por correo en la web: pedir el email, recibir un enlace y elegir una contraseña nueva.

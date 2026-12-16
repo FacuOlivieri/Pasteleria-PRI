@@ -47,6 +47,16 @@ controller (@RestController | @Controller) -> service interface + impl (@Service
 - Deleting a resource with dependencies gives 409 (`HasDependenciesException`).
 - Tests that write (POST/PUT/PATCH/DELETE) need `.with(csrf())` on the web and `csrf().asHeader()` on `/api/**`. Authenticate with `support/TestAuth` (`admin()`, `client()`, `asClient(entity)`, `noRole()`).
 
+### Password recovery (spec 010)
+
+- Web only and CLIENT accounts only: `GET/POST /pasteleria/password/forgot` and `/pasteleria/password/reset` (`PasswordResetWebController`, public in `RouteAccess`). Logic in `PasswordResetService`.
+- `Client` stores only the hash of the link's secret (`resetTokenHash`), `resetExpiresAt` (30 min), `resetRequestedAt` (2 min between requests) and `credentialsVersion`. The link is issued and spent with one conditional `UPDATE` each (`ClientRepository`). The entity has `@DynamicUpdate`.
+- `requestReset` is `@Async` (`config/AsyncConfig`), so the response does not reveal whether the account exists. The email always goes to the stored address, and neither the token nor the URL is ever logged.
+- At most `app.password-reset.max-emails-per-hour` (10) link emails per clock hour, counted in memory (`helpers/HourlyCap`).
+- `config/CredentialsVersionFilter` signs out sessions opened before a password change (web and API). Any new way of changing a password must raise `credentialsVersion`. Changing it by hand in SQL: also raise `credentials_version` and clear `reset_token_hash`.
+- Tests that need the async email to run on the calling thread use `@Import(support/SyncAsyncConfig)`.
+- **Production:** set `APP_BASE_URL` to the public `https://` address (otherwise links point to `localhost`); do not enable DEBUG logging for Spring Security or web, and keep query strings of `/pasteleria/password/reset` out of proxy/access logs.
+
 ### Spec Driven Development (SDD)
 
 Rules and flow live in the `sdd` skill; project files are:
@@ -71,11 +81,11 @@ Small changes that don't deserve a spec go through `/feature`. The user approves
 
 ### Persistence / profiles
 
-- Spring profiles via `application-{dev,prod,test,local}.properties`; `application.properties` itself only sets `spring.application.name` (no active profile is forced there).
+- Spring profiles via `application-{dev,prod,test,local}.properties`; `application.properties` holds the common settings (including `app.base-url`); no active profile is forced there.
 - `test` profile: H2 in-memory (`create-drop`), used by `@SpringBootTest`/`@ActiveProfiles("test")` integration tests.
 - MySQL driver (`mysql-connector-j`) is a runtime dependency for non-test/dev use; H2 console dependency is also present.
 - `application-local.properties` is git-ignored (it holds local DB credentials). Create it by copying `application-local.properties.example`; never commit real credentials.
-- Email sending config (`config/EmailConfig.java`) reads `email.username`/`email.password` from `classpath:email.properties` and builds the `JavaMailSender` bean for Gmail SMTP. `EmailService` sends the home-page contact message and the order-confirmation emails (to the shop and to the order's recipient). `CheckoutService` calls them after the order is saved and only logs a failure — a broken mail server must never make a saved order look failed.
+- Email sending config (`config/EmailConfig.java`) reads `email.username`/`email.password` from `classpath:email.properties` and builds the `JavaMailSender` bean for Gmail SMTP. `EmailService` sends the home-page contact message and the order-confirmation emails (to the shop and to the order's recipient). `CheckoutService` calls them after the order is saved and only logs a failure — a broken mail server must never make a saved order look failed. `EmailService` also sends the password reset link and the password changed notice. `EmailConfig` sets SMTP timeouts.
 
 ### Testing conventions
 

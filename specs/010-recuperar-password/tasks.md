@@ -38,5 +38,6 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - `CredentialsVersionFilter` y su lugar en `SecurityConfig`.
   - Hecho cuando: con dos sesiones reales abiertas, cambiar la clave deja a ambas como invitado en la web y con 401 en la API; las sesiones de otras cuentas siguen abiertas; y un pedido de CSS no consulta la base.
 
-[ ] **T10. Prueba real y cierre.** Todos
+[x] **T10. Prueba real y cierre.** Todos
+  - Resultado (2026-12-16): el usuario probó a mano con MySQL y correo real, todo bien salvo que no probó el email en mayúsculas ni el doble envío con sesión iniciada (sin verificar).
   - Hecho cuando: el recorrido manual de la spec funciona con un correo real en el perfil `local` (MySQL), el `reviewer` valida RF por RF, y `CLAUDE.md`, `docs/constitution.md` y `MEMORY.md` quedan al día, con `APP_BASE_URL` anotada como requisito de producción.
