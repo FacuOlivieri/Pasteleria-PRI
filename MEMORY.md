@@ -8,6 +8,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - **Spec 002 `specs/002-spring-security-web/`** (Spring Security web, CSRF, roles, checkout de invitado): **implementada** (T1–T12, rama `feature/spec-002-spring-security-web`) y validada RF por RF por el `reviewer` (APROBADO, 2026-12-14). Verificado a mano por el usuario (2026-12-14): login contra MySQL con el perfil `local`, y crear y editar producto con imagen con CSRF activo (V17). Pendientes el resto de los pasos manuales de `plan.md` y el merge de la rama.
 - **Spec 004 `specs/004-api-rest-sesion/`** (API REST con la misma sesión): **implementada** (T1–T12, rama `feature/spec-004-api-rest-sesion`), suite de 526 tests en verde; validada RF por RF por el `reviewer` (APROBADO en la 2.ª ronda, 2026-12-15; la 1.ª encontró y se corrigió HEAD abriendo rutas de ADMIN y una línea nula de pedido que daba 500). Pendientes los pasos manuales de `plan.md` y el merge.
 - **Spec 003 `specs/003-listado-pedidos/`** (listado de pedidos del panel: más recientes primero y filtro por estado que se conserva al abrir un pedido): `spec.md`, `plan.md` y `tasks.md` **aprobados** (2026-12-14); **T1–T6 hechas** (rama `feature/spec-003-listado-pedidos`, worktree `.claude/worktrees/spec-003-listado-pedidos`). T7 verificada por HTTP contra la app real (ver `tasks.md`); falta que el usuario mire en un navegador aspecto, teclado y Atrás/recargar. `main` integrada en la rama (2026-12-15, suite de 572 tests en verde; hizo falta que un test del listado ignorara el token CSRF al comparar dos respuestas). Corrida real repetida con CSRF activo (2026-12-15): todo pasa (ver `tasks.md`). Spec **implementada** y validada RF por RF por el `reviewer` (APROBADO, 2026-12-15, 572 tests en verde; RF-1 a RF-16 y RNF-3 pasan; RF-4, RF-8, RNF-1 y RNF-2 solo probados por HTML). Hallazgos menores sin arreglar: falta un test de integración de `?state=a&state=b` (hoy da "inválido" sin 500) y el detalle de un id inexistente lanza `NoSuchElementException` como antes de la spec. T7 confirmada por el usuario en el navegador (2026-12-15, todo bien). Pendiente solo el merge a `main`. Hallazgo: en Thymeleaf `@{...(state=${null})}` renderiza `?state=` vacío y no lo omite; se usa un ternario.
+- **Spec 005 `specs/005-cupones/`** (cupones de descuento: porcentaje, fijo y porcentaje con tope; límite total y por cliente; solo clientes con sesión; total nunca ≤ $0; un solo pedido gana el último uso, RF-43): `spec.md` **aprobada** (2026-12-15). Próximo paso: `plan.md` y `tasks.md`.
 - Constitución: `docs/constitution.md` en **borrador**, pendiente de aprobación.
 - Agentes SDD en `.claude/agents/` adaptados desde otro proyecto (coordinator, planner, implementer, reviewer). Todavía sin probar en un flujo real.
 
@@ -40,11 +41,16 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
   1. 002: Spring Security web: **hecha** (2026-12-14), falta merge y pasos manuales.
   - 003: listado de pedidos (rama y worktree `feature/spec-003-listado-pedidos`, iniciativa aparte del usuario; renumeración del 2026-12-14).
   2. 004: autorización de la API REST con la misma sesión (sin JWT), 401/403 en JSON y 404 en update (rama `feature/spec-004-api-rest-sesion`).
-  3. 005: producción y escalado (Flyway, Spring Session JDBC, imágenes compartidas, perfil `prod` sin seeder).
-  4. 006: arquitectura de pagos con un puerto `IPaymentGateway` y un gateway falso, estados de pago, idempotencia y la cadena `/api/webhooks/**`.
-  5. 007: arquitectura de notificaciones con un puerto `INotificationSender`, eventos `@Async` y WhatsApp solo en el log.
-  6. 008 y 009, lo último: conexión real con Mercado Pago y con WhatsApp, solo como adaptadores.
+  - 005: cupones (iniciativa del usuario; renumeración del 2026-12-15, lo que sigue corre un lugar).
+  3. 006: producción y escalado (Flyway, Spring Session JDBC, imágenes compartidas, perfil `prod` sin seeder).
+  4. 007: arquitectura de pagos con un puerto `IPaymentGateway` y un gateway falso, estados de pago, idempotencia y la cadena `/api/webhooks/**`.
+  5. 008: arquitectura de notificaciones con un puerto `INotificationSender`, eventos `@Async` y WhatsApp solo en el log.
+  6. 009 y 010, lo último: conexión real con Mercado Pago y con WhatsApp, solo como adaptadores.
 - JWT solo si aparece una app móvil. Plan completo en el plan de Claude de la sesión del 2026-12-12.
 - Idea para una spec futura: separar `ClientDTO` en uno de entrada (`ClientRegistrationDTO`, con contraseña) y uno de salida (sin el campo). Hoy `passwordDTO` es a la vez entrada y salida y el Mapper lo deja en null al salir (spec 001, T6). Tocaría controllers, plantillas y tests.
-- La API REST ya exige sesión, rol y CSRF (spec 004), pero no desplegar antes de cerrar la validación y los pasos manuales de la 004. `ClientDTO` no es `Serializable` (riesgo para Spring Session en la 005). Borrar un producto con dependencias desde el panel web sigue en 500.
+- La API REST ya exige sesión, rol y CSRF (spec 004), pero no desplegar antes de cerrar la validación y los pasos manuales de la 004. `ClientDTO` no es `Serializable` (riesgo para Spring Session en la 006). Borrar un producto con dependencias desde el panel web sigue en 500.
 - `email.properties` está en `.gitignore` y sin versionar (verificado 2026-12-11).
+
+## Cambios a realizar
+- Devolver el uso de un cupón cuando se cancele un pedido. Hoy no existe el estado cancelado; va cuando exista la cancelación (spec 005, Fuera de alcance).
+- Migrar los montos de `Double` a `BigDecimal`: afecta precios, subtotales, pagos y cupones. Mientras siga el `Double`, el plan de la 005 define el redondeo del descuento (2 decimales, mitad hacia arriba, RF-35).
