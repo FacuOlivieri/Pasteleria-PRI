@@ -18,7 +18,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - Dos métodos en `IEmailService`/`EmailService` y sus plantillas.
   - Hecho cuando: `EmailServiceTest` prueba destinatario, asunto y enlace, y que el aviso no incluye la contraseña.
 
-[ ] **T5. Servicio: pedir el enlace.** RF-4, RF-5, RF-6, RF-7, RF-8, RF-21, RNF-4, RNF-5
+[x] **T5. Servicio: pedir el enlace.** RF-4, RF-5, RF-6, RF-7, RF-8, RF-21, RNF-4, RNF-5
   - `PasswordResetService.requestReset`, `AsyncConfig` y las dos propiedades nuevas.
   - Hecho cuando: `PasswordResetServiceTest` prueba que se envía al email guardado; que no se envía a desconocidos, ADMIN, sin rol, con menos de 2 minutos ni con el tope alcanzado; que un pedido repetido no gasta cupo; y que un fallo de correo queda en el log sin el secreto.
 
