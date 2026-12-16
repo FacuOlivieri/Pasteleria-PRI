@@ -2,8 +2,10 @@ package com.pasteleriaPri.Pasteleria.service;
 
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
+import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
 import com.pasteleriaPri.Pasteleria.helpers.HourlyCap;
 import com.pasteleriaPri.Pasteleria.helpers.ResetTokens;
+import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
 import jakarta.mail.MessagingException;
 import org.slf4j.Logger;
@@ -11,9 +13,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
+import java.util.Optional;
 
 @Service
 public class PasswordResetService implements IPasswordResetService {
@@ -25,6 +29,9 @@ public class PasswordResetService implements IPasswordResetService {
 
     @Autowired
     private IEmailService emailService;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     // From configuration, never from the request: the Host header is attacker-controlled.
     @Value("${app.base-url}")
@@ -44,6 +51,60 @@ public class PasswordResetService implements IPasswordResetService {
         clientRepository.findByEmail(email)
                 .filter(client -> client.getRole() == ClientRole.CLIENT)
                 .ifPresent(this::issueAndSendLink);
+    }
+
+    @Override
+    public boolean isLinkValid(String token) {
+        return findLinkOwner(token).isPresent();
+    }
+
+    // Not @Transactional on purpose: consumeResetToken commits on its own, so the change is
+    // already saved when the notice goes out and nothing about the email can undo it.
+    @Override
+    public boolean resetPassword(String token, String password, String confirm) {
+        Optional<Client> owner = findLinkOwner(token);
+        if (owner.isEmpty()) {
+            return false;
+        }
+        checkNewPassword(password, confirm);
+
+        Client client = owner.get();
+        int changed = clientRepository.consumeResetToken(client.getIdClient(), ResetTokens.hash(token),
+                passwordEncoder.encode(password), Instant.now());
+        if (changed == 0) {
+            // Another request spent the link first.
+            return false;
+        }
+        sendChangedNotice(client);
+        return true;
+    }
+
+    private Optional<Client> findLinkOwner(String token) {
+        if (Validator.isBlank(token)) {
+            return Optional.empty();
+        }
+        Instant now = Instant.now();
+        return clientRepository.findByResetTokenHash(ResetTokens.hash(token))
+                .filter(client -> client.getRole() == ClientRole.CLIENT)
+                .filter(client -> client.getResetExpiresAt() != null && client.getResetExpiresAt().isAfter(now));
+    }
+
+    private void checkNewPassword(String password, String confirm) {
+        Validator.passwordError(password).ifPresent(error -> {
+            throw new InvalidClientDataException(error);
+        });
+        if (!password.equals(confirm)) {
+            throw new InvalidClientDataException("Las contraseñas no coinciden.");
+        }
+    }
+
+    private void sendChangedNotice(Client client) {
+        try {
+            emailService.sendPasswordChanged(client.getEmail());
+        } catch (MessagingException | RuntimeException e) {
+            log.error("Could not send the password changed email for client {}: {}",
+                    client.getIdClient(), e.getClass().getName());
+        }
     }
 
     private void issueAndSendLink(Client client) {

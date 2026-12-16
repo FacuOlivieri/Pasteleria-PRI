@@ -26,6 +26,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -240,6 +241,39 @@ public class ClientServiceTest {
         clientService.update(1L, dto);
 
         verify(clientRepoMock).save(stored);
+    }
+
+    private Client clientWithPendingLink() {
+        Client stored = clientWithHash("hash");
+        stored.setResetTokenHash("token-hash");
+        stored.setResetExpiresAt(Instant.now().plusSeconds(60));
+        return stored;
+    }
+
+    @Test
+    void updateWithAnotherEmailDropsThePendingResetLink() {
+        Client stored = clientWithPendingLink();
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(stored));
+        when(clientRepoMock.findByEmail("fede@gmail.com")).thenReturn(Optional.empty());
+
+        clientService.update(1L, updateDto(null));
+
+        assertNull(stored.getResetTokenHash());
+        assertNull(stored.getResetExpiresAt());
+    }
+
+    @Test
+    void updateKeepingTheEmailKeepsThePendingResetLink() {
+        Client stored = clientWithPendingLink();
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(stored));
+        when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(stored));
+        ClientDTO dto = updateDto(null);
+        dto.setEmailDTO("facu@gmail.com");
+
+        clientService.update(1L, dto);
+
+        assertEquals("token-hash", stored.getResetTokenHash());
+        assertNotNull(stored.getResetExpiresAt());
     }
 
     @Test

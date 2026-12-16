@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.crossstore.ChangeSetPersister;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,7 +97,10 @@ public class ClientService implements IClientService{
         clientRepository.delete(client);
     }
 
+    // Transactional so the entity stays managed and @DynamicUpdate writes only what changed,
+    // even without open-in-view: a password reset running at the same time is not overwritten.
     @Override
+    @Transactional
     public ClientDTO update(Long id, ClientDTO clientDTO) {
         Client foundClient = clientRepository.findById(id).orElseThrow(() -> new NotFoundException("Client not found"));
 
@@ -109,6 +113,11 @@ public class ClientService implements IClientService{
             throw new DuplicateEmailException("Ya existe una cuenta con ese email");
         }
 
+        // A link sent to the old address must stop working.
+        if (!clientDTO.getEmailDTO().equals(foundClient.getEmail())) {
+            foundClient.setResetTokenHash(null);
+            foundClient.setResetExpiresAt(null);
+        }
         foundClient.setUsername(clientDTO.getUsernameDTO());
         foundClient.setSurname(clientDTO.getSurnameDTO());
         foundClient.setEmail(clientDTO.getEmailDTO());

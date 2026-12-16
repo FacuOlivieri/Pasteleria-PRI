@@ -22,7 +22,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - `PasswordResetService.requestReset`, `AsyncConfig` y las dos propiedades nuevas.
   - Hecho cuando: `PasswordResetServiceTest` prueba que se envía al email guardado; que no se envía a desconocidos, ADMIN, sin rol, con menos de 2 minutos ni con el tope alcanzado; que un pedido repetido no gasta cupo; y que un fallo de correo queda en el log sin el secreto.
 
-[ ] **T6. Servicio: comprobar y usar el enlace.** RF-11, RF-13, RF-14, RF-15, RF-18, RF-19, RF-20, RNF-1
+[x] **T6. Servicio: comprobar y usar el enlace.** RF-11, RF-13, RF-14, RF-15, RF-18, RF-19, RF-20, RNF-1
   - `isLinkValid`, `resetPassword`, y en `ClientService.update` borrar el enlace si cambia el email y agregar `@Transactional`.
   - Hecho cuando: los tests prueban que una clave inválida o distinta no gasta el enlace, que la nueva se guarda con hash, que el cambio se mantiene aunque falle el aviso y que editar el perfil sin cambiar el email conserva el enlace.
 
