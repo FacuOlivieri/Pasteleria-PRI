@@ -11,7 +11,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
 [x] **T2. Consultas del enlace en `ClientRepository`.** RF-6, RF-7, RF-11, RF-12, RF-15, RF-20
   - Hecho cuando: `ClientRepositoryResetTest` (H2) prueba los límites exactos de 2 y 30 minutos, que un enlace nuevo reemplaza al anterior, que el segundo uso devuelve 0 filas, que un ADMIN o una cuenta sin rol nunca coinciden y que cambiar la clave sube la versión.
 
-[ ] **T3. Piezas auxiliares: `ResetTokens`, `HourlyCap` y `Validator.isValidEmail`.** RF-3, RF-21, RNF-2, RNF-3
+[x] **T3. Piezas auxiliares: `ResetTokens`, `HourlyCap` y `Validator.isValidEmail`.** RF-3, RF-21, RNF-2, RNF-3
   - Hecho cuando: los tests unitarios prueban que dos secretos son distintos y el hash es estable; que el tope corta en el límite, se libera con `release()` y se renueva a la hora; y que se rechazan emails vacíos o sin formato.
 
 [ ] **T4. Correos de enlace y de aviso.** RF-4, RF-18, RNF-7
