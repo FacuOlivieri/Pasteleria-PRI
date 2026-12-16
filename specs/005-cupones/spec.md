@@ -51,18 +51,20 @@ Esta spec no cambia cómo se calculan los precios de los productos, ni los estad
 ### Alta de cupones (administración)
 - RF-1: EL SISTEMA permite solo a la administración crear, ver, activar y desactivar cupones.
 - RF-2: CUANDO la administración crea un cupón, EL SISTEMA pide: código, tipo de descuento (porcentaje, monto fijo o porcentaje con tope), valor (porcentaje o monto), tope (solo para porcentaje con tope), límite total de usos (obligatorio), límite de usos por cliente (opcional) y fecha de vencimiento (opcional).
-- RF-3: CUANDO la administración crea un cupón, EL SISTEMA guarda el código sin espacios al principio ni al final y en mayúsculas, y lo deja activo.
+- RF-3: CUANDO la administración crea un cupón, EL SISTEMA guarda el código sin espacios al principio ni al final y en mayúsculas, guarda el monto fijo y el tope redondeados a 2 decimales (mitad hacia arriba) sin mostrar ningún mensaje por el redondeo, y lo deja activo.
 - RF-4: SI el código está vacío, ENTONCES EL SISTEMA no crea el cupón y muestra "El código es obligatorio.".
 - RF-5: SI el código no tiene entre 4 y 20 caracteres, o tiene caracteres que no son letras sin acento o números, ENTONCES EL SISTEMA no crea el cupón y muestra "El código debe tener entre 4 y 20 letras o números, sin espacios ni símbolos.".
 - RF-6: SI ya existe un cupón con el mismo código (sin distinguir mayúsculas), ENTONCES EL SISTEMA no crea el cupón y muestra "Ya existe un cupón con ese código.".
-- RF-7: SI el tipo es porcentaje o porcentaje con tope y el porcentaje no es un número entre 1 y 99, ENTONCES EL SISTEMA no crea el cupón y muestra "El porcentaje debe ser un número entre 1 y 99.".
-- RF-8: SI el tipo es monto fijo y el monto no es mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El monto del descuento debe ser mayor a 0.".
-- RF-9: SI el tipo es porcentaje con tope y el tope no es mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El tope debe ser mayor a 0.".
+- RF-7: SI el tipo es porcentaje o porcentaje con tope y el porcentaje no es un número (se admiten decimales, por ejemplo 12,5) entre 1 y 99, ambos incluidos, ENTONCES EL SISTEMA no crea el cupón y muestra "El porcentaje debe ser un número entre 1 y 99.".
+- RF-8: SI el tipo es monto fijo y el monto, redondeado a 2 decimales (mitad hacia arriba), no es mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El monto del descuento debe ser mayor a 0.".
+- RF-9: SI el tipo es porcentaje con tope y el tope, redondeado a 2 decimales (mitad hacia arriba), no es mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El tope debe ser mayor a 0.".
 - RF-10: SI el límite total de usos no es un número entero mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El límite de usos debe ser un número entero mayor a 0.".
 - RF-11: SI se indica un límite por cliente y no es un número entero mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El límite de usos por cliente debe ser un número entero mayor a 0.".
 - RF-12: SI el límite por cliente es mayor que el límite total, ENTONCES EL SISTEMA no crea el cupón y muestra "El límite por cliente no puede ser mayor que el límite total.".
 - RF-13: SI la fecha de vencimiento es anterior a hoy, ENTONCES EL SISTEMA no crea el cupón y muestra "La fecha de vencimiento no puede ser anterior a hoy.".
-- RF-14: SI la creación falla por cualquiera de RF-4 a RF-13, ENTONCES EL SISTEMA conserva lo que la administración ya escribió y muestra todos los mensajes que correspondan a la vez.
+- RF-45: SI el tipo de descuento falta o no es uno de los tres tipos, ENTONCES EL SISTEMA no crea el cupón y muestra "Elegí un tipo de descuento." (en ese caso no se muestran RF-7, RF-8 ni RF-9, porque dependen del tipo).
+- RF-46: SI se indica una fecha de vencimiento que no es una fecha válida, ENTONCES EL SISTEMA no crea el cupón y muestra "La fecha de vencimiento no es válida." (en ese caso no se muestra RF-13).
+- RF-14: SI la creación falla por cualquiera de RF-4 a RF-13, RF-45 o RF-46, ENTONCES EL SISTEMA conserva lo que la administración ya escribió y muestra todos los mensajes que correspondan a la vez, en este orden: código (RF-4, RF-5 o RF-6), tipo (RF-45), porcentaje o monto (RF-7 o RF-8), tope (RF-9), límite total (RF-10), límite por cliente (RF-11 o RF-12), fecha de vencimiento (RF-46 o RF-13).
 - RF-15: CUANDO el cupón se crea bien, EL SISTEMA muestra "Cupón creado." y lo incluye en el listado de cupones.
 
 ### Listado, activar y desactivar (administración)
@@ -100,6 +102,7 @@ Esta spec no cambia cómo se calculan los precios de los productos, ni los estad
 - RF-40: EL SISTEMA no devuelve un uso ya contado (hoy un pedido no se puede cancelar).
 - RF-41: CUANDO se guarda un pedido con cupón, EL SISTEMA guarda en el pedido el código, el subtotal, el descuento y el total, y el pago registra el total con descuento.
 - RF-42: CUANDO se muestra un pedido con cupón (detalle del panel y emails de confirmación a la pastelería y al destinatario), EL SISTEMA muestra el código, el descuento y el total.
+- RF-44: SI el cliente confirma la compra y lo escrito en el campo del cupón no coincide con el cupón aplicado (hay un código escrito y ninguno aplicado, el escrito es distinto del aplicado, o el campo quedó vacío con un cupón aplicado; comparando sin distinguir mayúsculas ni espacios al principio o al final), ENTONCES EL SISTEMA no crea el pedido, trata lo escrito como si se hubiera aplicado (RF-24 a RF-33: con un código, muestra el desglose o el mensaje del cupón; con el campo vacío, quita el cupón) y vuelve a mostrar el checkout con los datos escritos y el carrito intactos para que confirme de nuevo.
 
 ## Requisitos no funcionales
 
@@ -122,6 +125,12 @@ Esta spec no cambia cómo se calculan los precios de los productos, ni los estad
 - **Último uso total disputado**: dos clientes con el último uso confirman a la vez; uno se guarda y el otro recibe "Este cupón ya alcanzó su límite de usos." (RF-39).
 - **Último uso por cliente disputado**: el mismo cliente confirma dos veces a la vez (por ejemplo en dos pestañas) con un límite por cliente de 1; se guarda un pedido y el otro recibe "Ya usaste este cupón el máximo de veces permitido." (RF-39).
 - **Doble clic en "Confirmar" con un solo uso restante**: se crea exactamente un pedido con descuento; el segundo envío no crea ningún pedido, conserva el carrito, muestra el mensaje de agotado o de límite del cliente, y el contador queda igual al límite (RF-43).
+- **Doble clic en la misma sesión cuando el primero ya terminó**: los dos envíos comparten el carrito. Si el segundo llega cuando el primero ya guardó el pedido y vació el carrito, el segundo no llega a comprobar el cupón y ve el mensaje de carrito vacío que ya existe ("Tu carrito está vacío, no hay nada que confirmar."). Sigue habiendo un solo pedido y el contador queda igual al límite. El mensaje de RF-43 se ve cuando los dos envíos llegan a la comprobación del cupón.
+- **Código escrito sin apretar "Aplicar"**: al confirmar no se crea el pedido; se aplica ese código y se muestra el desglose o el mensaje, y la persona confirma de nuevo (RF-44). Lo mismo si cambió el código aplicado por otro, o si borró el campo con un cupón aplicado (en ese caso se quita el cupón). " verano20 " con VERANO20 aplicado es el mismo código: se confirma normalmente.
+- **Invitado que escribe un código y confirma**: se aplica RF-23 (no RF-44).
+- **Porcentaje con decimales**: 12,5 % es válido; 0,5 % y 99,5 % no (RF-7).
+- **Montos con más de 2 decimales**: un monto fijo o un tope de 100,555 se guarda como 100,56 sin aviso (RF-3). Un monto de 0,004 redondea a 0 y da RF-8.
+- **Tipo o fecha manipulados**: si llega un tipo desconocido o una fecha ilegible (por ejemplo, editando el formulario), se muestran RF-45 o RF-46 junto con los demás errores.
 - **Límite por cliente igual al total**: válido (RF-12); un solo cliente puede agotar el cupón.
 - **Límite por cliente sin indicar**: cada cliente puede usarlo hasta agotar el límite total.
 - **Una persona con varias cuentas**: cada cuenta cuenta por separado; no se detecta.
@@ -174,6 +183,10 @@ Esta spec no cambia cómo se calculan los precios de los productos, ni los estad
 - El límite total es obligatorio y el límite por cliente es opcional; si se indica, es un entero entre 1 y el límite total (RF-11, RF-12, RF-29).
 - El invitado no ve el campo del cupón; en su lugar ve "Iniciá sesión para usar un cupón." (RF-22), y si envía un código igual se rechaza (RF-23).
 - Si el descuento cubriría el total (total ≤ $0), el cupón se rechaza en vez de recortar el descuento (RF-30). Un cupón de monto fijo solo sirve en compras mayores a ese monto.
+- Confirmar con un código escrito y no aplicado no crea el pedido: primero se muestra el desglose (RF-44).
+- El porcentaje admite decimales; el monto fijo y el tope se redondean a 2 decimales al guardar, sin mensaje (RF-3, RF-7 a RF-9).
+- Tipo ausente o desconocido y fecha ilegible tienen su propio mensaje (RF-45, RF-46).
+- Doble clic en la misma sesión con el primer envío ya terminado: mensaje de carrito vacío (caso límite de RF-43).
 
 ## Dudas abiertas
 
