@@ -22,10 +22,12 @@ public class Mapper {
                 .addressDTO(client.getAddress())
                 .cityDTO(client.getCity())
                 .roleDTO(client.getRole())
+                .credentialsVersionDTO(client.getCredentialsVersion())
                 .build();
     }
 
-    // idClientDTO and roleDTO are mapped entity -> DTO only, never DTO -> entity.
+    // idClientDTO, roleDTO and credentialsVersionDTO are mapped entity -> DTO only,
+    // never DTO -> entity.
     // For the id, same reasoning as toProduct() below: an id carried back into the
     // entity would make ClientService.save() a silent update of whatever row holds
     // that id, instead of the insert it is supposed to be. For the role the stakes
