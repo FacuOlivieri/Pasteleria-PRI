@@ -26,7 +26,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - `isLinkValid`, `resetPassword`, y en `ClientService.update` borrar el enlace si cambia el email y agregar `@Transactional`.
   - Hecho cuando: los tests prueban que una clave inválida o distinta no gasta el enlace, que la nueva se guarda con hash, que el cambio se mantiene aunque falle el aviso y que editar el perfil sin cambiar el email conserva el enlace.
 
-[ ] **T7. Web: pedir el enlace.** RF-1, RF-2, RF-3, RNF-6
+[x] **T7. Web: pedir el enlace.** RF-1, RF-2, RF-3, RNF-6
   - Rutas `GET` y `POST /pasteleria/password/forgot`, su plantilla, el acceso en el login y las reglas en `RouteAccess`.
   - Hecho cuando: los tests prueban la misma respuesta con cuenta y sin ella, el error con un email inválido y el rechazo sin token CSRF.
 
