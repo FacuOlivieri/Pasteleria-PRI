@@ -31,7 +31,7 @@ Rutas relativas a `src/main/java/com/pasteleriaPri/Pasteleria/` salvo indicació
 | `resources/templates/client/forgot-password.html`, `reset-password.html` (nuevos) | Formularios | 2, 3, 9, 11, 13, 14 |
 | `resources/templates/client/login.html` | Enlace «¿Olvidaste tu contraseña?» | 1 |
 | `resources/templates/email/password-reset.html`, `password-changed.html` (nuevos) | Correos | 4, 18, RNF-7 |
-| `resources/application.properties` | `app.base-url=http://localhost:8080`, `app.password-reset.max-emails-per-hour=50` | 21, RNF-4 |
+| `resources/application.properties` | `app.base-url=http://localhost:8080`, `app.password-reset.max-emails-per-hour=10` | 21, RNF-4 |
 
 ## Interfaz
 

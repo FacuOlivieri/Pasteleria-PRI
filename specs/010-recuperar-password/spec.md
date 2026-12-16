@@ -32,7 +32,7 @@ El número 010 es el siguiente libre: la hoja de ruta ya reserva del 005 al 009.
 - RF-6: SI ya se pidió un enlace para la misma cuenta hace menos de 2 minutos, ENTONCES EL SISTEMA muestra el mensaje neutro, no envía otro correo y conserva el enlace anterior.
 - RF-7: CUANDO se genera un enlace nuevo para una cuenta, EL SISTEMA anula los enlaces anteriores de esa cuenta.
 - RF-8: SI el correo con el enlace no se puede enviar, ENTONCES EL SISTEMA muestra igualmente el mensaje neutro y deja el error registrado en el log.
-- RF-21: SI ya se enviaron 50 correos con enlace en la hora en curso, sumando todas las cuentas (valor configurable), ENTONCES EL SISTEMA muestra el mensaje neutro, no envía el correo, conserva el enlace anterior y deja un aviso en el log.
+- RF-21: SI ya se enviaron 10 correos con enlace en la hora en curso, sumando todas las cuentas (valor configurable), ENTONCES EL SISTEMA muestra el mensaje neutro, no envía el correo, conserva el enlace anterior y deja un aviso en el log.
 
 ### Usar el enlace
 - RF-9: CUANDO se abre un enlace vigente, EL SISTEMA muestra un formulario para escribir la contraseña nueva dos veces.
