@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.config;
 
+import com.pasteleriaPri.Pasteleria.service.IClientService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -8,6 +9,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.http.HttpMethod;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
@@ -27,6 +29,9 @@ public class SecurityConfig {
 
     @Autowired
     private RouteAccess routeAccess;
+
+    @Autowired
+    private IClientService clientService;
 
     @Autowired
     private CsrfRequiredMatcher csrfRequiredMatcher;
@@ -74,6 +79,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(new HttpSessionCsrfTokenRepository())
                         .requireCsrfProtectionMatcher(csrfRequiredMatcher))
+                // Right after the context is loaded: a stale session is a guest for every filter that follows.
+                .addFilterAfter(new CredentialsVersionFilter(clientService), SecurityContextHolderFilter.class)
                 // Before CsrfFilter: a signed-in person at /pasteleria/login is redirected without a token check.
                 .addFilterBefore(new AuthenticatedLoginRedirectFilter(), CsrfFilter.class)
                 .requestCache(cache -> cache.requestCache(new NullRequestCache()))

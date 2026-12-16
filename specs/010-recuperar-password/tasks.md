@@ -34,7 +34,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - Rutas `GET` y `POST /pasteleria/password/reset`, su plantilla, el aviso en el login y las reglas en `RouteAccess`.
   - Hecho cuando: los tests prueban que abrir el enlace dos veces no lo gasta, que los enlaces inválidos dan un único mensaje, que tras el cambio se entra con la clave nueva y no con la vieja, que una sesión iniciada se cierra y que un invitado conserva el carrito.
 
-[ ] **T9. Cerrar las sesiones abiertas de la cuenta.** RF-16
+[x] **T9. Cerrar las sesiones abiertas de la cuenta.** RF-16
   - `CredentialsVersionFilter` y su lugar en `SecurityConfig`.
   - Hecho cuando: con dos sesiones reales abiertas, cambiar la clave deja a ambas como invitado en la web y con 401 en la API; las sesiones de otras cuentas siguen abiertas; y un pedido de CSS no consulta la base.
 

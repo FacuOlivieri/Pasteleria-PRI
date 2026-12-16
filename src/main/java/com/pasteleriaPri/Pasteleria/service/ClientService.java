@@ -57,6 +57,11 @@ public class ClientService implements IClientService{
     }
 
     @Override
+    public Optional<Integer> findCredentialsVersion(Long id) {
+        return clientRepository.findCredentialsVersion(id);
+    }
+
+    @Override
     public boolean emailExists(String email) {
         return clientRepository.findByEmail(email).isPresent();
     }

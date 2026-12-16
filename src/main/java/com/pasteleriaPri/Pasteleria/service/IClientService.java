@@ -11,6 +11,9 @@ public interface IClientService {
     void deleteById(Long id);
     ClientDTO update(Long id, ClientDTO clientDTO);
 
+    /** Current credentials version of the account; empty when the account does not exist. */
+    Optional<Integer> findCredentialsVersion(Long id);
+
     /** True when an account already uses this email. */
     boolean emailExists(String email);
 
