@@ -5,6 +5,7 @@ import com.pasteleriaPri.Pasteleria.entity.Cart;
 import com.pasteleriaPri.Pasteleria.entity.ProductBox;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,12 @@ public class Validator {
     static final String PASSWORD_REQUIRED = "La contraseña es obligatoria.";
     static final String PASSWORD_TOO_LONG = "La contraseña es demasiado larga (máximo 72 caracteres sin acentos).";
     static final String PASSWORD_TOO_WEAK = "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula, un número y un carácter especial.";
+
+    private static final BigDecimal MAX_PRICE = new BigDecimal("99999999.99");
+    static final String PRICE_REQUIRED = "El precio es obligatorio.";
+    static final String PRICE_POSITIVE = "El precio debe ser mayor a 0.";
+    static final String PRICE_DECIMALS = "El precio no puede tener más de 2 decimales.";
+    static final String PRICE_MAX = "El precio no puede superar $ 99.999.999,99.";
 
     private static final Set<String> ALLOWED_IMAGE_CONTENT_TYPES = Set.of("image/jpeg", "image/png");
     private static final Set<String> ALLOWED_IMAGE_EXTENSIONS = Set.of(".jpg", ".jpeg", ".png");
@@ -89,6 +96,24 @@ public class Validator {
     /** BCrypt only uses the first 72 bytes, so longer inputs must be rejected before encode/matches. */
     public static boolean exceedsMaxPasswordBytes(String rawPassword) {
         return rawPassword != null && rawPassword.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES;
+    }
+
+    /** First failing price rule, or empty when the price is valid. */
+    public static Optional<String> priceError(BigDecimal price) {
+        if (price == null) {
+            return Optional.of(PRICE_REQUIRED);
+        }
+        if (price.signum() <= 0) {
+            return Optional.of(PRICE_POSITIVE);
+        }
+        // Trailing zeros are not extra decimals: 10.500 is valid.
+        if (price.stripTrailingZeros().scale() > 2) {
+            return Optional.of(PRICE_DECIMALS);
+        }
+        if (price.compareTo(MAX_PRICE) > 0) {
+            return Optional.of(PRICE_MAX);
+        }
+        return Optional.empty();
     }
 
     public static boolean isBlank(String value) {

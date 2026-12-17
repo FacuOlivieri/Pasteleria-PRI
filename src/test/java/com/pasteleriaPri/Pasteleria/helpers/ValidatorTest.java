@@ -3,6 +3,7 @@ package com.pasteleriaPri.Pasteleria.helpers;
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
@@ -137,6 +138,55 @@ class ValidatorTest {
         List<String> expected = new java.util.ArrayList<>(ALL_FIELD_MESSAGES);
         expected.add(REQUIRED);
         assertEquals(expected, Validator.validateClientRegistration(ClientDTO.builder().build()));
+    }
+
+    private static final String PRICE_REQUIRED = "El precio es obligatorio.";
+    private static final String PRICE_POSITIVE = "El precio debe ser mayor a 0.";
+    private static final String PRICE_DECIMALS = "El precio no puede tener más de 2 decimales.";
+    private static final String PRICE_MAX = "El precio no puede superar $ 99.999.999,99.";
+
+    private static Optional<String> priceError(String price) {
+        return Validator.priceError(new BigDecimal(price));
+    }
+
+    @Test
+    void priceError_null_isRequired() {
+        assertEquals(Optional.of(PRICE_REQUIRED), Validator.priceError(null));
+    }
+
+    @Test
+    void priceError_zeroOrNegative_mustBePositive() {
+        assertEquals(Optional.of(PRICE_POSITIVE), priceError("0"));
+        assertEquals(Optional.of(PRICE_POSITIVE), priceError("0.00"));
+        assertEquals(Optional.of(PRICE_POSITIVE), priceError("-5"));
+    }
+
+    @Test
+    void priceError_negativeWithThreeDecimals_reportsPositiveFirst() {
+        assertEquals(Optional.of(PRICE_POSITIVE), priceError("-0.001"));
+    }
+
+    @Test
+    void priceError_moreThanTwoDecimals_isRejected() {
+        assertEquals(Optional.of(PRICE_DECIMALS), priceError("0.001"));
+        assertEquals(Optional.of(PRICE_DECIMALS), priceError("1234.5678"));
+    }
+
+    @Test
+    void priceError_validPrices_areAccepted() {
+        assertEquals(Optional.empty(), priceError("0.01"));
+        assertEquals(Optional.empty(), priceError("10.500"));
+        assertEquals(Optional.empty(), priceError("99999999.99"));
+    }
+
+    @Test
+    void priceError_overTheMaximum_isRejected() {
+        assertEquals(Optional.of(PRICE_MAX), priceError("100000000.00"));
+    }
+
+    @Test
+    void priceError_overTheMaximumWithThreeDecimals_reportsDecimalsFirst() {
+        assertEquals(Optional.of(PRICE_DECIMALS), priceError("100000000.001"));
     }
 
     private static ClientDTO validClient(String password) {

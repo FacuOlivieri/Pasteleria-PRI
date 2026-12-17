@@ -4,9 +4,9 @@ Estado: aprobado (2026-12-17)
 
 Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en rojo). En todas, «hecho» incluye la suite completa en verde con `./mvnw test`. Cada tarea dura 20-30 min, salvo T2 (ver abajo).
 
-[ ] **T1. Funciones puras: `Money` y `Validator.priceError`.** RF-1, RF-2, RF-3, RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RNF-2, RNF-5, RNF-6
+[x] **T1. Funciones puras: `Money` y `Validator.priceError`.** RF-1, RF-2, RF-3, RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RNF-2, RNF-5, RNF-6
   - `helpers/Money` (`ZERO` = `0.00`, `normalize`, `lineSubtotal`, `sum`) y `Validator.priceError` con las 4 constantes de mensaje del plan. Todavía no las usa nadie.
-  - Hecho cuando: `./mvnw test -Dtest=MoneyTest+ValidatorTest` pasa con los casos del plan: 0,10 + 0,20 = 0,30; 3 × 0,10; 99.999,99 × 99 = 9.899.999,01; `sum` vacío = `0.00` con escala 2; `normalize(10.5)` y `normalize(10.500)` = `10.50`; null, 0, -5, -0,001 (da «mayor a 0»), 0,001 (da «2 decimales»), 0,01, 10,500, 1234,5678, 99.999.999,99, 100.000.000,00 (da el tope) y 100.000.000,001 (da «2 decimales»).
+  - Hecho cuando: `./mvnw test -Dtest=MoneyTest,ValidatorTest` pasa con los casos del plan: 0,10 + 0,20 = 0,30; 3 × 0,10; 99.999,99 × 99 = 9.899.999,01; `sum` vacío = `0.00` con escala 2; `normalize(10.5)` y `normalize(10.500)` = `10.50`; null, 0, -5, -0,001 (da «mayor a 0»), 0,001 (da «2 decimales»), 0,01, 10,500, 1234,5678, 99.999.999,99, 100.000.000,00 (da el tope) y 100.000.000,001 (da «2 decimales»).
 
 [ ] **T2. Cambio de tipo de los montos en todo el proyecto.** RF-1, RF-15, RNF-3, RNF-4
   - **Excepción de unos 45 min:** no se puede partir sin dejar el proyecto sin compilar.
@@ -16,19 +16,19 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
 
 [ ] **T3. Carrito con montos exactos.** RF-2, RF-3
   - `CartService.getCart` y `Mapper.toCartDTO` con `Money.lineSubtotal` y `Money.sum`; un precio nulo da `Money.ZERO`.
-  - Hecho cuando: `./mvnw test -Dtest=CartServiceTest+MapperTest` prueba que dos líneas de 0,10 y 0,20 dan un total de 0,30, que un producto sin precio da `0.00` y que un carrito vacío da `0.00` con escala 2.
+  - Hecho cuando: `./mvnw test -Dtest=CartServiceTest,MapperTest` prueba que dos líneas de 0,10 y 0,20 dan un total de 0,30, que un producto sin precio da `0.00` y que un carrito vacío da `0.00` con escala 2.
 
 [ ] **T4. Pedido con montos exactos.** RF-2, RF-3, RF-4, RF-5, RF-18, RNF-3
   - `OrderService.createOrder` con `Money`; `OrderPersistenceIntTest` nuevo (H2).
-  - Hecho cuando: `./mvnw test -Dtest=OrderServiceTest+OrderPersistenceIntTest` prueba que con líneas de 0,10 y 0,20 el pago es 0,30 e igual a la suma de los subtotales; que cada línea guarda el precio unitario del producto en ese momento; y que, al guardar y volver a leer, el pedido conserva `0.30` con escala 2.
+  - Hecho cuando: `./mvnw test -Dtest=OrderServiceTest,OrderPersistenceIntTest` prueba que con líneas de 0,10 y 0,20 el pago es 0,30 e igual a la suma de los subtotales; que cada línea guarda el precio unitario del producto en ese momento; y que, al guardar y volver a leer, el pedido conserva `0.30` con escala 2.
 
 [ ] **T5. Validación del precio en los servicios.** RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14
   - `InvalidPriceException extends InvalidProductDataException`; `ProductService.save/update` validan y normalizan; `AdminProductService.save` valida antes de guardar imágenes; nueva rama en `ApiErrorMapper` antes de la genérica de producto.
-  - Hecho cuando: `./mvnw test -Dtest=ProductServiceTest+AdminProductServiceTest+ApiErrorMapperTest` prueba que un precio inválido lanza `InvalidPriceException` sin llamar al `save` del repositorio ni a `fileStorageService.store`; que se guarda `10.50` cuando llega `10.500` (`ArgumentCaptor`); que `InvalidPriceException` da 400 con su mensaje; y que `InvalidImageTypeException` sigue dando `BAD_IMAGE_TYPE`.
+  - Hecho cuando: `./mvnw test -Dtest=ProductServiceTest,AdminProductServiceTest,ApiErrorMapperTest` prueba que un precio inválido lanza `InvalidPriceException` sin llamar al `save` del repositorio ni a `fileStorageService.store`; que se guarda `10.50` cuando llega `10.500` (`ArgumentCaptor`); que `InvalidPriceException` da 400 con su mensaje; y que `InvalidImageTypeException` sigue dando `BAD_IMAGE_TYPE`.
 
 [ ] **T6. Validación del precio de punta a punta (web y API).** RF-8, RF-9, RF-10, RF-11, RF-12, RF-14
   - `AdminWebPriceIntTest` (`TestAuth.admin()`, `.with(csrf())`) y `ApiProductPriceIntTest` (`csrf().asHeader()`), nuevos.
-  - Hecho cuando: `./mvnw test -Dtest=AdminWebPriceIntTest+ApiProductPriceIntTest` prueba que cada uno de los 4 mensajes exactos aparece en el formulario del panel, que el formulario conserva lo escrito y que no se guarda nada; que un precio válido redirige con «Producto creado.»; que `POST /api/pasteleria/product/create` (JSON) y `POST`/`PUT /api/pasteleria/admin/product` (formulario) responden 400 `ApiErrorDTO` con el mismo `message`; y que un precio vacío en el panel da «El precio es obligatorio.».
+  - Hecho cuando: `./mvnw test -Dtest=AdminWebPriceIntTest,ApiProductPriceIntTest` prueba que cada uno de los 4 mensajes exactos aparece en el formulario del panel, que el formulario conserva lo escrito y que no se guarda nada; que un precio válido redirige con «Producto creado.»; que `POST /api/pasteleria/product/create` (JSON) y `POST`/`PUT /api/pasteleria/admin/product` (formulario) responden 400 `ApiErrorDTO` con el mismo `message`; y que un precio vacío en el panel da «El precio es obligatorio.».
 
 [ ] **T7. Filtro del catálogo por precio.** RF-15, RF-16
   - `ProductFilterIntTest` (nuevo o ampliado); `ProductServiceTest` para las firmas.
@@ -38,7 +38,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - `ApiMoneyJsonIntTest` (nuevo) y `CheckoutFlowIntTest` (ampliado).
   - A VERIFICAR (Jackson 3): el cuerpo crudo trae `"prodPriceDTO":10.50`, `"totalDTO":0.00` (carrito vacío), `"totalDTO":0.30` (carrito de 0,10 + 0,20) y `"paymentAmountDTO":0.30` (pedido). **Si falla** (sale `10.5`, `0` o notación científica): se busca dónde se pierde la escala 2 y se corrige con `Money.normalize` en ese punto. Si no alcanza, se para y se consulta al usuario antes de configurar Jackson (decisión b).
   - A VERIFICAR (Thymeleaf): el HTML del carrito, checkout, confirmación y detalle de pedido del panel, y el HTML del correo (capturado con el mock de `JavaMailSender`), muestran «$ 1.234,50» y «$ 0,30» exactos. **Si falla** (otro separador, otro redondeo o un error de tipo), se para y se consulta al usuario con la salida real; no se cambian las plantillas sin aprobación.
-  - Hecho cuando: `./mvnw test -Dtest=ApiMoneyJsonIntTest+CheckoutFlowIntTest` está en verde con esos textos exactos.
+  - Hecho cuando: `./mvnw test -Dtest=ApiMoneyJsonIntTest,CheckoutFlowIntTest` está en verde con esos textos exactos.
 
 [ ] **T9. Script SQL para la base MySQL local.** RF-17, RF-18
   - `docs/migrations/012-montos-exactos.sql` con los pasos 0 a 5 del plan, comentados.
