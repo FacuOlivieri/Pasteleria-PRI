@@ -32,7 +32,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - `AdminWebPriceIntTest` (`TestAuth.admin()`, `.with(csrf())`) y `ApiProductPriceIntTest` (`csrf().asHeader()`), nuevos.
   - Hecho cuando: `./mvnw test -Dtest=AdminWebPriceIntTest,ApiProductPriceIntTest` prueba que cada uno de los 4 mensajes exactos aparece en el formulario del panel, que el formulario conserva lo escrito y que no se guarda nada; que un precio válido redirige con «Producto creado.»; que `POST /api/pasteleria/product/create` (JSON) y `POST`/`PUT /api/pasteleria/admin/product` (formulario) responden 400 `ApiErrorDTO` con el mismo `message`; y que un precio vacío en el panel da «El precio es obligatorio.».
 
-[ ] **T7. Filtro del catálogo por precio.** RF-15, RF-16
+[x] **T7. Filtro del catálogo por precio.** RF-15, RF-16
   - `ProductFilterIntTest` (nuevo o ampliado); `ProductServiceTest` para las firmas.
   - Hecho cuando: `./mvnw test -Dtest=ProductFilterIntTest` prueba, en la web y en `GET /api/pasteleria/product/price`, que un producto de 0,30 entra con `minPrice=0.3&maxPrice=0.30`; que los límites con decimales funcionan; que sin límites sigue igual que hoy; y que el `returnUrl` conserva los límites.
 

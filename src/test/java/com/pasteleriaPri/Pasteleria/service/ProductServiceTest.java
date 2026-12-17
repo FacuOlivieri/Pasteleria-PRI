@@ -187,6 +187,18 @@ public class ProductServiceTest {
                 assertEquals(new BigDecimal("10.50"), saved.getProdPrice()));
     }
 
+    @Test
+    void theFiltersPassTheExactLimitsToTheRepository() {
+        BigDecimal min = new BigDecimal("0.3");
+        BigDecimal max = new BigDecimal("0.30");
+
+        productService.findAllByPriceRange(min, max);
+        productService.findAllByFilters(null, min, max);
+
+        verify(productRepoMock).findByProdPriceBetweenOrderByProdPriceAsc(min, max);
+        verify(productRepoMock).findAllByFilters(null, min, max);
+    }
+
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
 
     private ProductDTO dto(String name, BigDecimal price, Long productTypeId) {
