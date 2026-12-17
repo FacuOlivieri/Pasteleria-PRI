@@ -23,8 +23,8 @@ E-commerce de una pastelería: catálogo, carrito, checkout con envío de emails
 
 - Las contraseñas de los clientes se guardan con hash BCrypt (`PasswordEncoder`) y se verifican con `matches`. Resuelta.
 - Marco de seguridad resuelto (specs 002 y 004): Spring Security con `formLogin`, sesión renovada al iniciar sesión, roles CLIENT/ADMIN, rutas cerradas por defecto (`RouteAccess`, web y API) y CSRF en toda escritura de la web y de la API. La API REST usa la misma sesión que la web (sin JWT), con errores 401/403/404/409 en un formato JSON único y propiedad de clientes y órdenes (`ApiOwnership`). Pendientes:
-  - La cuenta de administrador de desarrollo con contraseña conocida y el seeder (`DevDataSeeder`) no deben llegar a producción (spec 005).
-  - El principal `ClientDTO` no es `Serializable`: riesgo para Spring Session en la spec 005.
+  - La cuenta de administrador de desarrollo con contraseña conocida y el seeder (`DevDataSeeder`) no deben llegar a producción (spec 006).
+  - El principal `ClientDTO` no es `Serializable`: riesgo para Spring Session en la spec 006.
   - Un cliente puede recuperar una contraseña olvidada desde la web (spec 010). La API sigue sin permitir cambiarla (el PUT la ignora a propósito), no hay cambio desde un perfil con sesión iniciada y las cuentas ADMIN se cambian a mano en la base.
   - Recuperación de contraseña: no hay límite por IP (el tope por hora acota los correos) y en producción hay que definir `APP_BASE_URL` con `https://`. Falta una spec de límite de frecuencia antes de publicar.
   - Borrar un producto con datos asociados desde el panel web da una página de error 500 (la API da 409). Falta un mensaje en el panel.
