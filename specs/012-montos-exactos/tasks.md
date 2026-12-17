@@ -16,7 +16,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - Adaptación mecánica de los ~26 tests: `new BigDecimal("...")`, `isEqualByComparingTo`, y `jsonPath` según el plan. Si un `jsonPath(...).value(100.0)` falla por leer `100.00` como `BigDecimal`, se cambia a comparar con `isEqualByComparingTo` o a mirar el texto crudo, y se anota en esta tarea cuál fue.
   - Hecho cuando: compila, `./mvnw test` está en verde con la misma cantidad de tests que la línea de base más los de T1, y una búsqueda de `Double`/`double` en los campos de montos de `entity/` y `dto/` no encuentra nada.
 
-[ ] **T3. Carrito con montos exactos.** RF-2, RF-3
+[x] **T3. Carrito con montos exactos.** RF-2, RF-3
   - `CartService.getCart` y `Mapper.toCartDTO` con `Money.lineSubtotal` y `Money.sum`; un precio nulo da `Money.ZERO`.
   - Hecho cuando: `./mvnw test -Dtest=CartServiceTest,MapperTest` prueba que dos líneas de 0,10 y 0,20 dan un total de 0,30, que un producto sin precio da `0.00` y que un carrito vacío da `0.00` con escala 2.
 

@@ -5,6 +5,7 @@ import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.dto.CartItemDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import com.pasteleriaPri.Pasteleria.helpers.Money;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.annotation.SessionScope;
@@ -59,7 +60,6 @@ public class CartService implements ICartService {
     @Override
     public CartDTO getCart() {
         List<CartItemDTO> items = new ArrayList<>();
-        double total = 0d;
 
         for (Map.Entry<Long, Integer> entry : quantitiesByProductId.entrySet()) {
             ProductDTO product;
@@ -73,21 +73,20 @@ public class CartService implements ICartService {
             }
 
             int quantity = entry.getValue();
-            double unitPrice = product.getProdPriceDTO() != null ? product.getProdPriceDTO().doubleValue() : 0d;
-            double subtotal = unitPrice * quantity;
-            total += subtotal;
+            BigDecimal unitPrice = product.getProdPriceDTO() != null ? product.getProdPriceDTO() : Money.ZERO;
+            BigDecimal subtotal = Money.lineSubtotal(unitPrice, quantity);
 
             items.add(CartItemDTO.builder()
                     .productDTO(product)
                     .quantityDTO(quantity)
-                    .subtotalDTO(BigDecimal.valueOf(subtotal))
+                    .subtotalDTO(subtotal)
                     .build());
         }
 
         return CartDTO.builder()
                 .itemsDTO(items)
                 .productBoxesDTO(Collections.emptyList())
-                .totalDTO(BigDecimal.valueOf(total))
+                .totalDTO(Money.sum(items.stream().map(CartItemDTO::getSubtotalDTO).toList()))
                 .build();
     }
 
