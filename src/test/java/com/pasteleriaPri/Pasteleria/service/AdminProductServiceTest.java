@@ -3,6 +3,9 @@ package com.pasteleriaPri.Pasteleria.service;
 import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
+import com.pasteleriaPri.Pasteleria.exception.InvalidPriceException;
+import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import org.springframework.mock.web.MockMultipartFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -29,6 +32,9 @@ public class AdminProductServiceTest {
 
     @Mock
     private IProductService productServiceMock;
+
+    @Mock
+    private IFileStorageService fileStorageServiceMock;
 
     @InjectMocks
     private AdminProductService adminProductService;
@@ -120,6 +126,27 @@ public class AdminProductServiceTest {
                 .build()));
 
         assertEquals(0, adminProductService.editForm(4L).getImagesDTO().size());
+    }
+
+    @Test
+    void anInvalidPriceStoresNoImageAndSavesNothing() {
+        AdminProductFormDTO form = form(null);
+        form.setProdPriceDTO(new BigDecimal("0"));
+        form.setNewImageFilesDTO(List.of(new MockMultipartFile("newImageFilesDTO", "a.png", "image/png", new byte[]{1})));
+
+        InvalidPriceException error = assertThrows(InvalidPriceException.class, () -> adminProductService.save(form));
+
+        assertEquals("El precio debe ser mayor a 0.", error.getMessage());
+        verifyNoInteractions(fileStorageServiceMock, productServiceMock);
+    }
+
+    @Test
+    void anInvalidPriceOnAMissingProductIsNotFound() {
+        AdminProductFormDTO form = form(99L);
+        form.setProdPriceDTO(null);
+        when(productServiceMock.findById(99L)).thenThrow(new NotFoundException("Product not found"));
+
+        assertThrows(NotFoundException.class, () -> adminProductService.save(form));
     }
 
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////

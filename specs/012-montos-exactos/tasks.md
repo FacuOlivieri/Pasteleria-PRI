@@ -24,7 +24,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - `OrderService.createOrder` con `Money`; `OrderPersistenceIntTest` nuevo (H2).
   - Hecho cuando: `./mvnw test -Dtest=OrderServiceTest,OrderPersistenceIntTest` prueba que con líneas de 0,10 y 0,20 el pago es 0,30 e igual a la suma de los subtotales; que cada línea guarda el precio unitario del producto en ese momento; y que, al guardar y volver a leer, el pedido conserva `0.30` con escala 2.
 
-[ ] **T5. Validación del precio en los servicios.** RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14
+[x] **T5. Validación del precio en los servicios.** RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14
   - `InvalidPriceException extends InvalidProductDataException`; `ProductService.save/update` validan y normalizan; `AdminProductService.save` valida antes de guardar imágenes; nueva rama en `ApiErrorMapper` antes de la genérica de producto.
   - Hecho cuando: `./mvnw test -Dtest=ProductServiceTest,AdminProductServiceTest,ApiErrorMapperTest` prueba que un precio inválido lanza `InvalidPriceException` sin llamar al `save` del repositorio ni a `fileStorageService.store`; que se guarda `10.50` cuando llega `10.500` (`ArgumentCaptor`); que `InvalidPriceException` da 400 con su mensaje; y que `InvalidImageTypeException` sigue dando `BAD_IMAGE_TYPE`.
 

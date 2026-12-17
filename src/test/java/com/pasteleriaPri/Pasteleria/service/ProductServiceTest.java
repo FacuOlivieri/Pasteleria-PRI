@@ -6,6 +6,7 @@ import com.pasteleriaPri.Pasteleria.dto.ProductTypeDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.entity.ProductType;
 import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidPriceException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductBoxRepository;
@@ -13,6 +14,9 @@ import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductTypeRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
@@ -154,6 +158,33 @@ public class ProductServiceTest {
                 () -> productService.save(dto("Fantasma", new BigDecimal("100.00"), 99L)));
 
         verify(productRepoMock, never()).save(any(Product.class));
+    }
+
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(strings = {"0", "-5", "10.001", "100000000.00"})
+    void anInvalidPriceIsRejectedAndNothingIsSaved(BigDecimal price) {
+        when(productRepoMock.findById(9L)).thenReturn(Optional.of(Product.builder().idProduct(9L).build()));
+
+        assertThrows(InvalidPriceException.class,
+                () -> productService.save(dto("Torta", price, null)));
+        assertThrows(InvalidPriceException.class,
+                () -> productService.update(9L, dto("Torta", price, null)));
+
+        verify(productRepoMock, never()).save(any(Product.class));
+    }
+
+    @Test
+    void savedAndUpdatedPricesHaveTwoDecimals() {
+        Product stored = Product.builder().idProduct(9L).build();
+        when(productRepoMock.findById(9L)).thenReturn(Optional.of(stored));
+
+        productService.save(dto("Torta", new BigDecimal("10.500"), null));
+        productService.update(9L, dto("Torta", new BigDecimal("10.5"), null));
+
+        verify(productRepoMock, times(2)).save(productCaptor.capture());
+        productCaptor.getAllValues().forEach(saved ->
+                assertEquals(new BigDecimal("10.50"), saved.getProdPrice()));
     }
 
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////

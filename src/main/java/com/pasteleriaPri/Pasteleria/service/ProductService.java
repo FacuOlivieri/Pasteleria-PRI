@@ -5,8 +5,11 @@ import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.entity.ProductType;
 import com.pasteleriaPri.Pasteleria.exception.HasDependenciesException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidPriceException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
+import com.pasteleriaPri.Pasteleria.helpers.Money;
+import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductBoxRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
@@ -37,7 +40,9 @@ public class ProductService implements IProductService {
     @Override
     @Transactional
     public ProductDTO save(ProductDTO productDTO) {
+        BigDecimal price = validPrice(productDTO.getProdPriceDTO());
         Product newProduct = Mapper.toProduct(productDTO);
+        newProduct.setProdPrice(price);
         // Mapper.toProduct deliberately does not map the category, so without this
         // every product saved through the service landed with productType = null
         // and vanished from every catalog filter - silently, with no error.
@@ -86,9 +91,10 @@ public class ProductService implements IProductService {
     @Transactional
     public ProductDTO update(Long id, ProductDTO product) {
         Product productToUpdate = productRepository.findById(id).orElseThrow(() -> new NotFoundException("Product not found"));
+        BigDecimal price = validPrice(product.getProdPriceDTO());
 
         productToUpdate.setProdName(product.getProdNameDTO());
-        productToUpdate.setProdPrice(product.getProdPriceDTO());
+        productToUpdate.setProdPrice(price);
         productToUpdate.setProdDescription(product.getProdDescriptionDTO());
         productToUpdate.setImages(product.getImagesDTO() != null
                 ? new ArrayList<>(product.getImagesDTO())
@@ -98,6 +104,14 @@ public class ProductService implements IProductService {
         productRepository.save(productToUpdate);
         return Mapper.toProductDTO(productToUpdate);
 
+    }
+
+    /** Every write (web and API) goes through here, so no invalid price reaches the database. */
+    private BigDecimal validPrice(BigDecimal price) {
+        Validator.priceError(price).ifPresent(error -> {
+            throw new InvalidPriceException(error);
+        });
+        return Money.normalize(price);
     }
 
     /**
