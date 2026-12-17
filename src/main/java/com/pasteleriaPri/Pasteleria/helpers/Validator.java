@@ -19,6 +19,7 @@ public class Validator {
     private static final Pattern LOWERCASE = Pattern.compile("[a-z]");
     private static final Pattern DIGIT = Pattern.compile("[0-9]");
     private static final Pattern SPECIAL_CHAR = Pattern.compile("[^A-Za-z0-9]");
+    private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+");
 
     static final int MAX_PASSWORD_BYTES = 72;
     static final String PASSWORD_REQUIRED = "La contraseña es obligatoria.";
@@ -92,6 +93,11 @@ public class Validator {
 
     public static boolean isBlank(String value) {
         return value == null || value.isBlank();
+    }
+
+    /** Loose on purpose: registration accepts any non-blank email, so this only rejects obvious typos. */
+    public static boolean isValidEmail(String email) {
+        return email != null && EMAIL.matcher(email).matches();
     }
 
     /**

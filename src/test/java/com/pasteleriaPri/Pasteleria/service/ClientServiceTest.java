@@ -26,6 +26,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -242,6 +243,39 @@ public class ClientServiceTest {
         verify(clientRepoMock).save(stored);
     }
 
+    private Client clientWithPendingLink() {
+        Client stored = clientWithHash("hash");
+        stored.setResetTokenHash("token-hash");
+        stored.setResetExpiresAt(Instant.now().plusSeconds(60));
+        return stored;
+    }
+
+    @Test
+    void updateWithAnotherEmailDropsThePendingResetLink() {
+        Client stored = clientWithPendingLink();
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(stored));
+        when(clientRepoMock.findByEmail("fede@gmail.com")).thenReturn(Optional.empty());
+
+        clientService.update(1L, updateDto(null));
+
+        assertNull(stored.getResetTokenHash());
+        assertNull(stored.getResetExpiresAt());
+    }
+
+    @Test
+    void updateKeepingTheEmailKeepsThePendingResetLink() {
+        Client stored = clientWithPendingLink();
+        when(clientRepoMock.findById(1L)).thenReturn(Optional.of(stored));
+        when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(stored));
+        ClientDTO dto = updateDto(null);
+        dto.setEmailDTO("facu@gmail.com");
+
+        clientService.update(1L, dto);
+
+        assertEquals("token-hash", stored.getResetTokenHash());
+        assertNotNull(stored.getResetExpiresAt());
+    }
+
     @Test
     void updateThrowsNotFoundForUnknownId() {
         when(clientRepoMock.findById(99L)).thenReturn(Optional.empty());
@@ -280,8 +314,8 @@ public class ClientServiceTest {
 
     @Test
     void getAllClients(){
-        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null);
-        Client client2 = new Client(2L,"Fede","Lopez","Jujuy 3030", "San Justo", "15450200","fede@gmail.com", "5263", ClientRole.CLIENT, null);
+        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null, null, null, null, null);
+        Client client2 = new Client(2L,"Fede","Lopez","Jujuy 3030", "San Justo", "15450200","fede@gmail.com", "5263", ClientRole.CLIENT, null, null, null, null, null);
         when(clientRepoMock.findAll()).thenReturn(Arrays.asList(client1,client2));
 
         List<ClientDTO> lista = clientService.findAll();
@@ -295,7 +329,7 @@ public class ClientServiceTest {
 
     @Test
     void deleteClientSuccessfully(){
-        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null);
+        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null, null, null, null, null);
         when(clientRepoMock.findById(1L)).thenReturn(Optional.of(client1));
         when(orderRepoMock.existsByClientIdClient(1L)).thenReturn(false);
 
@@ -309,7 +343,7 @@ public class ClientServiceTest {
 
     @Test
     void deleteClientWithOrdersThrowsAndNeverDeletes() {
-        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null);
+        Client client1 = new Client(1L,"Facu","Lopez","Jujuy 3030", "San Justo", "15300200","facu@gmail.com", "1234", ClientRole.CLIENT, null, null, null, null, null);
         when(clientRepoMock.findById(1L)).thenReturn(Optional.of(client1));
         when(orderRepoMock.existsByClientIdClient(1L)).thenReturn(true);
 
@@ -334,7 +368,7 @@ public class ClientServiceTest {
     private static final String LOGIN_PASSWORD = "Abcd1234!";
 
     private Client storedClient(String storedPassword, ClientRole role) {
-        return new Client(7L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com", storedPassword, role, null);
+        return new Client(7L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com", storedPassword, role, null, null, null, null, null);
     }
 
     private void stubClientWithPassword(String rawPassword) {
@@ -451,7 +485,7 @@ public class ClientServiceTest {
 
     @Test
     void saveRejectsDuplicateEmail(){
-        Client existing = new Client(1L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", ClientRole.CLIENT, null);
+        Client existing = new Client(1L,"Facu","Lopez","Jujuy 3030","San Justo","15300200","facu@gmail.com","1234", ClientRole.CLIENT, null, null, null, null, null);
         when(clientRepoMock.findByEmail("facu@gmail.com")).thenReturn(Optional.of(existing));
 
         ClientDTO clientDTO = ClientDTO.builder()
@@ -473,7 +507,7 @@ public class ClientServiceTest {
     @Test
     void emailExistsReflectsTheRepository(){
         when(clientRepoMock.findByEmail("facu@gmail.com"))
-                .thenReturn(Optional.of(new Client(1L,"Facu","Lopez",null,null,null,"facu@gmail.com","1234", ClientRole.CLIENT, null)));
+                .thenReturn(Optional.of(new Client(1L,"Facu","Lopez",null,null,null,"facu@gmail.com","1234", ClientRole.CLIENT, null, null, null, null, null)));
 
         assertTrue(clientService.emailExists("facu@gmail.com"));
     }

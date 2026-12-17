@@ -98,6 +98,25 @@ class ValidatorTest {
         assertTrue(Validator.validateClientRegistration(validClient(strongOfBytes(72))).isEmpty());
     }
 
+    @Test
+    void isValidEmail_acceptsSomethingAtSomething() {
+        assertTrue(Validator.isValidEmail("ana@test.com"));
+        assertTrue(Validator.isValidEmail("a@b"));
+    }
+
+    @Test
+    void isValidEmail_rejectsEmptyOrBadlyFormed() {
+        assertFalse(Validator.isValidEmail(null));
+        assertFalse(Validator.isValidEmail(""));
+        assertFalse(Validator.isValidEmail("   "));
+        assertFalse(Validator.isValidEmail("ana"));
+        assertFalse(Validator.isValidEmail("@test.com"));
+        assertFalse(Validator.isValidEmail("ana@"));
+        assertFalse(Validator.isValidEmail("ana@@test.com"));
+        assertFalse(Validator.isValidEmail("ana perez@test.com"));
+        assertFalse(Validator.isValidEmail(" ana@test.com "));
+    }
+
     private static final List<String> ALL_FIELD_MESSAGES = List.of(
             "El nombre es obligatorio.", "El apellido es obligatorio.", "El email es obligatorio.",
             "El teléfono es obligatorio.", "La dirección es obligatoria.", "La ciudad es obligatoria.");

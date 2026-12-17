@@ -19,4 +19,10 @@ public interface IEmailService {
 
     /** Tells the recipient the order's state changed, with what that state means. */
     void sendOrderStatusUpdate(OrderDTO order) throws MessagingException;
+
+    /** Sends the password reset link. "to" must be the address stored in the account, never the typed one. */
+    void sendPasswordReset(String to, String resetUrl) throws MessagingException;
+
+    /** Warns the account owner that the password changed. */
+    void sendPasswordChanged(String to) throws MessagingException;
 }
