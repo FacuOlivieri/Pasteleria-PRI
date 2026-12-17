@@ -36,7 +36,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - `ProductFilterIntTest` (nuevo o ampliado); `ProductServiceTest` para las firmas.
   - Hecho cuando: `./mvnw test -Dtest=ProductFilterIntTest` prueba, en la web y en `GET /api/pasteleria/product/price`, que un producto de 0,30 entra con `minPrice=0.3&maxPrice=0.30`; que los límites con decimales funcionan; que sin límites sigue igual que hoy; y que el `returnUrl` conserva los límites.
 
-[ ] **T8. Formato de los montos: JSON con 2 decimales, HTML y correos.** RF-6, RF-7, RF-18
+[x] **T8. Formato de los montos: JSON con 2 decimales, HTML y correos.** RF-6, RF-7, RF-18
   - `ApiMoneyJsonIntTest` (nuevo) y `CheckoutFlowIntTest` (ampliado).
   - A VERIFICAR (Jackson 3): el cuerpo crudo trae `"prodPriceDTO":10.50`, `"totalDTO":0.00` (carrito vacío), `"totalDTO":0.30` (carrito de 0,10 + 0,20) y `"paymentAmountDTO":0.30` (pedido). **Si falla** (sale `10.5`, `0` o notación científica): se busca dónde se pierde la escala 2 y se corrige con `Money.normalize` en ese punto. Si no alcanza, se para y se consulta al usuario antes de configurar Jackson (decisión b).
   - A VERIFICAR (Thymeleaf): el HTML del carrito, checkout, confirmación y detalle de pedido del panel, y el HTML del correo (capturado con el mock de `JavaMailSender`), muestran «$ 1.234,50» y «$ 0,30» exactos. **Si falla** (otro separador, otro redondeo o un error de tipo), se para y se consulta al usuario con la salida real; no se cambian las plantillas sin aprobación.
