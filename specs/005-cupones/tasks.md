@@ -7,7 +7,7 @@ Reglas para cada tarea: tests primero y en rojo (TDD estricto), después el cód
 
 ## Bloque A — Panel de cupones
 
-[ ] **T1. Entidades, repositorios y cálculo del descuento.** RF-3, RF-5, RF-24, RF-34, RF-35
+[x] **T1. Entidades, repositorios y cálculo del descuento.** RF-3, RF-5, RF-24, RF-34, RF-35
   - Crear `DiscountType`, `Coupon`, `CouponClientUsage` (`clientId` como `Long`, sin FK; restricción única cupón + cliente), `CouponRepository` (con `incrementUsage(id, today)`: `@Modifying(flushAutomatically = true)` sin `clearAutomatically` + `@Transactional`, como `ClientRepository`, y condiciones de activo, vencimiento y usos) y `CouponClientUsageRepository` (lectura normal + `lockUsage` con `PESSIMISTIC_WRITE`). En `CouponRules`: constantes de mensajes, `normalizeCode`, `hasValidCodeFormat`, `money` y `discount` (`BigDecimal`, `HALF_UP`).
   - Hecho cuando: `./mvnw test -Dtest=CouponRulesTest` pasa con: " verano20 " → "VERANO20", null → ""; formato con 3/4/20/21 caracteres, espacio interno, "ñ", "á" y símbolos; `money(100.555)` = 100.56; los ejemplos de descuento de la spec (20 % tope 5.000 sobre 40.000 → 5.000, sobre 10.000 → 2.000; fijo 5.000; 99 % de 0,01 → 0,01; 0,005 → 0,01). El contexto arranca con las tablas nuevas (`PasteleriaApplicationTests` en verde) y la suite completa sigue en verde.
 
