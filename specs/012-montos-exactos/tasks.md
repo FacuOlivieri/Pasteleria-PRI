@@ -20,7 +20,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - `CartService.getCart` y `Mapper.toCartDTO` con `Money.lineSubtotal` y `Money.sum`; un precio nulo da `Money.ZERO`.
   - Hecho cuando: `./mvnw test -Dtest=CartServiceTest,MapperTest` prueba que dos líneas de 0,10 y 0,20 dan un total de 0,30, que un producto sin precio da `0.00` y que un carrito vacío da `0.00` con escala 2.
 
-[ ] **T4. Pedido con montos exactos.** RF-2, RF-3, RF-4, RF-5, RF-18, RNF-3
+[x] **T4. Pedido con montos exactos.** RF-2, RF-3, RF-4, RF-5, RF-18, RNF-3
   - `OrderService.createOrder` con `Money`; `OrderPersistenceIntTest` nuevo (H2).
   - Hecho cuando: `./mvnw test -Dtest=OrderServiceTest,OrderPersistenceIntTest` prueba que con líneas de 0,10 y 0,20 el pago es 0,30 e igual a la suma de los subtotales; que cada línea guarda el precio unitario del producto en ese momento; y que, al guardar y volver a leer, el pedido conserva `0.30` con escala 2.
 

@@ -78,6 +78,24 @@ public class OrderServiceTest {
         assertThat(saved.getPayment().getPaymentAmount()).isEqualByComparingTo("37000.00");
     }
 
+    /** 0.10 + 0.20 is exactly 0.30, and each line keeps the price of its product (spec 012). */
+    @Test
+    void amountsAreExactAndTheTotalIsTheSumOfTheSubtotals() {
+        when(productRepoMock.findById(1L)).thenReturn(Optional.of(product(1L, "Alfajor", new BigDecimal("0.10"))));
+        when(productRepoMock.findById(2L)).thenReturn(Optional.of(product(2L, "Masa", new BigDecimal("0.20"))));
+        when(orderRepoMock.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
+
+        orderService.createOrder(guestRequest(line(1L, 1), line(2L, 1)));
+
+        verify(orderRepoMock).save(orderCaptor.capture());
+        Order saved = orderCaptor.getValue();
+        assertThat(saved.getOrderDetails()).extracting(OrderProductDetail::getUnitPrice)
+                .containsExactly(new BigDecimal("0.10"), new BigDecimal("0.20"));
+        assertThat(saved.getOrderDetails()).extracting(OrderProductDetail::getSubtotal)
+                .containsExactly(new BigDecimal("0.10"), new BigDecimal("0.20"));
+        assertThat(saved.getPayment().getPaymentAmount()).isEqualTo(new BigDecimal("0.30"));
+    }
+
     private static final String NO_LINES = "El pedido necesita al menos un producto.";
     private static final String NO_PRODUCT = "Cada línea del pedido necesita un producto.";
     private static final String BAD_QUANTITY = "La cantidad de cada producto debe ser al menos 1.";
