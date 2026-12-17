@@ -83,6 +83,22 @@ class ProductFilterIntTest {
                 .andExpect(model().attribute("returnUrl", returnUrl));
     }
 
+    @ParameterizedTest
+    @CsvSource({
+            "-1e999999999, 1e999999999, Debajo|Justo|Arriba|Caro",
+            "1e-999999999, 0.29, Debajo",
+            "-1e999999999, 1e-999999999, ''"
+    })
+    void extremeExponentsFilterLikeTheirExactValue(String min, String max, String expected) throws Exception {
+        String[] names = expected.isEmpty() ? new String[0] : expected.split("\\|");
+
+        assertThat(webCatalog("?minPrice=" + min + "&maxPrice=" + max)).containsExactly(names);
+        String json = mockMvc.perform(get("/api/pasteleria/product/price").param("minPrice", min).param("maxPrice", max))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(seeded(JsonPath.read(json, "$[*].prodNameDTO"))).containsExactly(names);
+    }
+
     @SuppressWarnings("unchecked")
     private List<String> webCatalog(String query) throws Exception {
         List<ProductDTO> products = (List<ProductDTO>) mockMvc.perform(get("/pasteleria/product" + query))

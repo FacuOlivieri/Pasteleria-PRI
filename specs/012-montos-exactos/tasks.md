@@ -35,6 +35,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
 [x] **T7. Filtro del catálogo por precio.** RF-15, RF-16
   - `ProductFilterIntTest` (nuevo o ampliado); `ProductServiceTest` para las firmas.
   - Hecho cuando: `./mvnw test -Dtest=ProductFilterIntTest` prueba, en la web y en `GET /api/pasteleria/product/price`, que un producto de 0,30 entra con `minPrice=0.3&maxPrice=0.30`; que los límites con decimales funcionan; que sin límites sigue igual que hoy; y que el `returnUrl` conserva los límites.
+  - Nota (revisión): los límites con exponentes extremos (`1e999999999`, `1e-999999999`) se acotan con `Money.boundLimit` en la web y la API antes de la consulta y del `returnUrl`; el resultado del filtro no cambia.
 
 [x] **T8. Formato de los montos: JSON con 2 decimales, HTML y correos.** RF-6, RF-7, RF-18
   - `ApiMoneyJsonIntTest` (nuevo) y `CheckoutFlowIntTest` (ampliado).

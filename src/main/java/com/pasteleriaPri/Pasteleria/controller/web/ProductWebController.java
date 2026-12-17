@@ -3,6 +3,7 @@ package com.pasteleriaPri.Pasteleria.controller.web;
 import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.CartItemDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
+import com.pasteleriaPri.Pasteleria.helpers.Money;
 import com.pasteleriaPri.Pasteleria.service.ICartService;
 import com.pasteleriaPri.Pasteleria.service.IProductService;
 import com.pasteleriaPri.Pasteleria.service.IProductTypeService;
@@ -41,6 +42,8 @@ public class ProductWebController {
                        @RequestParam(required = false) BigDecimal minPrice,
                        @RequestParam(required = false) BigDecimal maxPrice,
                        Model model) {
+        minPrice = Money.boundLimit(minPrice);
+        maxPrice = Money.boundLimit(maxPrice);
         model.addAttribute("products", productService.findAllByFilters(typeId, minPrice, maxPrice));
         model.addAttribute("productTypes", productTypeService.findAll());
         model.addAttribute("selectedTypeId", typeId);

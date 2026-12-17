@@ -1,6 +1,7 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
 import java.math.BigDecimal;
+import com.pasteleriaPri.Pasteleria.helpers.Money;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.service.ProductService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,6 @@ public class ProductRestController {
 
     @GetMapping("/price")
     public ResponseEntity<List<ProductDTO>> getProductsByPriceRange(@RequestParam BigDecimal minPrice, @RequestParam BigDecimal maxPrice) {
-        return ResponseEntity.ok(productService.findAllByPriceRange(minPrice, maxPrice));
+        return ResponseEntity.ok(productService.findAllByPriceRange(Money.boundLimit(minPrice), Money.boundLimit(maxPrice)));
     }
 }
