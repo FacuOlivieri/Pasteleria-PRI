@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
@@ -66,7 +67,7 @@ public class OrderService implements IOrderService {
 
             //Calculo Subtotal del Producto. El precio sale SIEMPRE de la fila del
             //producto: lo unico que aporta la request es que producto y cuantos.
-            double unitPrice = product.getProdPrice();
+            double unitPrice = product.getProdPrice().doubleValue();
             double subtotal = unitPrice * productDetailDTO.getQuantityDTO();
             total += subtotal;
 
@@ -74,8 +75,8 @@ public class OrderService implements IOrderService {
             OrderProductDetail detail = OrderProductDetail.builder()
                     .product(product)
                     .quantity(productDetailDTO.getQuantityDTO())
-                    .unitPrice(unitPrice)
-                    .subtotal(subtotal)
+                    .unitPrice(product.getProdPrice())
+                    .subtotal(BigDecimal.valueOf(subtotal))
                     .order(order)
                     .build();
 
@@ -83,7 +84,7 @@ public class OrderService implements IOrderService {
         }
 
         Payment payment = new Payment();
-        payment.setPaymentAmount(total);
+        payment.setPaymentAmount(BigDecimal.valueOf(total));
 
         order.setOrderDetails(orderDetails);
         order.setPayment(payment);

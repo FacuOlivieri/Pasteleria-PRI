@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.entity.ProductType;
@@ -133,7 +134,7 @@ public class ProductService implements IProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProductDTO> findAllByPriceRange(Double minPrice, Double maxPrice) {
+    public List<ProductDTO> findAllByPriceRange(BigDecimal minPrice, BigDecimal maxPrice) {
         List<Product> products = productRepository.findByProdPriceBetweenOrderByProdPriceAsc(minPrice, maxPrice);
         List<ProductDTO> productDTOs = new ArrayList<>();
         for (Product product : products) {
@@ -144,7 +145,7 @@ public class ProductService implements IProductService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<ProductDTO> findAllByFilters(Long productTypeId, Double minPrice, Double maxPrice) {
+    public List<ProductDTO> findAllByFilters(Long productTypeId, BigDecimal minPrice, BigDecimal maxPrice) {
         List<Product> products = productRepository.findAllByFilters(productTypeId, minPrice, maxPrice);
         List<ProductDTO> productDTOs = new ArrayList<>();
         for (Product product : products) {

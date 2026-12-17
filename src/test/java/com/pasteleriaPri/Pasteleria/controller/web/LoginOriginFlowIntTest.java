@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.entity.Product;
@@ -93,7 +94,7 @@ public class LoginOriginFlowIntTest {
     @Test
     void guestCheckoutHtmlLinksToLoginWithOrigin() throws Exception {
         MockHttpSession session = new MockHttpSession();
-        Product product = productRepo.save(Product.builder().prodName("A").prodPrice(10.0).prodDescription("d").build());
+        Product product = productRepo.save(Product.builder().prodName("A").prodPrice(new BigDecimal("10.00")).prodDescription("d").build());
         mockMvc.perform(post("/api/pasteleria/cart/items/" + product.getIdProduct() + "/increment").with(csrf().asHeader()).session(session))
                 .andExpect(status().isOk());
 

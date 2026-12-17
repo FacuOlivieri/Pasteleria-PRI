@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.helpers.ResetTokens;
@@ -274,7 +275,7 @@ class PasswordResetWebControllerIntTest {
     @Test
     void guestKeepsTheCart() throws Exception {
         Product product = productRepository.save(Product.builder()
-                .prodName("P-" + UUID.randomUUID()).prodPrice(10.0).prodDescription("d").build());
+                .prodName("P-" + UUID.randomUUID()).prodPrice(new BigDecimal("10.00")).prodDescription("d").build());
         MockHttpSession session = new MockHttpSession();
         mockMvc.perform(post("/pasteleria/cart/add").with(csrf()).session(session)
                 .param("productId", product.getIdProduct().toString()));

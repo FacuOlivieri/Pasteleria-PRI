@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductTypeDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
@@ -104,7 +105,7 @@ public class ProductServiceTest {
         when(productTypeRepoMock.findById(1L)).thenReturn(Optional.of(cakes));
         when(productRepoMock.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
 
-        productService.save(dto("Torta Violeta", 18500.0, 1L));
+        productService.save(dto("Torta Violeta", new BigDecimal("18500.00"), 1L));
 
         verify(productRepoMock).save(productCaptor.capture());
         // The exact row from the database, not a copy built from the DTO.
@@ -114,13 +115,13 @@ public class ProductServiceTest {
     @Test
     void updateReusesTheExistingCategoryRowInsteadOfCreatingOne() {
         ProductType cupcakes = productType(2L, "Cupcakes");
-        Product stored = Product.builder().idProduct(9L).prodName("Viejo").prodPrice(1.0).build();
+        Product stored = Product.builder().idProduct(9L).prodName("Viejo").prodPrice(new BigDecimal("1.00")).build();
 
         when(productRepoMock.findById(9L)).thenReturn(Optional.of(stored));
         when(productTypeRepoMock.findById(2L)).thenReturn(Optional.of(cupcakes));
         when(productRepoMock.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
 
-        productService.update(9L, dto("Nuevo nombre", 2600.0, 2L));
+        productService.update(9L, dto("Nuevo nombre", new BigDecimal("2600.00"), 2L));
 
         verify(productRepoMock).save(productCaptor.capture());
         Product saved = productCaptor.getValue();
@@ -138,7 +139,7 @@ public class ProductServiceTest {
     void aProductWithoutACategoryIsSavedWithNull() {
         when(productRepoMock.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
 
-        productService.save(dto("Sin categoria", 100.0, null));
+        productService.save(dto("Sin categoria", new BigDecimal("100.00"), null));
 
         verify(productRepoMock).save(productCaptor.capture());
         assertNull(productCaptor.getValue().getProductType());
@@ -150,14 +151,14 @@ public class ProductServiceTest {
         when(productTypeRepoMock.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class,
-                () -> productService.save(dto("Fantasma", 100.0, 99L)));
+                () -> productService.save(dto("Fantasma", new BigDecimal("100.00"), 99L)));
 
         verify(productRepoMock, never()).save(any(Product.class));
     }
 
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
 
-    private ProductDTO dto(String name, Double price, Long productTypeId) {
+    private ProductDTO dto(String name, BigDecimal price, Long productTypeId) {
         return ProductDTO.builder()
                 .prodNameDTO(name)
                 .prodPriceDTO(price)

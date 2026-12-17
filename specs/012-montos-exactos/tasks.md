@@ -8,7 +8,9 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - `helpers/Money` (`ZERO` = `0.00`, `normalize`, `lineSubtotal`, `sum`) y `Validator.priceError` con las 4 constantes de mensaje del plan. Todavía no las usa nadie.
   - Hecho cuando: `./mvnw test -Dtest=MoneyTest,ValidatorTest` pasa con los casos del plan: 0,10 + 0,20 = 0,30; 3 × 0,10; 99.999,99 × 99 = 9.899.999,01; `sum` vacío = `0.00` con escala 2; `normalize(10.5)` y `normalize(10.500)` = `10.50`; null, 0, -5, -0,001 (da «mayor a 0»), 0,001 (da «2 decimales»), 0,01, 10,500, 1234,5678, 99.999.999,99, 100.000.000,00 (da el tope) y 100.000.000,001 (da «2 decimales»).
 
-[ ] **T2. Cambio de tipo de los montos en todo el proyecto.** RF-1, RF-15, RNF-3, RNF-4
+[x] **T2. Cambio de tipo de los montos en todo el proyecto.** RF-1, RF-15, RNF-3, RNF-4
+  - Nota sobre `jsonPath` (2026-12-17): no hizo falta cambiar ninguno; ningún test existente compara montos con `jsonPath`. Suite: 677 en verde.
+  - `CartService`, `Mapper.toCartDTO` y `OrderService` quedan con un puente `double` temporal (`doubleValue()` / `BigDecimal.valueOf`) que T3 y T4 reemplazan por `Money`.
   - **Excepción de unos 45 min:** no se puede partir sin dejar el proyecto sin compilar.
   - Entidades con `@Column(precision, scale)` según la decisión a; DTOs; `Mapper`; `ProductRepository`, `IProductService`/`ProductService` (firmas del filtro), `ProductWebController` (con `toPlainString()` en `buildReturnUrl`), `ProductRestController`, `CartService` y `OrderService` (solo lo justo para compilar: la lógica se cambia en T3 y T4), y `DevDataSeeder` con los mismos 12 precios.
   - Adaptación mecánica de los ~26 tests: `new BigDecimal("...")`, `isEqualByComparingTo`, y `jsonPath` según el plan. Si un `jsonPath(...).value(100.0)` falla por leer `100.00` como `BigDecimal`, se cambia a comparar con `isEqualByComparingTo` o a mirar el texto crudo, y se anota en esta tarea cuál fue.

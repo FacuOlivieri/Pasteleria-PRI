@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
@@ -58,7 +59,7 @@ class ApiOrderCreationIntTest {
     void setUp() {
         admin = saveAccount("admin", ClientRole.ADMIN);
         ana = saveAccount("ana", ClientRole.CLIENT);
-        product = productRepo.save(Product.builder().prodName("Torta").prodPrice(100.0).prodDescription("d").build());
+        product = productRepo.save(Product.builder().prodName("Torta").prodPrice(new BigDecimal("100.00")).prodDescription("d").build());
     }
 
     private Client saveAccount(String name, ClientRole role) {

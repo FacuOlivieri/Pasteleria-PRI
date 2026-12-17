@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import org.junit.jupiter.api.Test;
@@ -95,7 +96,7 @@ public class AdminProductServiceTest {
         when(productServiceMock.findById(4L)).thenReturn(Optional.of(ProductDTO.builder()
                 .idProductDTO(4L)
                 .prodNameDTO("Torta Violeta")
-                .prodPriceDTO(18500.0)
+                .prodPriceDTO(new BigDecimal("18500.00"))
                 .imagesDTO(List.of("/images/a.svg"))
                 .build()));
 
@@ -127,7 +128,7 @@ public class AdminProductServiceTest {
         return AdminProductFormDTO.builder()
                 .idDTO(id)
                 .prodNameDTO("Torta Violeta")
-                .prodPriceDTO(18500.0)
+                .prodPriceDTO(new BigDecimal("18500.00"))
                 .prodDescriptionDTO("Una descripcion")
                 .productTypeIdDTO(3L)
                 .imagesDTO(List.of("/images/croissant.svg"))

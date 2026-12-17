@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.support.TestAuth;
@@ -31,7 +32,7 @@ class AdminApiCsrfIntTest {
     private ProductRepository productRepo;
 
     private Product saveProduct() {
-        return productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(10.0)
+        return productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(new BigDecimal("10.00"))
                 .prodDescription("d").build());
     }
 

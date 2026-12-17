@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.dto.CartItemDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
@@ -72,21 +73,21 @@ public class CartService implements ICartService {
             }
 
             int quantity = entry.getValue();
-            double unitPrice = product.getProdPriceDTO() != null ? product.getProdPriceDTO() : 0d;
+            double unitPrice = product.getProdPriceDTO() != null ? product.getProdPriceDTO().doubleValue() : 0d;
             double subtotal = unitPrice * quantity;
             total += subtotal;
 
             items.add(CartItemDTO.builder()
                     .productDTO(product)
                     .quantityDTO(quantity)
-                    .subtotalDTO(subtotal)
+                    .subtotalDTO(BigDecimal.valueOf(subtotal))
                     .build());
         }
 
         return CartDTO.builder()
                 .itemsDTO(items)
                 .productBoxesDTO(Collections.emptyList())
-                .totalDTO(total)
+                .totalDTO(BigDecimal.valueOf(total))
                 .build();
     }
 

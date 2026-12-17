@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
@@ -53,7 +54,7 @@ public class SessionExpiryIntTest {
         MockHttpSession session = new MockHttpSession();
         mockMvc.perform(post("/pasteleria/login").with(csrf()).session(session)
                 .param("emailDTO", email).param("passwordDTO", PASSWORD));
-        Product p = productRepo.save(Product.builder().prodName("A").prodPrice(10.0).prodDescription("d").build());
+        Product p = productRepo.save(Product.builder().prodName("A").prodPrice(new BigDecimal("10.00")).prodDescription("d").build());
         mockMvc.perform(post("/api/pasteleria/cart/items/" + p.getIdProduct() + "/increment").with(csrf().asHeader()).session(session))
                 .andExpect(status().isOk());
         session.invalidate();
