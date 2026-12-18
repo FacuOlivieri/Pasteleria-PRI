@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
@@ -88,10 +89,10 @@ class ApiMatrixIntTest {
         type = new ProductType();
         type.setProductTypeName("T-" + UUID.randomUUID());
         type = typeRepo.save(type);
-        product = productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(10.0)
+        product = productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(new BigDecimal("10.00"))
                 .prodDescription("d").productType(type).build());
         box = new ProductBox();
-        box.setTotalPrice(10.0);
+        box.setTotalPrice(new BigDecimal("10.00"));
         box.setBoxType(BoxType.mixed);
         box.setBoxSize(BoxSize.small);
         box.setProducts(new ArrayList<>(List.of(product)));
@@ -101,7 +102,7 @@ class ApiMatrixIntTest {
         order.setDestinationAddress("Calle 1");
         order.setOrderDetails(new ArrayList<>());
         order.getOrderDetails().add(OrderProductDetail.builder().product(product).order(order)
-                .quantity(1).unitPrice(10.0).subtotal(10.0).build());
+                .quantity(1).unitPrice(new BigDecimal("10.00")).subtotal(new BigDecimal("10.00")).build());
         order.setProductBoxes(new ArrayList<>(List.of(box)));
         order = orderRepo.save(order);
     }

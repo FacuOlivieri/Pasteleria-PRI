@@ -3,6 +3,7 @@ package com.pasteleriaPri.Pasteleria.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 // Wrapper types on purpose: ddl-auto=update cannot add NOT NULL columns to existing rows.
@@ -26,10 +27,12 @@ public class Coupon {
     private DiscountType discountType;
 
     // Percentage or fixed amount, depending on the type.
-    private Double discountValue;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal discountValue;
 
     // Only for CAPPED_PERCENTAGE.
-    private Double maxDiscount;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal maxDiscount;
 
     private Integer usageLimit;
 

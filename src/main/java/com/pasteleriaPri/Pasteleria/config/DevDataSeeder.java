@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.config;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.entity.Product;
@@ -80,44 +81,44 @@ public class DevDataSeeder {
             ProductType chocolates = saveType(productTypeRepository, "Bombones");
 
             productRepository.saveAll(List.of(
-                    product("Torta Violeta", 18500.0, cakes,
+                    product("Torta Violeta", new BigDecimal("18500.00"), cakes,
                             "Three layers of vanilla sponge, wild berry cream and a violet glaze mirror finish.",
                             "/images/red-velvet-cake.svg", "/images/strawberry-tart.svg"),
-                    product("Torta Selva Negra", 21000.0, cakes,
+                    product("Torta Selva Negra", new BigDecimal("21000.00"), cakes,
                             "Dark chocolate sponge soaked in cherry syrup, chantilly cream and shaved chocolate.",
                             "/images/chocolate-lava-cake.svg", "/images/chocotorta.webp", "/images/Tiramisu.webp"),
-                    product("Torta Red Velvet", 22500.0, cakes,
+                    product("Torta Red Velvet", new BigDecimal("22500.00"), cakes,
                             "The classic red velvet with a cream cheese frosting we whip fresh every morning.",
                             "/images/red-velvet-cake.svg", "/images/red-velvet-cupcake.svg"),
-                    product("Cheesecake de Frutos Rojos", 19800.0, cakes,
+                    product("Cheesecake de Frutos Rojos", new BigDecimal("19800.00"), cakes,
                             "Baked cheesecake on a butter biscuit base, crowned with a warm red fruit compote.",
                             "/images/strawberry-tart.svg"),
 
-                    product("Cupcake de Vainilla", 2400.0, cupcakes,
+                    product("Cupcake de Vainilla", new BigDecimal("2400.00"), cupcakes,
                             "Madagascar vanilla sponge with a swirl of Italian meringue buttercream.",
                             "/images/lemon-cupcake.svg"),
-                    product("Cupcake de Chocolate", 2600.0, cupcakes,
+                    product("Cupcake de Chocolate", new BigDecimal("2600.00"), cupcakes,
                             "Intense cocoa sponge with a molten dulce de leche heart.",
                             "/images/red-velvet-cupcake.svg", "/images/chocolate-lava-cake.svg"),
-                    product("Cupcake de Limon", 2500.0, cupcakes,
+                    product("Cupcake de Limon", new BigDecimal("2500.00"), cupcakes,
                             "Lemon zest sponge, lemon curd centre and a torched meringue crown.",
                             "/images/lemon-cupcake.svg"),
 
-                    product("Macaron de Pistacho", 1200.0, macarons,
+                    product("Macaron de Pistacho", new BigDecimal("1200.00"), macarons,
                             "Crisp shell, tender centre, Sicilian pistachio ganache.",
                             "/images/croissant.svg"),
-                    product("Macaron de Frambuesa", 1200.0, macarons,
+                    product("Macaron de Frambuesa", new BigDecimal("1200.00"), macarons,
                             "Raspberry ganache with a touch of rose water.",
                             "/images/croissant.svg"),
                     // Left without images on purpose: it is the only card that
                     // exercises the initial-letter placeholder.
-                    product("Macaron de Chocolate Blanco", 1250.0, macarons,
+                    product("Macaron de Chocolate Blanco", new BigDecimal("1250.00"), macarons,
                             "White chocolate and Tahitian vanilla, finished with edible gold dust."),
 
-                    product("Bombon de Dulce de Leche", 950.0, chocolates,
+                    product("Bombon de Dulce de Leche", new BigDecimal("950.00"), chocolates,
                             "Dark chocolate shell filled with slow-cooked dulce de leche.",
                             "/images/chocotorta.webp"),
-                    product("Bombon de Maracuya", 1050.0, chocolates,
+                    product("Bombon de Maracuya", new BigDecimal("1050.00"), chocolates,
                             "Passion fruit ganache balanced by a 70% cocoa shell.",
                             "/images/Tiramisu.webp")
             ));
@@ -130,7 +131,7 @@ public class DevDataSeeder {
         return repository.save(productType);
     }
 
-    private Product product(String name, Double price, ProductType type, String description, String... images) {
+    private Product product(String name, BigDecimal price, ProductType type, String description, String... images) {
         return Product.builder()
                 .prodName(name)
                 .prodPrice(price)

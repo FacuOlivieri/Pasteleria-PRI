@@ -39,49 +39,71 @@ class CouponRulesTest {
         assertThat(CouponRules.money(new BigDecimal("0.004"))).isEqualTo(new BigDecimal("0.00"));
     }
 
+    private static BigDecimal amount(String value) {
+        return new BigDecimal(value);
+    }
+
     @Test
     void discountAppliesThePercentage() {
-        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, 20, null, 10000)).isEqualTo(2000.0);
+        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, amount("20.00"), null, amount("10000.00")))
+                .isEqualByComparingTo("2000.00");
     }
 
     @Test
     void discountAppliesADecimalPercentage() {
-        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, 12.5, null, 10000)).isEqualTo(1250.0);
+        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, amount("12.50"), null, amount("10000.00")))
+                .isEqualByComparingTo("1250.00");
+    }
+
+    @Test
+    void discountAlwaysHasTwoDecimals() {
+        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, amount("20"), null, amount("10000")).scale())
+                .isEqualTo(2);
+        assertThat(CouponRules.discount(DiscountType.FIXED_AMOUNT, amount("5000"), null, amount("10000.00")).scale())
+                .isEqualTo(2);
     }
 
     @Test
     void discountReturnsTheFixedAmount() {
-        assertThat(CouponRules.discount(DiscountType.FIXED_AMOUNT, 5000, null, 5000.01)).isEqualTo(5000.0);
+        assertThat(CouponRules.discount(DiscountType.FIXED_AMOUNT, amount("5000.00"), null, amount("5000.01")))
+                .isEqualByComparingTo("5000.00");
     }
 
     /** Rejecting a discount that covers the total belongs to the rejection rules (RF-30). */
     @Test
     void discountDoesNotTrimAFixedAmountAboveTheSubtotal() {
-        assertThat(CouponRules.discount(DiscountType.FIXED_AMOUNT, 5000, null, 3000)).isEqualTo(5000.0);
+        assertThat(CouponRules.discount(DiscountType.FIXED_AMOUNT, amount("5000.00"), null, amount("3000.00")))
+                .isEqualByComparingTo("5000.00");
     }
 
     @Test
     void discountStopsAtACapLowerThanThePercentage() {
-        assertThat(CouponRules.discount(DiscountType.CAPPED_PERCENTAGE, 20, 5000.0, 40000)).isEqualTo(5000.0);
+        assertThat(CouponRules.discount(DiscountType.CAPPED_PERCENTAGE, amount("20.00"), amount("5000.00"), amount("40000.00")))
+                .isEqualByComparingTo("5000.00");
     }
 
     @Test
     void discountIgnoresACapHigherThanThePercentage() {
-        assertThat(CouponRules.discount(DiscountType.CAPPED_PERCENTAGE, 20, 5000.0, 10000)).isEqualTo(2000.0);
+        assertThat(CouponRules.discount(DiscountType.CAPPED_PERCENTAGE, amount("20.00"), amount("5000.00"), amount("10000.00")))
+                .isEqualByComparingTo("2000.00");
     }
 
     @Test
     void discountRoundsHalfUp() {
         // 50 % of 0.01 is exactly 0.005; 99 % of 0.01 is 0.0099
-        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, 50, null, 0.01)).isEqualTo(0.01);
-        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, 99, null, 0.01)).isEqualTo(0.01);
+        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, amount("50.00"), null, amount("0.01")))
+                .isEqualByComparingTo("0.01");
+        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, amount("99.00"), null, amount("0.01")))
+                .isEqualByComparingTo("0.01");
     }
 
     @Test
-    void discountIsNotAffectedByDoubleArithmeticErrors() {
-        // In double, 2.01 * 50 / 100 is 1.00499999..., which would round down to 1.00
-        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, 50, null, 2.01)).isEqualTo(1.01);
-        // 0.1 + 0.2 is 0.30000000000000004; 5 % of 0.30 is 0.015
-        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, 5, null, 0.1 + 0.2)).isEqualTo(0.02);
+    void discountRoundsExactHalfCentsUp() {
+        // 50 % of 2.01 is exactly 1.005 (in double it was 1.00499..., which rounded down to 1.00)
+        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, amount("50.00"), null, amount("2.01")))
+                .isEqualByComparingTo("1.01");
+        // 5 % of 0.30 is exactly 0.015 (in double, 0.1 + 0.2 carried noise)
+        assertThat(CouponRules.discount(DiscountType.PERCENTAGE, amount("5.00"), null, amount("0.30")))
+                .isEqualByComparingTo("0.02");
     }
 }

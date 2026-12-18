@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.entity.BoxSize;
 import com.pasteleriaPri.Pasteleria.entity.BoxType;
 import com.pasteleriaPri.Pasteleria.entity.Client;
@@ -87,7 +88,7 @@ class ApiDeleteConflictIntTest {
     }
 
     private Product product(ProductType type) {
-        Product p = productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(10.0)
+        Product p = productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(new BigDecimal("10.00"))
                 .prodDescription("d").productType(type).build());
         products.add(p);
         return p;
@@ -95,7 +96,7 @@ class ApiDeleteConflictIntTest {
 
     private ProductBox box(Product... inside) {
         ProductBox b = new ProductBox();
-        b.setTotalPrice(10.0);
+        b.setTotalPrice(new BigDecimal("10.00"));
         b.setBoxType(BoxType.mixed);
         b.setBoxSize(BoxSize.small);
         b.setProducts(new ArrayList<>(List.of(inside)));
@@ -111,7 +112,7 @@ class ApiDeleteConflictIntTest {
         o.setOrderDetails(new ArrayList<>());
         if (line != null) {
             o.getOrderDetails().add(OrderProductDetail.builder().product(line).order(o)
-                    .quantity(1).unitPrice(10.0).subtotal(10.0).build());
+                    .quantity(1).unitPrice(new BigDecimal("10.00")).subtotal(new BigDecimal("10.00")).build());
         }
         o.setProductBoxes(inBox == null ? new ArrayList<>() : new ArrayList<>(List.of(inBox)));
         o = orderRepo.save(o);

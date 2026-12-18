@@ -9,6 +9,7 @@ import com.pasteleriaPri.Pasteleria.exception.ImageStorageException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidClientDataException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidImageTypeException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidPriceException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
 import org.springframework.validation.BindException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -85,6 +86,9 @@ public final class ApiErrorMapper {
         }
         if (e instanceof ImageStorageException) {
             return build(HttpStatus.BAD_REQUEST, IMAGE_NOT_STORED, path);
+        }
+        if (e instanceof InvalidPriceException) {
+            return build(HttpStatus.BAD_REQUEST, e.getMessage(), path);
         }
         if (e instanceof InvalidProductDataException) {
             return build(HttpStatus.BAD_REQUEST, BAD_PRODUCT, path);

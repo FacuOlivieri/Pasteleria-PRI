@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.support.TestAuth;
@@ -109,7 +110,7 @@ public class RoutePermissionsIntTest {
 
     @Test
     void guestWriteToThePanelGoesToLoginWithoutOriginAndDoesNotRun() throws Exception {
-        Product p = productRepo.save(Product.builder().prodName("Keep").prodPrice(10.0).prodDescription("d").build());
+        Product p = productRepo.save(Product.builder().prodName("Keep").prodPrice(new BigDecimal("10.00")).prodDescription("d").build());
 
         MockHttpServletResponse r = mockMvc.perform(post("/pasteleria/admin/product/" + p.getIdProduct() + "/delete"))
                 .andReturn().getResponse();
@@ -143,7 +144,7 @@ public class RoutePermissionsIntTest {
 
     @Test
     void clientWriteToThePanelIsForbiddenAndDoesNotRun() throws Exception {
-        Product p = productRepo.save(Product.builder().prodName("Keep2").prodPrice(10.0).prodDescription("d").build());
+        Product p = productRepo.save(Product.builder().prodName("Keep2").prodPrice(new BigDecimal("10.00")).prodDescription("d").build());
 
         MockHttpServletResponse r = mockMvc.perform(post("/pasteleria/admin/product/" + p.getIdProduct() + "/delete")
                 .with(TestAuth.client())).andReturn().getResponse();

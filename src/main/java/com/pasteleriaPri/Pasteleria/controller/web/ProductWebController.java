@@ -1,7 +1,9 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.CartItemDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
+import com.pasteleriaPri.Pasteleria.helpers.Money;
 import com.pasteleriaPri.Pasteleria.service.ICartService;
 import com.pasteleriaPri.Pasteleria.service.IProductService;
 import com.pasteleriaPri.Pasteleria.service.IProductTypeService;
@@ -37,9 +39,11 @@ public class ProductWebController {
      */
     @GetMapping
     public String list(@RequestParam(required = false) Long typeId,
-                       @RequestParam(required = false) Double minPrice,
-                       @RequestParam(required = false) Double maxPrice,
+                       @RequestParam(required = false) BigDecimal minPrice,
+                       @RequestParam(required = false) BigDecimal maxPrice,
                        Model model) {
+        minPrice = Money.boundLimit(minPrice);
+        maxPrice = Money.boundLimit(maxPrice);
         model.addAttribute("products", productService.findAllByFilters(typeId, minPrice, maxPrice));
         model.addAttribute("productTypes", productTypeService.findAll());
         model.addAttribute("selectedTypeId", typeId);
@@ -62,7 +66,7 @@ public class ProductWebController {
     /**
      String builder, de esta manera unimos la URL cada variable que aplicamos al filtro
      */
-    private String buildReturnUrl(Long typeId, Double minPrice, Double maxPrice) {
+    private String buildReturnUrl(Long typeId, BigDecimal minPrice, BigDecimal maxPrice) {
         StringBuilder url = new StringBuilder("/pasteleria/product");
         String separator = "?";
 
@@ -71,11 +75,11 @@ public class ProductWebController {
             separator = "&";
         }
         if (minPrice != null) {
-            url.append(separator).append("minPrice=").append(minPrice);
+            url.append(separator).append("minPrice=").append(minPrice.toPlainString());
             separator = "&";
         }
         if (maxPrice != null) {
-            url.append(separator).append("maxPrice=").append(maxPrice);
+            url.append(separator).append("maxPrice=").append(maxPrice.toPlainString());
         }
         return url.toString();
     }

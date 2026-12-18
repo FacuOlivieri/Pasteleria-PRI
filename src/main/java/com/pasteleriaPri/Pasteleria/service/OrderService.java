@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
@@ -7,6 +8,7 @@ import com.pasteleriaPri.Pasteleria.entity.*;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
+import com.pasteleriaPri.Pasteleria.helpers.Money;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
 import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
@@ -56,7 +58,6 @@ public class OrderService implements IOrderService {
         validateLines(lines);
 
         List<OrderProductDetail> orderDetails = new ArrayList<>();
-        double total = 0.0;
         Order order = createNewOrder(orderRequestDTO, client);
 
         //Por cada producto que este en la request del Cliente, se crea la linea en la orden de la compra
@@ -66,9 +67,8 @@ public class OrderService implements IOrderService {
 
             //Calculo Subtotal del Producto. El precio sale SIEMPRE de la fila del
             //producto: lo unico que aporta la request es que producto y cuantos.
-            double unitPrice = product.getProdPrice();
-            double subtotal = unitPrice * productDetailDTO.getQuantityDTO();
-            total += subtotal;
+            BigDecimal unitPrice = product.getProdPrice();
+            BigDecimal subtotal = Money.lineSubtotal(unitPrice, productDetailDTO.getQuantityDTO());
 
             //Creacion de la linea del Producto
             OrderProductDetail detail = OrderProductDetail.builder()
@@ -83,7 +83,7 @@ public class OrderService implements IOrderService {
         }
 
         Payment payment = new Payment();
-        payment.setPaymentAmount(total);
+        payment.setPaymentAmount(Money.sum(orderDetails.stream().map(OrderProductDetail::getSubtotal).toList()));
 
         order.setOrderDetails(orderDetails);
         order.setPayment(payment);

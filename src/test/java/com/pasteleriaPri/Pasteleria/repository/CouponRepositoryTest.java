@@ -12,6 +12,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -46,7 +47,7 @@ class CouponRepositoryTest {
     }
 
     private Coupon save(String code, int usedCount, boolean active, LocalDate expiresOn) {
-        Coupon coupon = coupons.save(new Coupon(null, code, DiscountType.PERCENTAGE, 10.0, null,
+        Coupon coupon = coupons.save(new Coupon(null, code, DiscountType.PERCENTAGE, new BigDecimal("10.00"), null,
                 2, null, usedCount, expiresOn, active));
         savedCoupons.add(coupon);
         return coupon;

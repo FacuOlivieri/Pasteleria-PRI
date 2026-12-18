@@ -47,8 +47,7 @@ public class CouponRules {
     /**
      * Discount in money for a subtotal (RF-34, RF-35).
      * <ul>
-     *   <li>Compute in BigDecimal, converting each double with {@code BigDecimal.valueOf}.</li>
-     *   <li>Round the subtotal with {@link #money} before using it (a sum of doubles carries noise).</li>
+     *   <li>Exact BigDecimal arithmetic: the only rounding is the final one.</li>
      *   <li>PERCENTAGE: subtotal * value / 100.</li>
      *   <li>FIXED_AMOUNT: value.</li>
      *   <li>CAPPED_PERCENTAGE: the smaller of the percentage and the cap.</li>
@@ -59,15 +58,13 @@ public class CouponRules {
      * @param value percentage or fixed amount, depending on the type
      * @param cap   only used by CAPPED_PERCENTAGE, null otherwise
      */
-    public static double discount(DiscountType type, double value, Double cap, double subtotal) {
-        BigDecimal base = money(BigDecimal.valueOf(subtotal));
-        BigDecimal amount = BigDecimal.valueOf(value);
-        BigDecimal percentage = base.multiply(amount).movePointLeft(2);
+    public static BigDecimal discount(DiscountType type, BigDecimal value, BigDecimal cap, BigDecimal subtotal) {
+        BigDecimal percentage = subtotal.multiply(value).movePointLeft(2);
         BigDecimal result = switch (type) {
             case PERCENTAGE -> percentage;
-            case FIXED_AMOUNT -> amount;
-            case CAPPED_PERCENTAGE -> percentage.min(BigDecimal.valueOf(cap));
+            case FIXED_AMOUNT -> value;
+            case CAPPED_PERCENTAGE -> percentage.min(cap);
         };
-        return money(result).doubleValue();
+        return money(result);
     }
 }

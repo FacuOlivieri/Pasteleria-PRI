@@ -1,13 +1,20 @@
 package com.pasteleriaPri.Pasteleria.helpers;
 
+import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.LoginFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
+import com.pasteleriaPri.Pasteleria.entity.Cart;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.Order;
+import com.pasteleriaPri.Pasteleria.entity.Product;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.math.BigDecimal;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -86,5 +93,35 @@ class MapperTest {
         LoginFormDTO dto = LoginFormDTO.builder().emailDTO("a@b.com").passwordDTO(SECRET).build();
 
         assertFalse(dto.toString().contains(SECRET));
+    }
+
+    private Product productPriced(String price) {
+        Product product = new Product();
+        product.setProdPrice(price == null ? null : new BigDecimal(price));
+        return product;
+    }
+
+    private CartDTO cartOf(Product... products) {
+        return Mapper.toCartDTO(new Cart(List.of(products), List.of()));
+    }
+
+    @Test
+    void toCartDTOAddsDecimalPricesExactly() {
+        CartDTO cart = cartOf(productPriced("0.10"), productPriced("0.20"));
+
+        assertThat(cart.getTotalDTO()).isEqualTo(new BigDecimal("0.30"));
+    }
+
+    @Test
+    void toCartDTOGivesZeroForAProductWithoutPrice() {
+        CartDTO cart = cartOf(productPriced(null));
+
+        assertThat(cart.getItemsDTO().get(0).getSubtotalDTO()).isEqualTo(new BigDecimal("0.00"));
+        assertThat(cart.getTotalDTO()).isEqualTo(new BigDecimal("0.00"));
+    }
+
+    @Test
+    void toCartDTOGivesZeroWithScaleTwoWhenEmpty() {
+        assertThat(cartOf().getTotalDTO()).isEqualTo(new BigDecimal("0.00"));
     }
 }

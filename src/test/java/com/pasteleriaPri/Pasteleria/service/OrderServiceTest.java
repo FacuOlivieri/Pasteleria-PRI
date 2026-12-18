@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
@@ -26,6 +27,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -61,7 +63,7 @@ public class OrderServiceTest {
      */
     @Test
     void priceComesFromTheProductRowNotTheRequest() {
-        Product product = product(1L, "Torta Violeta", 18500.0);
+        Product product = product(1L, "Torta Violeta", new BigDecimal("18500.00"));
         when(productRepoMock.findById(1L)).thenReturn(Optional.of(product));
         when(orderRepoMock.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
 
@@ -71,9 +73,27 @@ public class OrderServiceTest {
         Order saved = orderCaptor.getValue();
         OrderProductDetail detail = saved.getOrderDetails().get(0);
 
-        assertEquals(18500.0, detail.getUnitPrice());
-        assertEquals(37000.0, detail.getSubtotal());
-        assertEquals(37000.0, saved.getPayment().getPaymentAmount());
+        assertThat(detail.getUnitPrice()).isEqualByComparingTo("18500.00");
+        assertThat(detail.getSubtotal()).isEqualByComparingTo("37000.00");
+        assertThat(saved.getPayment().getPaymentAmount()).isEqualByComparingTo("37000.00");
+    }
+
+    /** 0.10 + 0.20 is exactly 0.30, and each line keeps the price of its product (spec 012). */
+    @Test
+    void amountsAreExactAndTheTotalIsTheSumOfTheSubtotals() {
+        when(productRepoMock.findById(1L)).thenReturn(Optional.of(product(1L, "Alfajor", new BigDecimal("0.10"))));
+        when(productRepoMock.findById(2L)).thenReturn(Optional.of(product(2L, "Masa", new BigDecimal("0.20"))));
+        when(orderRepoMock.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
+
+        orderService.createOrder(guestRequest(line(1L, 1), line(2L, 1)));
+
+        verify(orderRepoMock).save(orderCaptor.capture());
+        Order saved = orderCaptor.getValue();
+        assertThat(saved.getOrderDetails()).extracting(OrderProductDetail::getUnitPrice)
+                .containsExactly(new BigDecimal("0.10"), new BigDecimal("0.20"));
+        assertThat(saved.getOrderDetails()).extracting(OrderProductDetail::getSubtotal)
+                .containsExactly(new BigDecimal("0.10"), new BigDecimal("0.20"));
+        assertThat(saved.getPayment().getPaymentAmount()).isEqualTo(new BigDecimal("0.30"));
     }
 
     private static final String NO_LINES = "El pedido necesita al menos un producto.";
@@ -84,7 +104,7 @@ public class OrderServiceTest {
     private void assertInvalidLine(Long productId, Integer quantity, String message) {
         if (productId != null) {
             lenient().when(productRepoMock.findById(productId))
-                    .thenReturn(Optional.of(product(productId, "Torta Violeta", 18500.0)));
+                    .thenReturn(Optional.of(product(productId, "Torta Violeta", new BigDecimal("18500.00"))));
         }
 
         InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
@@ -190,7 +210,7 @@ public class OrderServiceTest {
     /** Guest checkout: no client id means the order is saved with no client. */
     @Test
     void guestOrderIsSavedWithoutAClient() {
-        when(productRepoMock.findById(1L)).thenReturn(Optional.of(product(1L, "Torta Violeta", 18500.0)));
+        when(productRepoMock.findById(1L)).thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
         when(orderRepoMock.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
 
         orderService.createOrder(guestRequest(line(1L, 1)));
@@ -205,7 +225,7 @@ public class OrderServiceTest {
     void signedInOrderKeepsItsClient() {
         Client client = Client.builder().idClient(7L).email("facu@example.com").build();
         when(clientRepoMock.findById(7L)).thenReturn(Optional.of(client));
-        when(productRepoMock.findById(1L)).thenReturn(Optional.of(product(1L, "Torta Violeta", 18500.0)));
+        when(productRepoMock.findById(1L)).thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
         when(orderRepoMock.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
 
         OrderRequestDTO request = OrderRequestDTO.builder()
@@ -277,7 +297,7 @@ public class OrderServiceTest {
                 .build();
     }
 
-    private Product product(Long id, String name, Double price) {
+    private Product product(Long id, String name, BigDecimal price) {
         return Product.builder()
                 .idProduct(id)
                 .prodName(name)

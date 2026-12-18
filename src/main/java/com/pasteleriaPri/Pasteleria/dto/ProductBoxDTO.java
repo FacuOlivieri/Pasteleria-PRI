@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.dto;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.entity.BoxSize;
 import com.pasteleriaPri.Pasteleria.entity.BoxType;
 import lombok.AllArgsConstructor;
@@ -15,7 +16,7 @@ import java.util.List;
 @Data
 public class ProductBoxDTO {
 
-    private Double totalPriceDTO;
+    private BigDecimal totalPriceDTO;
     private BoxType boxTypeDTO;
     private BoxSize boxSizeDTO;
     private List<ProductDTO> productsDTO;

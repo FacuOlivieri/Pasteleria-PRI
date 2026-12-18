@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.dto.CartItemDTO;
 import com.pasteleriaPri.Pasteleria.dto.CheckoutFormDTO;
@@ -134,7 +135,7 @@ public class CheckoutServiceTest {
                 .itemsDTO(List.of(CartItemDTO.builder()
                         .productDTO(ProductDTO.builder().idProductDTO(1L).build())
                         .quantityDTO(1)
-                        .subtotalDTO(18500.0)
+                        .subtotalDTO(new BigDecimal("18500.00"))
                         .build()))
                 .build();
     }
