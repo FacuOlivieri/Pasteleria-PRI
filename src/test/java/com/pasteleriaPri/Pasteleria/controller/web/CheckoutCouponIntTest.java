@@ -305,4 +305,16 @@ class CheckoutCouponIntTest {
         assertThat(orderService.count()).isEqualTo(orders + 1);
         assertThat(reload(coupon).getUsedCount()).isEqualTo(1);
     }
+
+    @Test
+    void theDiscountNowCoversTheTotalWhenConfirming() throws Exception {
+        coupon("CUBRE1", "5000.00");
+        assertThat(apply("CUBRE1")).contains("Descuento (CUBRE1)");
+        product.setProdPrice(new BigDecimal("4000.00"));
+        products.save(product);
+        long orders = orderService.count();
+
+        assertThat(html(send(CHECKOUT, "CUBRE1", "CUBRE1").with(auth))).contains(CouponRules.COVERS_TOTAL);
+        assertThat(orderService.count()).isEqualTo(orders);
+    }
 }

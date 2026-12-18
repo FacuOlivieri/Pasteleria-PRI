@@ -110,6 +110,7 @@ class CouponConcurrencyIntTest {
 
     /** Releases every order at once and checks that nothing partial was left by the losers. */
     private void race(List<Client> buyers, int winners, String rejection) throws Exception {
+        int previous = coupons.findById(coupon.getIdCoupon()).orElseThrow().getUsedCount();
         long payments = count("payments");
         long lines = count("order_detail_products");
         ExecutorService pool = Executors.newFixedThreadPool(buyers.size());
@@ -136,9 +137,9 @@ class CouponConcurrencyIntTest {
 
         assertThat(results).filteredOn("OK"::equals).hasSize(winners);
         assertThat(results).filteredOn(r -> !r.equals("OK")).hasSize(buyers.size() - winners).containsOnly(rejection);
-        assertThat(coupons.findById(coupon.getIdCoupon()).orElseThrow().getUsedCount()).isEqualTo(winners);
+        assertThat(coupons.findById(coupon.getIdCoupon()).orElseThrow().getUsedCount()).isEqualTo(previous + winners);
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM orders WHERE coupon_code = ?", Integer.class,
-                coupon.getCode())).isEqualTo(winners);
+                coupon.getCode())).isEqualTo(previous + winners);
         assertThat(count("payments") - payments).isEqualTo(winners);
         assertThat(count("order_detail_products") - lines).isEqualTo(winners);
     }
@@ -210,5 +211,17 @@ class CouponConcurrencyIntTest {
             pool.shutdownNow();
         }
         assertThat(coupons.findById(coupon.getIdCoupon()).orElseThrow().getUsedCount()).isZero();
+    }
+
+    /** The usage row already exists, so the order has read it before locking it. */
+    @RepeatedTest(5)
+    void sameClientTwiceForTheirLastUseAfterAnEarlierOne() throws Exception {
+        given(5, 2);
+        Client client = client();
+        assertThat(order(client)).isEqualTo("OK");
+
+        race(List.of(client, client), 1, CouponRules.CLIENT_EXHAUSTED);
+
+        assertThat(usesOf(client)).isEqualTo(2);
     }
 }
