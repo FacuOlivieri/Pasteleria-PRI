@@ -107,7 +107,22 @@ public class CouponService implements ICouponService {
             throw new CouponRejectedException(CouponRules.rejection(coupon, uses, subtotal, today)
                     .orElse(CouponRules.EXHAUSTED));
         }
+        if (coupon.getPerClientLimit() != null) {
+            countClientUse(coupon, clientId);
+        }
         return priced(coupon, subtotal);
+    }
+
+    // Always after incrementUsage: that UPDATE holds the coupon row, so only one order gets here at a time.
+    private void countClientUse(Coupon coupon, Long clientId) {
+        CouponClientUsage usage = usageRepository.lockUsage(coupon.getIdCoupon(), clientId).orElse(null);
+        if (usage == null) {
+            usageRepository.save(new CouponClientUsage(null, coupon, clientId, 1));
+        } else if (usage.getUses() >= coupon.getPerClientLimit()) {
+            throw new CouponRejectedException(CouponRules.CLIENT_EXHAUSTED);
+        } else {
+            usage.setUses(usage.getUses() + 1);
+        }
     }
 
     private Coupon findByCode(String code) {

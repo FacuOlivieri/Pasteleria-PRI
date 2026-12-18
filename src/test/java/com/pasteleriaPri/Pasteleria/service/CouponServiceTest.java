@@ -4,6 +4,7 @@ import com.pasteleriaPri.Pasteleria.dto.CouponDTO;
 import com.pasteleriaPri.Pasteleria.dto.CouponFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.CouponPreviewDTO;
 import com.pasteleriaPri.Pasteleria.entity.Coupon;
+import com.pasteleriaPri.Pasteleria.entity.CouponClientUsage;
 import com.pasteleriaPri.Pasteleria.entity.DiscountType;
 import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidCouponDataException;
@@ -17,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -34,6 +36,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -242,5 +245,58 @@ class CouponServiceTest {
     @Test
     void rereadWithoutAReasonMeansExhausted() {
         assertRereadGives(coupon -> { }, CouponRules.EXHAUSTED);
+    }
+
+    private Coupon perClient(int limit) {
+        Coupon coupon = found(capped());
+        coupon.setPerClientLimit(limit);
+        when(couponRepository.incrementUsage(7L, TODAY)).thenReturn(1);
+        return coupon;
+    }
+
+    @Test
+    void withoutAClientLimitTheUsageTableIsNotWritten() {
+        found(capped());
+        when(couponRepository.incrementUsage(7L, TODAY)).thenReturn(1);
+
+        couponService.redeem("VERANO20", 3L, SUBTOTAL, TODAY);
+
+        verify(usageRepository, never()).lockUsage(anyLong(), anyLong());
+        verify(usageRepository, never()).save(any());
+    }
+
+    @Test
+    void theFirstUseOfAClientCreatesItsRowAfterCountingTheTotal() {
+        Coupon coupon = perClient(2);
+
+        couponService.redeem("VERANO20", 3L, SUBTOTAL, TODAY);
+
+        ArgumentCaptor<CouponClientUsage> usage = ArgumentCaptor.forClass(CouponClientUsage.class);
+        InOrder order = inOrder(couponRepository, usageRepository);
+        order.verify(couponRepository).incrementUsage(7L, TODAY);
+        order.verify(usageRepository).lockUsage(7L, 3L);
+        order.verify(usageRepository).save(usage.capture());
+        assertThat(usage.getValue().getCoupon()).isSameAs(coupon);
+        assertThat(usage.getValue().getClientId()).isEqualTo(3L);
+        assertThat(usage.getValue().getUses()).isEqualTo(1);
+    }
+
+    @Test
+    void anotherUseOfAClientIsAdded() {
+        Coupon coupon = perClient(2);
+        CouponClientUsage usage = new CouponClientUsage(1L, coupon, 3L, 1);
+        when(usageRepository.lockUsage(7L, 3L)).thenReturn(Optional.of(usage));
+
+        couponService.redeem("VERANO20", 3L, SUBTOTAL, TODAY);
+
+        assertThat(usage.getUses()).isEqualTo(2);
+    }
+
+    @Test
+    void theLockedRowDecidesTheClientLimit() {
+        Coupon coupon = perClient(1);
+        when(usageRepository.lockUsage(7L, 3L)).thenReturn(Optional.of(new CouponClientUsage(1L, coupon, 3L, 1)));
+
+        assertRejected(() -> couponService.redeem("VERANO20", 3L, SUBTOTAL, TODAY), CouponRules.CLIENT_EXHAUSTED);
     }
 }
