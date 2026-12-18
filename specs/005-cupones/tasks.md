@@ -10,30 +10,32 @@ Reglas para cada tarea: tests primero y en rojo (TDD estricto), después el cód
 [x] **T1. Entidades, repositorios y cálculo del descuento.** RF-3, RF-5, RF-24, RF-34, RF-35
   - Crear `DiscountType`, `Coupon`, `CouponClientUsage` (`clientId` como `Long`, sin FK; restricción única cupón + cliente), `CouponRepository` (con `incrementUsage(id, today)`: `@Modifying(flushAutomatically = true)` sin `clearAutomatically` + `@Transactional`, como `ClientRepository`, y condiciones de activo, vencimiento y usos) y `CouponClientUsageRepository` (lectura normal + `lockUsage` con `PESSIMISTIC_WRITE`). En `CouponRules`: constantes de mensajes, `normalizeCode`, `hasValidCodeFormat`, `money` y `discount` (`BigDecimal`, `HALF_UP`).
   - Hecho cuando: `./mvnw test -Dtest=CouponRulesTest` pasa con: " verano20 " → "VERANO20", null → ""; formato con 3/4/20/21 caracteres, espacio interno, "ñ", "á" y símbolos; `money(100.555)` = 100.56; los ejemplos de descuento de la spec (20 % tope 5.000 sobre 40.000 → 5.000, sobre 10.000 → 2.000; fijo 5.000; 99 % de 0,01 → 0,01; 0,005 → 0,01). El contexto arranca con las tablas nuevas (`PasteleriaApplicationTests` en verde) y la suite completa sigue en verde.
-  - Integración con la spec 012 (después de T1): `Coupon.discountValue/maxDiscount` pasan a `BigDecimal` con `@Column(precision, scale)` (valores según la duda 2 del plan) y `CouponRules.discount(DiscountType, BigDecimal value, BigDecimal cap, BigDecimal subtotal)` devuelve `BigDecimal` con escala 2, sin `valueOf` ni `doubleValue`; `money` (`HALF_UP`) se queda. Los tests de `CouponRulesTest` usan `new BigDecimal("...")` y `isEqualByComparingTo`, y siguen pasando los mismos ejemplos.
+  - Integración con la spec 012 (hecha, commit 4b43cfc): `Coupon.discountValue/maxDiscount` son `BigDecimal` `@Column(precision = 10, scale = 2)` (confirmado, decisión 12 del plan) y `CouponRules.discount(DiscountType, BigDecimal value, BigDecimal cap, BigDecimal subtotal)` devuelve `BigDecimal` con escala 2, sin `valueOf` ni `doubleValue`. Los tests de `CouponRulesTest` usan `new BigDecimal("...")` y `isEqualByComparingTo`.
+  - Corrección por el cambio de spec del 2026-12-18: `money` (`HALF_UP`) ya **no** sirve para RF-3 (el monto fijo y el tope no se redondean al guardar: se validan con RF-47 a RF-50). `money(100.555)` = 100.56 sigue valiendo, pero como prueba del redondeo del descuento (RF-35), no de RF-3. RF-3 de esta tarea queda cubierto solo por `normalizeCode`.
 
-[ ] **T2. Validación del alta.** RF-4, RF-5, RF-6, RF-7, RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14, RF-45, RF-46
-  - `CouponRules.validateCreation(form, codeTaken, today)` con `CouponFormDTO` (todo `String`), `parseType`, `parseDecimal` (`new BigDecimal(texto.trim())`, punto decimal como en la 012; comparaciones con `compareTo`), `parsePositiveInt` y `parseDate`, en el orden de RF-14. Monto fijo y tope se redondean con `money` (RF-3), no con `Validator.priceError` ni `Money.normalize` de la 012 (duda 1 del plan).
-  - Hecho cuando: `./mvnw test -Dtest=CouponRulesTest` pasa con `today = 2026-12-15` fijo, con un caso por mensaje y además: RF-4 sin RF-5; porcentaje 0.5/1/12.5/99/99.5/100/"abc"; monto 0, 0.004 y 0.01; tope 0.004; límites "0", "-1", "2.5", "abc" y vacío; límite por cliente igual al total (válido) y mayor (RF-12); vencimiento hoy (válido), ayer (RF-13), "abc" y "2026-13-40" (RF-46, sin RF-13); tipo vacío u "OTRO" (solo RF-45, sin RF-7 a RF-9); tope ignorado con otro tipo; un formulario con todo mal devuelve todos los mensajes en el orden de RF-14.
+[ ] **T2. Validación del alta.** RF-4, RF-5, RF-6, RF-7, RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14, RF-45, RF-46, RF-47, RF-48, RF-49, RF-50, RF-51, RF-52
+  - `Money.MAX_AMOUNT` (`99999999.99`) y `Money.hasAtMostTwoDecimals` (`stripTrailingZeros().scale() <= 2`), sacados de `Validator.priceError`, que pasa a usarlos sin cambiar mensajes ni orden (decisión 12 del plan).
+  - `CouponRules.validateCreation(form, codeTaken, today)` con `CouponFormDTO` (todo `String`), `parseType`, `parseDecimal` (`new BigDecimal(texto.trim())`, punto decimal como en la 012; comparaciones con `compareTo`, sin redondear), `amountError` (positivo → decimales → máximo, como `priceError`), `parsePositiveInt` y `parseDate`, en el orden de RF-14. Nada llama a `money` ni a `setScale` antes de validar.
+  - Hecho cuando: `./mvnw test -Dtest=MoneyTest,ValidatorTest` pasa (`hasAtMostTwoDecimals`: "10.500" sí, "0.001" no, "1e999999999" sí; `ValidatorTest` sin cambios) y `./mvnw test -Dtest=CouponRulesTest` pasa con `today = 2026-12-15` fijo, con un caso por mensaje y además: RF-4 sin RF-5; porcentaje 0.5/1/12.5/12.25/12.500/99/99.001/99.5/100/"abc" (RF-7) y 12.345 (RF-51); monto 0 y -1 (RF-8), 0.004, 100.555 y 100000000.001 (RF-47), 100000000.00 y 1e999999999 (RF-48), 0.01, 10.500 y 99999999.99 válidos; tope con los mismos casos (RF-9, RF-49, RF-50); tope con 3 decimales y otro tipo → ignorado; límites "0", "-1", "2.5", "abc" y vacío; límite por cliente igual al total (válido) y mayor (RF-12); vencimiento hoy (válido), ayer (RF-13), "abc" y "2026-13-40" (RF-46, sin RF-13); tipo vacío u "OTRO" (solo RF-45, sin RF-7 a RF-9 ni RF-47 a RF-51); tope ignorado con otro tipo; un formulario con todo mal devuelve todos los mensajes en el orden de RF-14.
 
 [ ] **T3. Reglas de rechazo, estado del listado y comparación de códigos.** RF-16, RF-26, RF-27, RF-28, RF-29, RF-30, RF-31, RF-44
   - `CouponRules.isExpired`, `rejection(coupon, clientUses, subtotal, today)`, `statusLabel` y `sameCode`.
   - Hecho cuando: `./mvnw test -Dtest=CouponRulesTest` pasa con: cada motivo por separado (null/inactivo → RF-26; vencido el día siguiente y no el mismo día → RF-27; agotado → RF-28; límite del cliente → RF-29; fijo igual o mayor al subtotal → RF-30, y fijo 5.000 sobre 5.000,01 aceptado); combinaciones en el orden de RF-31 (desactivado + vencido → RF-26; agotado + límite del cliente → RF-28); `statusLabel` "Activo"/"Desactivado"/"Vencido" (vencido gana); `sameCode` (" verano20 " = "VERANO20", null = "", "" ≠ "VERANO20", "A" ≠ "B").
 
-[ ] **T4. Servicio del panel.** RF-3, RF-6, RF-15, RF-16, RF-18, RF-19, RF-20
+[ ] **T4. Servicio del panel.** RF-3, RF-6, RF-15, RF-16, RF-18, RF-19, RF-20, RF-47, RF-52
   - `ICouponService`/`CouponService` (`@Transactional`, `@Autowired` de campo): `create`, `findAll`, `activate`, `deactivate`; `InvalidCouponDataException`; `CouponDTO` y `Mapper.toCouponDTO(coupon, statusLabel)`.
-  - Hecho cuando: `./mvnw test -Dtest=CouponServiceTest` pasa con: alta guardada en mayúsculas, activa, `usedCount = 0`, monto fijo y tope redondeados y porcentaje con sus decimales (captor); `existsByCode` no se consulta con formato inválido; código tomado → RF-6; `DataIntegrityViolationException` al guardar → RF-6; listado del más nuevo al más viejo con su etiqueta; activar/desactivar cambian el interruptor; id inexistente → `NotFoundException`; no hay métodos para editar ni borrar.
+  - Hecho cuando: `./mvnw test -Dtest=CouponServiceTest` pasa con: alta guardada en mayúsculas, activa, `usedCount = 0`, y porcentaje, monto fijo y tope con su valor exacto pasado por `Money.normalize` (`10.500` → `10.50`, captor, `isEqualByComparingTo`); un monto con 3 decimales → `InvalidCouponDataException` con RF-47 y `save` no se llama; `existsByCode` no se consulta con formato inválido; código tomado → RF-6; `DataIntegrityViolationException` al guardar → RF-6; listado del más nuevo al más viejo con su etiqueta; activar/desactivar cambian el interruptor; id inexistente → `NotFoundException`; no hay métodos para editar ni borrar.
 
-[ ] **T5. Panel: formulario de alta y permisos.** RF-1, RF-2, RF-4, RF-5, RF-6, RF-7, RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14, RF-15, RF-45, RF-46, RNF-4
+[ ] **T5. Panel: formulario de alta y permisos.** RF-1, RF-2, RF-4, RF-5, RF-6, RF-7, RF-8, RF-9, RF-10, RF-11, RF-12, RF-13, RF-14, RF-15, RF-45, RF-46, RF-47, RF-48, RF-49, RF-50, RF-51, RNF-4
   - `AdminCouponWebController` (`GET /pasteleria/admin/coupon/new`, `POST /pasteleria/admin/coupon`) y `admin/coupon-form.html` (campos con `<label for>`, lista de errores con `role="alert"`, valores conservados). `RouteAccess` no se toca.
-  - Hecho cuando: `./mvnw test -Dtest=AdminCouponIntTest` pasa con: el formulario trae los siete campos; un alta correcta redirige al listado con el aviso "Cupón creado."; un alta con errores devuelve la página con todos los mensajes en orden y los `value` escritos; "verano20" con "VERANO20" ya existente → RF-6; tipo manipulado → RF-45; fecha ilegible → RF-46; CLIENT → 403, invitado → login, `noRole()` → 403 (GET y POST); POST sin CSRF → 403. Además se agrega la ruta a `RoutePermissionsIntTest` y pasa.
+  - Hecho cuando: `./mvnw test -Dtest=AdminCouponIntTest` pasa con: el formulario trae los siete campos; un alta correcta redirige al listado con el aviso "Cupón creado."; un alta con errores devuelve la página con todos los mensajes en orden y los `value` escritos; "verano20" con "VERANO20" ya existente → RF-6; tipo manipulado → RF-45; fecha ilegible → RF-46; monto "100.555" → "El monto fijo no puede tener más de 2 decimales." con "100.555" conservado en el `input` y ningún cupón guardado; CLIENT → 403, invitado → login, `noRole()` → 403 (GET y POST); POST sin CSRF → 403. Además se agrega la ruta a `RoutePermissionsIntTest` y pasa.
 
 [ ] **T6. Panel: listado, activar, desactivar y tarjeta del dashboard.** RF-1, RF-15, RF-16, RF-17, RF-18, RF-19, RF-20, RNF-2, RNF-4
   - `GET /pasteleria/admin/coupon`, `POST .../{id}/deactivate` y `.../{id}/activate`; `admin/coupon-list.html`; tarjeta "Cupones" en `admin/dashboard.html`.
   - Hecho cuando: `./mvnw test -Dtest=AdminCouponIntTest` pasa con: sin cupones → "Todavía no hay cupones."; las columnas de RF-16 con montos en formato "$ 5.000,00", el estado "Vencido" de un cupón guardado con fecha pasada y "—" donde no hay valor; desactivar → "Cupón desactivado." y estado "Desactivado"; activar → "Cupón activado."; no existen `/edit` ni `/delete` (404 o 405); el dashboard enlaza a `/pasteleria/admin/coupon`.
 
-[ ] **Cierre del Bloque A.** RF-1 a RF-20, RF-45, RF-46
-  - Hecho cuando: `./mvnw test` completo en verde; el reviewer valida RF por RF el bloque (RF-1 a RF-20, RF-45, RF-46 y RNF-2/RNF-4 en el panel) sin hallazgos bloqueantes; revisión rápida en el navegador del panel (perfil `dev`, cuenta admin del seeder); commit de cierre del bloque.
+[ ] **Cierre del Bloque A.** RF-1 a RF-20, RF-45 a RF-52
+  - Hecho cuando: `./mvnw test` completo en verde; el reviewer valida RF por RF el bloque (RF-1 a RF-20, RF-45 a RF-52 y RNF-2/RNF-4 en el panel) sin hallazgos bloqueantes; revisión rápida en el navegador del panel (perfil `dev`, cuenta admin del seeder); commit de cierre del bloque.
 
 ## Bloque B — Checkout y pedido
 
@@ -97,7 +99,7 @@ Con `.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev` (H2) y, si está
 |---|---|
 | RF-1 | T5, T6 |
 | RF-2 | T5 |
-| RF-3 | T1, T4 |
+| RF-3 | T1 (solo el código), T4 |
 | RF-4 | T2, T5 |
 | RF-5 | T1, T2, T5 |
 | RF-6 | T2, T4, T5 |
@@ -141,6 +143,12 @@ Con `.\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=dev` (H2) y, si está
 | RF-44 | T3, T11b |
 | RF-45 | T2, T5 |
 | RF-46 | T2, T5 |
+| RF-47 | T2, T4, T5 |
+| RF-48 | T2, T5 |
+| RF-49 | T2, T5 |
+| RF-50 | T2, T5 |
+| RF-51 | T2, T5 |
+| RF-52 | T2, T4 |
 | RNF-1 | T9 |
 | RNF-2 | T6, T10b, T12 |
 | RNF-3 | T10a, T11a |

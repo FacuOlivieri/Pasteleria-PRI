@@ -51,21 +51,29 @@ Esta spec no cambia cómo se calculan los precios de los productos, ni los estad
 ### Alta de cupones (administración)
 - RF-1: EL SISTEMA permite solo a la administración crear, ver, activar y desactivar cupones.
 - RF-2: CUANDO la administración crea un cupón, EL SISTEMA pide: código, tipo de descuento (porcentaje, monto fijo o porcentaje con tope), valor (porcentaje o monto), tope (solo para porcentaje con tope), límite total de usos (obligatorio), límite de usos por cliente (opcional) y fecha de vencimiento (opcional).
-- RF-3: CUANDO la administración crea un cupón, EL SISTEMA guarda el código sin espacios al principio ni al final y en mayúsculas, guarda el monto fijo y el tope redondeados a 2 decimales (mitad hacia arriba) sin mostrar ningún mensaje por el redondeo, y lo deja activo.
+- RF-3: CUANDO la administración crea un cupón, EL SISTEMA guarda el código sin espacios al principio ni al final y en mayúsculas, guarda el porcentaje, el monto fijo y el tope con su valor exacto (sin redondear; ver RF-47 a RF-52), y lo deja activo.
 - RF-4: SI el código está vacío, ENTONCES EL SISTEMA no crea el cupón y muestra "El código es obligatorio.".
 - RF-5: SI el código no tiene entre 4 y 20 caracteres, o tiene caracteres que no son letras sin acento o números, ENTONCES EL SISTEMA no crea el cupón y muestra "El código debe tener entre 4 y 20 letras o números, sin espacios ni símbolos.".
 - RF-6: SI ya existe un cupón con el mismo código (sin distinguir mayúsculas), ENTONCES EL SISTEMA no crea el cupón y muestra "Ya existe un cupón con ese código.".
-- RF-7: SI el tipo es porcentaje o porcentaje con tope y el porcentaje no es un número (se admiten decimales, por ejemplo 12,5) entre 1 y 99, ambos incluidos, ENTONCES EL SISTEMA no crea el cupón y muestra "El porcentaje debe ser un número entre 1 y 99.".
-- RF-8: SI el tipo es monto fijo y el monto, redondeado a 2 decimales (mitad hacia arriba), no es mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El monto del descuento debe ser mayor a 0.".
-- RF-9: SI el tipo es porcentaje con tope y el tope, redondeado a 2 decimales (mitad hacia arriba), no es mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El tope debe ser mayor a 0.".
+- RF-7: SI el tipo es porcentaje o porcentaje con tope y el porcentaje no es un número entre 1 y 99, ambos incluidos (se admiten hasta 2 decimales, por ejemplo 12,5 o 12,25; ver RF-51), ENTONCES EL SISTEMA no crea el cupón y muestra "El porcentaje debe ser un número entre 1 y 99.".
+- RF-8: SI el tipo es monto fijo y el monto falta, no es un número o no es mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El monto del descuento debe ser mayor a 0.". No se redondea antes de comparar.
+- RF-9: SI el tipo es porcentaje con tope y el tope falta, no es un número o no es mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El tope debe ser mayor a 0.". No se redondea antes de comparar.
 - RF-10: SI el límite total de usos no es un número entero mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El límite de usos debe ser un número entero mayor a 0.".
 - RF-11: SI se indica un límite por cliente y no es un número entero mayor a 0, ENTONCES EL SISTEMA no crea el cupón y muestra "El límite de usos por cliente debe ser un número entero mayor a 0.".
 - RF-12: SI el límite por cliente es mayor que el límite total, ENTONCES EL SISTEMA no crea el cupón y muestra "El límite por cliente no puede ser mayor que el límite total.".
 - RF-13: SI la fecha de vencimiento es anterior a hoy, ENTONCES EL SISTEMA no crea el cupón y muestra "La fecha de vencimiento no puede ser anterior a hoy.".
-- RF-45: SI el tipo de descuento falta o no es uno de los tres tipos, ENTONCES EL SISTEMA no crea el cupón y muestra "Elegí un tipo de descuento." (en ese caso no se muestran RF-7, RF-8 ni RF-9, porque dependen del tipo).
+- RF-45: SI el tipo de descuento falta o no es uno de los tres tipos, ENTONCES EL SISTEMA no crea el cupón y muestra "Elegí un tipo de descuento." (en ese caso no se muestran RF-7, RF-8, RF-9 ni RF-47 a RF-51, porque dependen del tipo).
 - RF-46: SI se indica una fecha de vencimiento que no es una fecha válida, ENTONCES EL SISTEMA no crea el cupón y muestra "La fecha de vencimiento no es válida." (en ese caso no se muestra RF-13).
-- RF-14: SI la creación falla por cualquiera de RF-4 a RF-13, RF-45 o RF-46, ENTONCES EL SISTEMA conserva lo que la administración ya escribió y muestra todos los mensajes que correspondan a la vez, en este orden: código (RF-4, RF-5 o RF-6), tipo (RF-45), porcentaje o monto (RF-7 o RF-8), tope (RF-9), límite total (RF-10), límite por cliente (RF-11 o RF-12), fecha de vencimiento (RF-46 o RF-13).
+- RF-14: SI la creación falla por cualquiera de RF-4 a RF-13, RF-45, RF-46 o RF-47 a RF-51, ENTONCES EL SISTEMA conserva lo que la administración ya escribió y muestra todos los mensajes que correspondan a la vez, como máximo uno por campo, en este orden: código (RF-4, RF-5 o RF-6), tipo (RF-45), porcentaje o monto (porcentaje: RF-7 o RF-51; monto fijo: RF-8, RF-47 o RF-48), tope (RF-9, RF-49 o RF-50), límite total (RF-10), límite por cliente (RF-11 o RF-12), fecha de vencimiento (RF-46 o RF-13). Dentro de un campo se muestra el primero que falla en el orden indicado entre paréntesis.
 - RF-15: CUANDO el cupón se crea bien, EL SISTEMA muestra "Cupón creado." y lo incluye en el listado de cupones.
+
+### Precisión de los montos del cupón (mismas reglas que el precio de la spec 012)
+- RF-47: SI el tipo es monto fijo y el monto tiene más de 2 decimales, ENTONCES EL SISTEMA no crea el cupón y muestra "El monto fijo no puede tener más de 2 decimales.". No se redondea.
+- RF-48: SI el tipo es monto fijo y el monto supera 99.999.999,99, ENTONCES EL SISTEMA no crea el cupón y muestra "El monto fijo no puede superar $ 99.999.999,99.".
+- RF-49: SI el tipo es porcentaje con tope y el tope tiene más de 2 decimales, ENTONCES EL SISTEMA no crea el cupón y muestra "El tope no puede tener más de 2 decimales.". No se redondea.
+- RF-50: SI el tipo es porcentaje con tope y el tope supera 99.999.999,99, ENTONCES EL SISTEMA no crea el cupón y muestra "El tope no puede superar $ 99.999.999,99.".
+- RF-51: SI el tipo es porcentaje o porcentaje con tope, el porcentaje está entre 1 y 99 y tiene más de 2 decimales, ENTONCES EL SISTEMA no crea el cupón y muestra "El porcentaje no puede tener más de 2 decimales.". No se redondea.
+- RF-52: EL SISTEMA no cuenta los ceros finales como decimales en el porcentaje, el monto fijo y el tope (10,500 tiene un decimal y es válido), igual que en el precio de la spec 012.
 
 ### Listado, activar y desactivar (administración)
 - RF-16: EL SISTEMA muestra a la administración un listado de cupones con: código, tipo, valor, tope (si tiene), usos hechos, límite total, límite por cliente (si tiene), fecha de vencimiento (si tiene) y si está activo, desactivado o vencido.
@@ -128,8 +136,10 @@ Esta spec no cambia cómo se calculan los precios de los productos, ni los estad
 - **Doble clic en la misma sesión cuando el primero ya terminó**: los dos envíos comparten el carrito. Si el segundo llega cuando el primero ya guardó el pedido y vació el carrito, el segundo no llega a comprobar el cupón y ve el mensaje de carrito vacío que ya existe ("Tu carrito está vacío, no hay nada que confirmar."). Sigue habiendo un solo pedido y el contador queda igual al límite. El mensaje de RF-43 se ve cuando los dos envíos llegan a la comprobación del cupón.
 - **Código escrito sin apretar "Aplicar"**: al confirmar no se crea el pedido; se aplica ese código y se muestra el desglose o el mensaje, y la persona confirma de nuevo (RF-44). Lo mismo si cambió el código aplicado por otro, o si borró el campo con un cupón aplicado (en ese caso se quita el cupón). " verano20 " con VERANO20 aplicado es el mismo código: se confirma normalmente.
 - **Invitado que escribe un código y confirma**: se aplica RF-23 (no RF-44).
-- **Porcentaje con decimales**: 12,5 % es válido; 0,5 % y 99,5 % no (RF-7).
-- **Montos con más de 2 decimales**: un monto fijo o un tope de 100,555 se guarda como 100,56 sin aviso (RF-3). Un monto de 0,004 redondea a 0 y da RF-8.
+- **Porcentaje con decimales**: 12,5 % y 12,25 % son válidos; 0,5 % y 99,5 % no (RF-7). 12,345 % da RF-51 (no se redondea). 99,001 % y 0,005 % están fuera de rango y dan RF-7, no RF-51 (RF-14). 12,500 % es válido (RF-52).
+- **Montos con más de 2 decimales**: un monto fijo de 100,555 da RF-47 y un tope de 100,555 da RF-49; no se guardan redondeados. Un monto de 0,004 es mayor que 0 pero tiene 3 decimales: da RF-47 (como el precio 0,001 de la spec 012). Un monto de 0 o negativo da RF-8. 10,500 es válido y se guarda como 10,50 (RF-52).
+- **Montos demasiado grandes**: un monto fijo de 100.000.000 da RF-48 y un tope de 100.000.000 da RF-50; 99.999.999,99 es válido. 100.000.000,001 da el mensaje de decimales (RF-47 o RF-49), porque se revisa antes que el máximo (RF-14).
+- **Tope con un tipo que no lo usa**: se ignora (no se valida ni se guarda), aunque tenga más de 2 decimales.
 - **Tipo o fecha manipulados**: si llega un tipo desconocido o una fecha ilegible (por ejemplo, editando el formulario), se muestran RF-45 o RF-46 junto con los demás errores.
 - **Límite por cliente igual al total**: válido (RF-12); un solo cliente puede agotar el cupón.
 - **Límite por cliente sin indicar**: cada cliente puede usarlo hasta agotar el límite total.
@@ -150,7 +160,7 @@ Esta spec no cambia cómo se calculan los precios de los productos, ni los estad
 - Monto mínimo de compra para usar un cupón.
 - Editar o borrar cupones (solo activar y desactivar).
 - Cancelar pedidos o devolver usos. Pendiente futuro: devolver el uso del cupón cuando se cancele un pedido, cuando exista la cancelación.
-- Precisión de los montos: ver pendientes.
+- Precisión de los montos en general: la resolvió la spec 012; los montos del cupón siguen sus reglas (RF-47 a RF-52).
 - Cupones para invitados.
 - Aplicar cupones al crear pedidos por la API REST y administrar cupones por la API (spec posterior).
 - Estadísticas de ventas por cupón más allá de los usos (RF-16).
@@ -184,7 +194,7 @@ Esta spec no cambia cómo se calculan los precios de los productos, ni los estad
 - El invitado no ve el campo del cupón; en su lugar ve "Iniciá sesión para usar un cupón." (RF-22), y si envía un código igual se rechaza (RF-23).
 - Si el descuento cubriría el total (total ≤ $0), el cupón se rechaza en vez de recortar el descuento (RF-30). Un cupón de monto fijo solo sirve en compras mayores a ese monto.
 - Confirmar con un código escrito y no aplicado no crea el pedido: primero se muestra el desglose (RF-44).
-- El porcentaje admite decimales; el monto fijo y el tope se redondean a 2 decimales al guardar, sin mensaje (RF-3, RF-7 a RF-9).
+- ~~El porcentaje admite decimales; el monto fijo y el tope se redondean a 2 decimales al guardar, sin mensaje.~~ Reemplazada el 2026-12-18 (decisión del usuario, al integrar la spec 012): el porcentaje, el monto fijo y el tope siguen las mismas reglas que el precio de la spec 012: como máximo 2 decimales (los ceros finales no cuentan), monto fijo y tope hasta 99.999.999,99, y lo que no cumple se rechaza con mensaje, sin redondear. El rango del porcentaje sigue siendo de 1 a 99 (RF-3, RF-7 a RF-9, RF-14, RF-47 a RF-52).
 - Tipo ausente o desconocido y fecha ilegible tienen su propio mensaje (RF-45, RF-46).
 - Doble clic en la misma sesión con el primer envío ya terminado: mensaje de carrito vacío (caso límite de RF-43).
 
