@@ -83,4 +83,11 @@ class MoneyTest {
     void boundLimitKeepsNull() {
         assertThat(Money.boundLimit(null)).isNull();
     }
+
+    @Test
+    void trailingZerosAreNotDecimals() {
+        assertThat(Money.hasAtMostTwoDecimals(new BigDecimal("10.500"))).isTrue();
+        assertThat(Money.hasAtMostTwoDecimals(new BigDecimal("0.001"))).isFalse();
+        assertThat(Money.hasAtMostTwoDecimals(new BigDecimal("1e999999999"))).isTrue();
+    }
 }

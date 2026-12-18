@@ -1,11 +1,15 @@
 package com.pasteleriaPri.Pasteleria.helpers;
 
+import com.pasteleriaPri.Pasteleria.dto.CouponFormDTO;
 import com.pasteleriaPri.Pasteleria.entity.DiscountType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -105,5 +109,111 @@ class CouponRulesTest {
         // 5 % of 0.30 is exactly 0.015 (in double, 0.1 + 0.2 carried noise)
         assertThat(CouponRules.discount(DiscountType.PERCENTAGE, amount("5.00"), null, amount("0.30")))
                 .isEqualByComparingTo("0.02");
+    }
+
+    private static final LocalDate TODAY = LocalDate.of(2026, 12, 15);
+
+    private static CouponFormDTO.CouponFormDTOBuilder form() {
+        return CouponFormDTO.builder().codeDTO("VERANO20").typeDTO("PERCENTAGE").valueDTO("20")
+                .usageLimitDTO("10");
+    }
+
+    private static List<String> errors(CouponFormDTO.CouponFormDTOBuilder form) {
+        return CouponRules.validateCreation(form.build(), false, TODAY);
+    }
+
+    @Test
+    void aValidFormHasNoErrors() {
+        assertThat(errors(form().perClientLimitDTO("10").expiresOnDTO("2026-12-15"))).isEmpty();
+    }
+
+    @Test
+    void codeErrors() {
+        assertThat(errors(form().codeDTO("  "))).containsExactly(CouponRules.CODE_REQUIRED);
+        assertThat(errors(form().codeDTO("ab"))).containsExactly(CouponRules.CODE_FORMAT);
+        assertThat(CouponRules.validateCreation(form().build(), true, TODAY)).containsExactly(CouponRules.CODE_TAKEN);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1", "12.5", "12.25", "12.500", "99"})
+    void acceptsPercentages(String value) {
+        assertThat(errors(form().valueDTO(value))).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "abc", "0.5", "99.001", "99.5", "100", "0.005"})
+    void rejectsPercentagesOutOfRange(String value) {
+        assertThat(errors(form().valueDTO(value))).containsExactly(CouponRules.PERCENT_RANGE);
+    }
+
+    @Test
+    void rejectsAPercentageWithThreeDecimals() {
+        assertThat(errors(form().valueDTO("12.345"))).containsExactly(CouponRules.PERCENT_DECIMALS);
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "NULL", value = {
+            "NULL, positive", "abc, positive", "0, positive", "-1, positive",
+            "0.004, decimals", "100.555, decimals", "100000000.001, decimals", "1e-999999999, decimals",
+            "100000000.00, max", "1e999999999, max",
+            "0.01, ok", "10.500, ok", "99999999.99, ok"})
+    void checksTheFixedAmountAndTheCapLikeAPrice(String value, String expected) {
+        List<String> amount = switch (expected) {
+            case "positive" -> List.of(CouponRules.AMOUNT_POSITIVE);
+            case "decimals" -> List.of(CouponRules.AMOUNT_DECIMALS);
+            case "max" -> List.of(CouponRules.AMOUNT_MAX);
+            default -> List.of();
+        };
+        List<String> cap = switch (expected) {
+            case "positive" -> List.of(CouponRules.CAP_POSITIVE);
+            case "decimals" -> List.of(CouponRules.CAP_DECIMALS);
+            case "max" -> List.of(CouponRules.CAP_MAX);
+            default -> List.of();
+        };
+        assertThat(errors(form().typeDTO("FIXED_AMOUNT").valueDTO(value))).isEqualTo(amount);
+        assertThat(errors(form().typeDTO("CAPPED_PERCENTAGE").capDTO(value))).isEqualTo(cap);
+    }
+
+    @Test
+    void ignoresTheCapForOtherTypes() {
+        assertThat(errors(form().capDTO("1.234"))).isEmpty();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "0", "-1", "2.5", "abc", "99999999999"})
+    void rejectsBadLimits(String limit) {
+        assertThat(errors(form().usageLimitDTO(limit))).containsExactly(CouponRules.LIMIT_POSITIVE);
+        if (!limit.isEmpty()) {
+            assertThat(errors(form().perClientLimitDTO(limit))).containsExactly(CouponRules.CLIENT_LIMIT_POSITIVE);
+        }
+    }
+
+    @Test
+    void rejectsAClientLimitAboveTheTotal() {
+        assertThat(errors(form().perClientLimitDTO("11"))).containsExactly(CouponRules.CLIENT_LIMIT_ABOVE_TOTAL);
+    }
+
+    @Test
+    void checksTheExpiryDate() {
+        assertThat(errors(form().expiresOnDTO("2026-12-14"))).containsExactly(CouponRules.EXPIRY_IN_PAST);
+        assertThat(errors(form().expiresOnDTO("abc"))).containsExactly(CouponRules.EXPIRY_INVALID);
+        assertThat(errors(form().expiresOnDTO("2026-13-40"))).containsExactly(CouponRules.EXPIRY_INVALID);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "OTRO"})
+    void anUnknownTypeSkipsTheChecksThatDependOnIt(String type) {
+        assertThat(errors(form().typeDTO(type).valueDTO("abc").capDTO("-1")))
+                .containsExactly(CouponRules.TYPE_REQUIRED);
+    }
+
+    @Test
+    void returnsEveryMessageInFieldOrder() {
+        CouponFormDTO.CouponFormDTOBuilder bad = form().codeDTO("").typeDTO("CAPPED_PERCENTAGE").valueDTO("100")
+                .capDTO("0").usageLimitDTO("0").perClientLimitDTO("x").expiresOnDTO("2026-12-14");
+
+        assertThat(errors(bad)).containsExactly(CouponRules.CODE_REQUIRED, CouponRules.PERCENT_RANGE,
+                CouponRules.CAP_POSITIVE, CouponRules.LIMIT_POSITIVE, CouponRules.CLIENT_LIMIT_POSITIVE,
+                CouponRules.EXPIRY_IN_PAST);
     }
 }
