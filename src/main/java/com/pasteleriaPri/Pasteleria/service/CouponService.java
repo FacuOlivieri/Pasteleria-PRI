@@ -118,11 +118,7 @@ public class CouponService implements ICouponService {
         CouponClientUsage usage = usageRepository.lockUsage(coupon.getIdCoupon(), clientId).orElse(null);
         if (usage == null) {
             usageRepository.save(new CouponClientUsage(null, coupon, clientId, 1));
-            return;
-        }
-        // The row was already loaded by usesOf, so the locked query returns that stale object: reread it.
-        entityManager.refresh(usage, LockModeType.PESSIMISTIC_WRITE);
-        if (usage.getUses() >= coupon.getPerClientLimit()) {
+        } else if (usage.getUses() >= coupon.getPerClientLimit()) {
             throw new CouponRejectedException(CouponRules.CLIENT_EXHAUSTED);
         } else {
             usage.setUses(usage.getUses() + 1);
@@ -137,9 +133,7 @@ public class CouponService implements ICouponService {
         if (coupon == null) {
             return 0;
         }
-        return usageRepository.findByCouponIdCouponAndClientId(coupon.getIdCoupon(), clientId)
-                .map(CouponClientUsage::getUses)
-                .orElse(0);
+        return usageRepository.findUses(coupon.getIdCoupon(), clientId).orElse(0);
     }
 
     private void reject(Coupon coupon, int uses, BigDecimal subtotal, LocalDate today) {
