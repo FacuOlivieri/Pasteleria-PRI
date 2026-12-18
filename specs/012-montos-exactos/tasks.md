@@ -1,6 +1,6 @@
 # Tareas 012 — Montos exactos al centavo
 
-Estado: aprobado (2026-12-17)
+Estado: completado (2026-12-18)
 
 Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en rojo). En todas, «hecho» incluye la suite completa en verde con `./mvnw test`. Cada tarea dura 20-30 min, salvo T2 (ver abajo).
 
@@ -55,7 +55,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
     5. A VERIFICAR: una fila de prueba con 10,005 queda en 10,01 (se prueba en una tabla temporal, no en los datos reales). Si da 10,00, se para y se consulta.
     6. La app arranca con el perfil `local` y un pedido viejo se ve con los mismos montos que antes.
 
-[ ] **T10. Cierre: suite, reviewer y verificación manual.** Todos los RF y RNF
+[x] **T10. Cierre: suite, reviewer y verificación manual.** Todos los RF y RNF
   - `./mvnw test` completo en verde y la cantidad de tests anotada.
   - Revisión de RNF-1 (el `pom.xml` sin cambios), RNF-2 (ningún `double` en el camino de los montos) y RNF-4 (precios del seeder iguales a los de antes).
   - El `reviewer` valida la spec RF por RF.

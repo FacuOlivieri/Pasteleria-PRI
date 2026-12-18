@@ -1,6 +1,6 @@
 # Spec 012 — Montos exactos al centavo
 
-Estado: aprobada (2026-12-17)
+Estado: implementada (2026-12-18)
 
 ## Contexto y objetivo
 Hoy los montos de dinero (precios, subtotales, totales y pagos) se guardan y se calculan con números de coma flotante. Esos números no representan bien muchos valores con centavos: 0,1 + 0,2 da 0,30000000000000004. En pantalla no se nota porque se muestran con 2 decimales, pero el valor guardado puede quedar corrido y las sumas pueden no cuadrar por un centavo. Esto es un problema antes de agregar descuentos con cupones y pagos reales, donde un centavo de diferencia entre lo cobrado y lo registrado importa.
