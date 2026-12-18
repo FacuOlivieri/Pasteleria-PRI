@@ -61,7 +61,7 @@ Reglas para cada tarea: tests primero y en rojo (TDD estricto), después el cód
 
   - Resultado (2026-12-18), H2: (1) las esperas de bloqueo terminan bien, sin tocar `LOCK_TIMEOUT`; (2) el `WHERE` del `UPDATE` se reevalúa después de esperar, el contador nunca pasó el límite; (3) `PESSIMISTIC_READ` en el `refresh` funciona (caso de desactivado durante la confirmación → RF-26). No hizo falta el plan B. MySQL sin probar.
 
-[ ] **T10a. Servicio del checkout: vista previa e invitados.** RF-23, RF-25, RF-34, RF-37, RNF-3
+[x] **T10a. Servicio del checkout: vista previa e invitados.** RF-23, RF-25, RF-34, RF-37, RNF-3
   - `CheckoutFormDTO.appliedCouponDTO` (y javadoc de `couponDTO` corregido); `ICheckoutService.previewCoupon(code, client)`; `placeOrder` rechaza al invitado con código (escrito o aplicado) antes de crear nada y pasa el código aplicado a `createOrder(request, code)`.
   - Hecho cuando: `./mvnw test -Dtest=CheckoutServiceTest` pasa con: `previewCoupon` de invitado → "Iniciá sesión para usar un cupón."; `previewCoupon` usa el total del carrito; invitado con `couponDTO` o con `appliedCouponDTO` → excepción, sin `createOrder` ni `clear`; con cupón aplicado llama a `createOrder(request, "VERANO20")`; `createOrder` lanza `CouponRejectedException` → sin `clear` y sin emails; pedido con cupón y email que falla → devuelve el pedido sin lanzar. Los tests existentes siguen sin cambios.
 

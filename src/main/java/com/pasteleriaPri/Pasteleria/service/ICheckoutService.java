@@ -2,6 +2,7 @@ package com.pasteleriaPri.Pasteleria.service;
 
 import com.pasteleriaPri.Pasteleria.dto.CheckoutFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
+import com.pasteleriaPri.Pasteleria.dto.CouponPreviewDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 
 public interface ICheckoutService {
@@ -22,4 +23,7 @@ public interface ICheckoutService {
      *                               thing as an order with no lines.
      */
     OrderDTO placeOrder(CheckoutFormDTO form, ClientDTO client);
+
+    /** The cart priced with this coupon. Guests are rejected. */
+    CouponPreviewDTO previewCoupon(String code, ClientDTO client);
 }

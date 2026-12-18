@@ -4,15 +4,19 @@ import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.dto.CartItemDTO;
 import com.pasteleriaPri.Pasteleria.dto.CheckoutFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
+import com.pasteleriaPri.Pasteleria.dto.CouponPreviewDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
+import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
+import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import jakarta.mail.MessagingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -35,6 +39,9 @@ public class CheckoutService implements ICheckoutService {
     @Autowired
     private IEmailService emailService;
 
+    @Autowired
+    private ICouponService couponService;
+
     @Override
     public CheckoutFormDTO prefillForm(ClientDTO client) {
         if (client == null) {
@@ -54,11 +61,25 @@ public class CheckoutService implements ICheckoutService {
     }
 
     @Override
+    public CouponPreviewDTO previewCoupon(String code, ClientDTO client) {
+        if (client == null) {
+            throw new CouponRejectedException(CouponRules.GUEST);
+        }
+        return couponService.preview(code, client.getIdClientDTO(), cartService.getCart().getTotalDTO(),
+                LocalDate.now());
+    }
+
+    @Override
     public OrderDTO placeOrder(CheckoutFormDTO form, ClientDTO client) {
         CartDTO cart = cartService.getCart();
 
         if (cart.getItemsDTO() == null || cart.getItemsDTO().isEmpty()) {
             throw new IllegalStateException("Cannot place an order with an empty cart");
+        }
+
+        String coupon = isBlank(form.getAppliedCouponDTO()) ? null : form.getAppliedCouponDTO();
+        if (client == null && (coupon != null || !isBlank(form.getCouponDTO()))) {
+            throw new CouponRejectedException(CouponRules.GUEST);
         }
 
         // OrderLineRequestDTO cannot carry a price even by accident, which is the
@@ -82,7 +103,9 @@ public class CheckoutService implements ICheckoutService {
                 .productDetailsDTO(details)
                 .build();
 
-        OrderDTO order = orderService.createOrder(request);
+        OrderDTO order = coupon == null
+                ? orderService.createOrder(request)
+                : orderService.createOrder(request, coupon);
 
         // Only after the order is safely saved. An exception above leaves the
         // cart untouched so the buyer can retry without rebuilding it.

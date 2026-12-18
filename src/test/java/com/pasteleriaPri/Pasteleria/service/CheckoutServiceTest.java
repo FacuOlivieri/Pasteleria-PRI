@@ -8,6 +8,8 @@ import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
+import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
+import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import jakarta.mail.MessagingException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -16,12 +18,17 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
@@ -43,6 +50,9 @@ public class CheckoutServiceTest {
 
     @Mock
     private IEmailService emailServiceMock;
+
+    @Mock
+    private ICouponService couponServiceMock;
 
     @InjectMocks
     private CheckoutService checkoutService;
@@ -148,5 +158,68 @@ public class CheckoutServiceTest {
                 .streetDTO("Av. Siempre Viva 742")
                 .cityDTO("Buenos Aires")
                 .build();
+    }
+
+    private static final ClientDTO BUYER = ClientDTO.builder().idClientDTO(3L).build();
+
+    @Test
+    void aGuestCannotPreviewACoupon() {
+        CouponRejectedException e = assertThrows(CouponRejectedException.class,
+                () -> checkoutService.previewCoupon("VERANO20", null));
+
+        assertEquals(CouponRules.GUEST, e.getMessage());
+    }
+
+    @Test
+    void previewUsesTheCartTotal() {
+        CartDTO cart = nonEmptyCart();
+        cart.setTotalDTO(new BigDecimal("40000.00"));
+        when(cartServiceMock.getCart()).thenReturn(cart);
+
+        checkoutService.previewCoupon("verano20", BUYER);
+
+        verify(couponServiceMock).preview("verano20", 3L, new BigDecimal("40000.00"), LocalDate.now());
+    }
+
+    @Test
+    void aGuestWithACodeCreatesNothing() {
+        when(cartServiceMock.getCart()).thenReturn(nonEmptyCart());
+        CheckoutFormDTO typed = form();
+        typed.setCouponDTO("VERANO20");
+        CheckoutFormDTO applied = form();
+        applied.setAppliedCouponDTO("VERANO20");
+
+        assertThrows(CouponRejectedException.class, () -> checkoutService.placeOrder(typed, null));
+        assertThrows(CouponRejectedException.class, () -> checkoutService.placeOrder(applied, null));
+
+        verifyNoInteractions(orderServiceMock);
+        verify(cartServiceMock, never()).clear();
+    }
+
+    @Test
+    void theAppliedCouponReachesTheOrderAndAFailedEmailDoesNotBreakIt() throws MessagingException {
+        OrderDTO savedOrder = OrderDTO.builder().idOrderDTO(1L).build();
+        when(cartServiceMock.getCart()).thenReturn(nonEmptyCart());
+        when(orderServiceMock.createOrder(any(OrderRequestDTO.class), eq("VERANO20"))).thenReturn(savedOrder);
+        doThrow(new MessagingException("SMTP is down"))
+                .when(emailServiceMock).sendOrderConfirmationToShop(any(OrderDTO.class));
+        CheckoutFormDTO form = form();
+        form.setAppliedCouponDTO("VERANO20");
+
+        assertEquals(savedOrder, checkoutService.placeOrder(form, BUYER));
+    }
+
+    @Test
+    void aRejectedCouponKeepsTheCartAndSendsNothing() {
+        when(cartServiceMock.getCart()).thenReturn(nonEmptyCart());
+        when(orderServiceMock.createOrder(any(OrderRequestDTO.class), eq("VERANO20")))
+                .thenThrow(new CouponRejectedException(CouponRules.EXHAUSTED));
+        CheckoutFormDTO form = form();
+        form.setAppliedCouponDTO("VERANO20");
+
+        assertThrows(CouponRejectedException.class, () -> checkoutService.placeOrder(form, BUYER));
+
+        verify(cartServiceMock, never()).clear();
+        verifyNoInteractions(emailServiceMock);
     }
 }
