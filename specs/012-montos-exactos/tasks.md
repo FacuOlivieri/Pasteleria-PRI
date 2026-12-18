@@ -33,6 +33,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - Hecho cuando: `./mvnw test -Dtest=AdminWebPriceIntTest,ApiProductPriceIntTest` prueba que cada uno de los 4 mensajes exactos aparece en el formulario del panel, que el formulario conserva lo escrito y que no se guarda nada; que un precio válido redirige con «Producto creado.»; que `POST /api/pasteleria/product/create` (JSON) y `POST`/`PUT /api/pasteleria/admin/product` (formulario) responden 400 `ApiErrorDTO` con el mismo `message`; y que un precio vacío en el panel da «El precio es obligatorio.».
 
 [x] **T7. Filtro del catálogo por precio.** RF-15, RF-16
+  - **Cambio (2026-12-17, aprobado):** `product/list.html` usa `step="0.01"` en los límites; con `step="50"` el navegador bloqueaba `0.30` (RF-16).
   - `ProductFilterIntTest` (nuevo o ampliado); `ProductServiceTest` para las firmas.
   - Hecho cuando: `./mvnw test -Dtest=ProductFilterIntTest` prueba, en la web y en `GET /api/pasteleria/product/price`, que un producto de 0,30 entra con `minPrice=0.3&maxPrice=0.30`; que los límites con decimales funcionan; que sin límites sigue igual que hoy; y que el `returnUrl` conserva los límites.
   - Nota (revisión): los límites con exponentes extremos (`1e999999999`, `1e-999999999`) se acotan con `Money.boundLimit` en la web y la API antes de la consulta y del `returnUrl`; el resultado del filtro no cambia.

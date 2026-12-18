@@ -37,7 +37,7 @@ Rutas relativas a `src/main/java/com/pasteleriaPri/Pasteleria/` salvo indicació
 | `controller/web/ProductWebController` | `minPrice`/`maxPrice` con `BigDecimal`; `buildReturnUrl` con `toPlainString()` | 15, 16 |
 | `controller/rest/ProductRestController` | `/price` con `BigDecimal` | 15 |
 | `config/DevDataSeeder` | Los 12 precios pasan a `new BigDecimal("...")` con el mismo valor | RNF-4 |
-| `resources/templates/**`, `email/**` | **Sin cambios**: `#numbers.formatDecimal` recibe cualquier `Number` (A VERIFICAR con test, ver Interfaz) | 6, 18 |
+| `resources/templates/**`, `email/**` | **Sin cambios** (salvo `product/list.html`, 2026-12-17: los dos campos del filtro pasan de `step="50"` a `step="0.01"`, RF-16): `#numbers.formatDecimal` recibe cualquier `Number` (A VERIFICAR con test, ver Interfaz) | 6, 18 |
 | `resources/static/js/cart.js` | **Sin cambios**: `money()` formatea el número JSON igual que hoy | 6 |
 | `docs/migrations/012-montos-exactos.sql` (nuevo, fuera de `src/`) | Script manual para la base MySQL local | 17 |
 | `src/test/**` (~26 archivos que usan montos) | Adaptación mecánica (ver Estrategia de tests) | — |

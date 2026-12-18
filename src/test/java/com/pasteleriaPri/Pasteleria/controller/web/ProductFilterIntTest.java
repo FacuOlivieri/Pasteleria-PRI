@@ -66,6 +66,13 @@ class ProductFilterIntTest {
     }
 
     @Test
+    void filterInputsAcceptCents() throws Exception {
+        // MockMvc skips browser validation, so the attribute is what has to be checked.
+        String html = mockMvc.perform(get("/pasteleria/product")).andReturn().getResponse().getContentAsString();
+        assertThat(html.split("step=\"0.01\"", -1)).hasSize(3);
+    }
+
+    @Test
     void eachLimitIsOptionalOnTheWeb() throws Exception {
         assertThat(webCatalog("")).containsExactly("Debajo", "Justo", "Arriba", "Caro");
         assertThat(webCatalog("?minPrice=0.31")).containsExactly("Arriba", "Caro");
