@@ -45,6 +45,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 
 /** Coupons in the web checkout. The cart holds one product of $ 20.000,00. */
@@ -272,5 +273,36 @@ class CheckoutCouponIntTest {
         assertThat(order.getPaymentDTO().getPaymentAmountDTO()).isEqualByComparingTo("20000.00");
         verify(emailService).sendOrderConfirmationToClient(any());
         verify(emailService).sendOrderConfirmationToShop(any());
+    }
+
+    @Test
+    void whatWasTypedMustMatchTheAppliedCouponToConfirm() throws Exception {
+        coupon("UNO11", "1000.00");
+        coupon("DOS22", "2000.00");
+        long orders = orderService.count();
+
+        assertThat(html(send(CHECKOUT, "UNO11", "").with(auth))).contains("Descuento (UNO11)");
+        assertThat(html(send(CHECKOUT, "DOS22", "UNO11").with(auth))).contains("Descuento (DOS22)");
+        assertThat(html(send(CHECKOUT, "NOEXISTE", "UNO11").with(auth))).contains(CouponRules.INVALID);
+        assertThat(html(send(CHECKOUT, "", "UNO11").with(auth)))
+                .contains("$ 20.000,00").doesNotContain("Descuento (");
+        assertThat(orderService.count()).isEqualTo(orders);
+    }
+
+    @Test
+    void theSameCodeWithSpacesConfirmsAndALateDoubleClickCreatesNothing() throws Exception {
+        Coupon coupon = coupon("VERANO20", "5000.00");
+        coupon.setUsageLimit(1);
+        coupons.save(coupon);
+        long orders = orderService.count();
+
+        mockMvc.perform(send(CHECKOUT, " verano20 ", "VERANO20").with(auth))
+                .andExpect(redirectedUrl(CHECKOUT + "/confirmation"));
+        mockMvc.perform(send(CHECKOUT, "VERANO20", "VERANO20").with(auth))
+                .andExpect(redirectedUrl("/pasteleria/cart"))
+                .andExpect(flash().attribute("cartMessage", "Tu carrito está vacío, no hay nada que confirmar."));
+
+        assertThat(orderService.count()).isEqualTo(orders + 1);
+        assertThat(reload(coupon).getUsedCount()).isEqualTo(1);
     }
 }

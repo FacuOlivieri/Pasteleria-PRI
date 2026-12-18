@@ -74,6 +74,13 @@ public class CheckoutWebController {
             return emptyCart(redirectAttributes);
         }
 
+        // Never charge a discount the buyer has not seen, nor drop one without saying so.
+        // Guests skip this: placeOrder rejects any code they send.
+        if (client != null
+                && !CouponRules.sameCode(checkoutForm.getCouponDTO(), checkoutForm.getAppliedCouponDTO())) {
+            return showWithTypedCoupon(checkoutForm, model, client);
+        }
+
         OrderDTO order;
         try {
             order = checkoutService.placeOrder(checkoutForm, client);
