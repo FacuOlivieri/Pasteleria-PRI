@@ -39,7 +39,7 @@ Reglas para cada tarea: tests primero y en rojo (TDD estricto), después el cód
 
 ## Bloque B — Checkout y pedido
 
-[ ] **T7a. Vista previa y canje del límite total.** RF-18, RF-24, RF-25, RF-26, RF-27, RF-28, RF-30, RF-31, RF-36, RF-38, RF-40
+[x] **T7a. Vista previa y canje del límite total.** RF-18, RF-24, RF-25, RF-26, RF-27, RF-28, RF-30, RF-31, RF-36, RF-38, RF-40
   - `CouponPreviewDTO` (subtotal, descuento y total en `BigDecimal`; total = `subtotal.subtract(descuento)`), `CouponRejectedException`, `CouponService.preview` (solo lectura) y `redeem` hasta el `UPDATE`: chequeo previo con `rejection`, `incrementUsage(id, today)` y, si devuelve 0, `entityManager.refresh(coupon, PESSIMISTIC_READ)` y mensaje según RF-31.
   - Hecho cuando: `./mvnw test -Dtest=CouponServiceTest` pasa con: `preview` busca por el código normalizado, devuelve subtotal, descuento y total (comparados con `isEqualByComparingTo`) y nunca llama a `incrementUsage`; cada rechazo previo lanza la excepción con el mensaje exacto; `incrementUsage` recibe la fecha del pedido; si devuelve 0 y el `refresh` (mockeado) deja el cupón desactivado → RF-26, vencido → RF-27, agotado o sin motivo → RF-28; no existe ningún método que reste usos (RF-40).
 
