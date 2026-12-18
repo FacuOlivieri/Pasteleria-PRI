@@ -78,7 +78,7 @@ Reglas para cada tarea: tests primero y en rojo (TDD estricto), después el cód
   - En `place`, antes de `placeOrder`: si hay sesión y `!CouponRules.sameCode(couponDTO, appliedCouponDTO)`, se hace lo mismo que Aplicar (o Quitar si el campo está vacío) y se vuelve a pintar la página sin crear el pedido.
   - Hecho cuando: `./mvnw test -Dtest=CheckoutCouponIntTest` pasa con: código escrito sin ninguno aplicado → desglose y ningún pedido; código distinto del aplicado → se aplica el nuevo (o su mensaje) y ningún pedido; campo vacío con un cupón aplicado → se quita y ningún pedido; " verano20 " con VERANO20 aplicado → se crea el pedido con descuento; invitado con código → RF-23 (no RF-44); doble clic tardío en la misma sesión (confirmar, y confirmar otra vez) → "Tu carrito está vacío, no hay nada que confirmar.", un solo pedido y contador igual al límite.
 
-[ ] **T12. Detalle del pedido en el panel y emails de confirmación.** RF-20, RF-42, RNF-2, RNF-5
+[x] **T12. Detalle del pedido en el panel y emails de confirmación.** RF-20, RF-42, RNF-2, RNF-5
   - `admin/order-detail.html`, `email/order-confirmation-shop.html` y `email/order-confirmation-client.html`: líneas "Subtotal" y "Descuento (CÓDIGO)" encima de "Total", solo si `couponCodeDTO != null`.
   - Hecho cuando: `./mvnw test -Dtest=OrderCouponDisplayIntTest` pasa con: el detalle del panel de un pedido con cupón muestra código, descuento y total en formato "$ 5.000,00"; uno sin cupón no muestra esas líneas; los dos emails, renderizados con el `TemplateEngine` real y un `OrderDTO` con y sin cupón, muestran o no las líneas igual que el detalle; desactivar el cupón después de comprar no cambia lo que muestra el pedido (RF-20).
 
