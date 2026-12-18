@@ -1,6 +1,7 @@
 package com.pasteleriaPri.Pasteleria.helpers;
 
 import com.pasteleriaPri.Pasteleria.dto.CouponFormDTO;
+import com.pasteleriaPri.Pasteleria.entity.Coupon;
 import com.pasteleriaPri.Pasteleria.entity.DiscountType;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -10,6 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -215,5 +217,66 @@ class CouponRulesTest {
         assertThat(errors(bad)).containsExactly(CouponRules.CODE_REQUIRED, CouponRules.PERCENT_RANGE,
                 CouponRules.CAP_POSITIVE, CouponRules.LIMIT_POSITIVE, CouponRules.CLIENT_LIMIT_POSITIVE,
                 CouponRules.EXPIRY_IN_PAST);
+    }
+
+    private static Coupon coupon() {
+        return new Coupon(1L, "VERANO20", DiscountType.FIXED_AMOUNT, amount("5000.00"), null, 10, 2, 0, TODAY, true);
+    }
+
+    private static Optional<String> rejection(Coupon coupon, int clientUses, String subtotal) {
+        return CouponRules.rejection(coupon, clientUses, amount(subtotal), TODAY);
+    }
+
+    @Test
+    void anAvailableCouponIsNotRejected() {
+        assertThat(rejection(coupon(), 1, "5000.01")).isEmpty();
+    }
+
+    @Test
+    void rejectsEachReason() {
+        Coupon inactive = coupon();
+        inactive.setActive(false);
+        Coupon expired = coupon();
+        expired.setExpiresOn(TODAY.minusDays(1));
+        Coupon exhausted = coupon();
+        exhausted.setUsedCount(10);
+
+        assertThat(rejection(null, 0, "9000.00")).contains(CouponRules.INVALID);
+        assertThat(rejection(inactive, 0, "9000.00")).contains(CouponRules.INVALID);
+        assertThat(rejection(expired, 0, "9000.00")).contains(CouponRules.EXPIRED);
+        assertThat(rejection(exhausted, 0, "9000.00")).contains(CouponRules.EXHAUSTED);
+        assertThat(rejection(coupon(), 2, "9000.00")).contains(CouponRules.CLIENT_EXHAUSTED);
+        assertThat(rejection(coupon(), 0, "5000.00")).contains(CouponRules.COVERS_TOTAL);
+        assertThat(rejection(coupon(), 0, "3000.00")).contains(CouponRules.COVERS_TOTAL);
+    }
+
+    @Test
+    void reportsOnlyTheFirstReason() {
+        Coupon coupon = coupon();
+        coupon.setUsedCount(10);
+        assertThat(rejection(coupon, 2, "1.00")).contains(CouponRules.EXHAUSTED);
+
+        coupon.setExpiresOn(TODAY.minusDays(1));
+        assertThat(rejection(coupon, 2, "1.00")).contains(CouponRules.EXPIRED);
+
+        coupon.setActive(false);
+        assertThat(rejection(coupon, 2, "1.00")).contains(CouponRules.INVALID);
+    }
+
+    @Test
+    void statusLabelPutsExpiredFirst() {
+        Coupon coupon = coupon();
+        assertThat(CouponRules.statusLabel(coupon, TODAY)).isEqualTo("Activo");
+        coupon.setActive(false);
+        assertThat(CouponRules.statusLabel(coupon, TODAY)).isEqualTo("Desactivado");
+        assertThat(CouponRules.statusLabel(coupon, TODAY.plusDays(1))).isEqualTo("Vencido");
+    }
+
+    @Test
+    void sameCodeIgnoresCaseSpacesAndNull() {
+        assertThat(CouponRules.sameCode(" verano20 ", "VERANO20")).isTrue();
+        assertThat(CouponRules.sameCode(null, "")).isTrue();
+        assertThat(CouponRules.sameCode("", "VERANO20")).isFalse();
+        assertThat(CouponRules.sameCode("A", "B")).isFalse();
     }
 }

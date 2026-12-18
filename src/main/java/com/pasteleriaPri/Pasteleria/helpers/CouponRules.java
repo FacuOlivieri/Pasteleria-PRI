@@ -1,6 +1,7 @@
 package com.pasteleriaPri.Pasteleria.helpers;
 
 import com.pasteleriaPri.Pasteleria.dto.CouponFormDTO;
+import com.pasteleriaPri.Pasteleria.entity.Coupon;
 import com.pasteleriaPri.Pasteleria.entity.DiscountType;
 
 import java.math.BigDecimal;
@@ -151,6 +152,42 @@ public class CouponRules {
             return Optional.of(decimals);
         }
         return amount.compareTo(Money.MAX_AMOUNT) > 0 ? Optional.of(max) : Optional.empty();
+    }
+
+    /** Whether what was typed is the applied coupon (RF-44). Null counts as empty. */
+    public static boolean sameCode(String typed, String applied) {
+        return normalizeCode(typed).equals(normalizeCode(applied));
+    }
+
+    /** A coupon is valid during the whole day of its expiry date. */
+    public static boolean isExpired(LocalDate expiresOn, LocalDate today) {
+        return expiresOn != null && today.isAfter(expiresOn);
+    }
+
+    /** Why the coupon cannot be applied, or empty. The order of the checks is RF-31. */
+    public static Optional<String> rejection(Coupon coupon, int clientUses, BigDecimal subtotal, LocalDate today) {
+        if (coupon == null || !coupon.getActive()) {
+            return Optional.of(INVALID);
+        }
+        if (isExpired(coupon.getExpiresOn(), today)) {
+            return Optional.of(EXPIRED);
+        }
+        if (coupon.getUsedCount() >= coupon.getUsageLimit()) {
+            return Optional.of(EXHAUSTED);
+        }
+        if (coupon.getPerClientLimit() != null && clientUses >= coupon.getPerClientLimit()) {
+            return Optional.of(CLIENT_EXHAUSTED);
+        }
+        BigDecimal discount = discount(coupon.getDiscountType(), coupon.getDiscountValue(),
+                coupon.getMaxDiscount(), subtotal);
+        return discount.compareTo(subtotal) >= 0 ? Optional.of(COVERS_TOTAL) : Optional.empty();
+    }
+
+    public static String statusLabel(Coupon coupon, LocalDate today) {
+        if (isExpired(coupon.getExpiresOn(), today)) {
+            return "Vencido";
+        }
+        return coupon.getActive() ? "Activo" : "Desactivado";
     }
 
     public static BigDecimal money(BigDecimal amount) {
