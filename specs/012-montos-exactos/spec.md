@@ -51,7 +51,7 @@ El número 012 es el siguiente libre: del 005 al 011 ya están usados o reservad
 
 ### Filtro del catálogo por precio
 - RF-15: CUANDO se filtra el catálogo (web o API) por precio mínimo y/o máximo, EL SISTEMA incluye los productos cuyo precio es mayor o igual al mínimo y menor o igual al máximo, comparando al centavo (un producto de $ 0,30 entra con mínimo 0.3 y máximo 0.30).
-- RF-16: EL SISTEMA acepta límites del filtro con decimales y mantiene el resto del comportamiento actual del filtro (límites opcionales, orden por precio en la API, límites conservados al volver del detalle de un producto).
+- RF-16: EL SISTEMA acepta límites del filtro con decimales y mantiene el resto del comportamiento actual del filtro (límites opcionales, orden por precio en la API).
 
 ### Datos existentes
 - RF-17: CUANDO se aplica este cambio sobre una base con datos, EL SISTEMA conserva todos los productos, cajas, pedidos, líneas y pagos existentes, con sus montos llevados al centavo con el redondeo al centavo. Se hace con un procedimiento manual documentado, que se ejecuta una vez. La base local queda exceptuada: se recreó vacía (decisión 1).
