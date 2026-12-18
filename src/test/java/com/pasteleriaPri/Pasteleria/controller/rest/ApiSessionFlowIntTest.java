@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
@@ -65,7 +66,7 @@ class ApiSessionFlowIntTest {
         ana = saveAccount("ana", ClientRole.CLIENT);
         beto = saveAccount("beto", ClientRole.CLIENT);
         boss = saveAccount("boss", ClientRole.ADMIN);
-        product = productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(100.0)
+        product = productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(new BigDecimal("100.00"))
                 .prodDescription("d").build());
         productIds.add(product.getIdProduct());
     }

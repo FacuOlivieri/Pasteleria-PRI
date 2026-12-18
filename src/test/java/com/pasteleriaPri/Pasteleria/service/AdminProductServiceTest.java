@@ -1,7 +1,11 @@
 package com.pasteleriaPri.Pasteleria.service;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
+import com.pasteleriaPri.Pasteleria.exception.InvalidPriceException;
+import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import org.springframework.mock.web.MockMultipartFile;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -28,6 +32,9 @@ public class AdminProductServiceTest {
 
     @Mock
     private IProductService productServiceMock;
+
+    @Mock
+    private IFileStorageService fileStorageServiceMock;
 
     @InjectMocks
     private AdminProductService adminProductService;
@@ -95,7 +102,7 @@ public class AdminProductServiceTest {
         when(productServiceMock.findById(4L)).thenReturn(Optional.of(ProductDTO.builder()
                 .idProductDTO(4L)
                 .prodNameDTO("Torta Violeta")
-                .prodPriceDTO(18500.0)
+                .prodPriceDTO(new BigDecimal("18500.00"))
                 .imagesDTO(List.of("/images/a.svg"))
                 .build()));
 
@@ -121,13 +128,34 @@ public class AdminProductServiceTest {
         assertEquals(0, adminProductService.editForm(4L).getImagesDTO().size());
     }
 
+    @Test
+    void anInvalidPriceStoresNoImageAndSavesNothing() {
+        AdminProductFormDTO form = form(null);
+        form.setProdPriceDTO(new BigDecimal("0"));
+        form.setNewImageFilesDTO(List.of(new MockMultipartFile("newImageFilesDTO", "a.png", "image/png", new byte[]{1})));
+
+        InvalidPriceException error = assertThrows(InvalidPriceException.class, () -> adminProductService.save(form));
+
+        assertEquals("El precio debe ser mayor a 0.", error.getMessage());
+        verifyNoInteractions(fileStorageServiceMock, productServiceMock);
+    }
+
+    @Test
+    void anInvalidPriceOnAMissingProductIsNotFound() {
+        AdminProductFormDTO form = form(99L);
+        form.setProdPriceDTO(null);
+        when(productServiceMock.findById(99L)).thenThrow(new NotFoundException("Product not found"));
+
+        assertThrows(NotFoundException.class, () -> adminProductService.save(form));
+    }
+
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
 
     private AdminProductFormDTO form(Long id) {
         return AdminProductFormDTO.builder()
                 .idDTO(id)
                 .prodNameDTO("Torta Violeta")
-                .prodPriceDTO(18500.0)
+                .prodPriceDTO(new BigDecimal("18500.00"))
                 .prodDescriptionDTO("Una descripcion")
                 .productTypeIdDTO(3L)
                 .imagesDTO(List.of("/images/croissant.svg"))

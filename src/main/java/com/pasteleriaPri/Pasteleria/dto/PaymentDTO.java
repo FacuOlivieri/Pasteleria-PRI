@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.dto;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.entity.PaymentType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -12,6 +13,6 @@ import lombok.NoArgsConstructor;
 @Data
 public class PaymentDTO {
 
-    private Double paymentAmountDTO;
+    private BigDecimal paymentAmountDTO;
     private PaymentType paymentTypeDTO;
 }

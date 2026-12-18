@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
@@ -258,7 +259,7 @@ public class ClientControllerIntTest {
     void orderResponsesNeverContainClientPasswordOrHash() throws Exception {
         Client client = registerAndLoad("order-leak@test.com");
         Product product = productRepo.save(Product.builder()
-                .prodName("Torta").prodPrice(100.0).prodDescription("d").build());
+                .prodName("Torta").prodPrice(new BigDecimal("100.00")).prodDescription("d").build());
         OrderRequestDTO request = OrderRequestDTO.builder()
                 .destinationAddressDTO("Calle 1")
                 .clientIdDTO(client.getIdClient())

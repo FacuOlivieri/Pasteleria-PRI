@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.entity;
 
+import java.math.BigDecimal;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -18,7 +19,8 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idPayment;
 
-    private Double paymentAmount;
+    @Column(precision = 15, scale = 2)
+    private BigDecimal paymentAmount;
 
     @Enumerated(EnumType.STRING)
     private PaymentType paymentType;

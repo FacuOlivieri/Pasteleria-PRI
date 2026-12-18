@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.rest;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.exception.ImageStorageException;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
@@ -79,7 +80,7 @@ class ApiProductAndCartErrorsIntTest {
 
     @Test
     void notANumberPriceOnUpdateIs400WithTheProductText() throws Exception {
-        Product p = productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(10.0)
+        Product p = productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(new BigDecimal("10.00"))
                 .prodDescription("d").build());
 
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders

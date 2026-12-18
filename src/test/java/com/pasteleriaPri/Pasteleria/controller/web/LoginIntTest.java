@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.dto.LoginFormDTO;
 import com.pasteleriaPri.Pasteleria.entity.Product;
@@ -146,6 +147,6 @@ public class LoginIntTest {
     }
 
     private Product saveProduct(String name) {
-        return productRepo.save(Product.builder().prodName(name).prodPrice(10.0).prodDescription("d").build());
+        return productRepo.save(Product.builder().prodName(name).prodPrice(new BigDecimal("10.00")).prodDescription("d").build());
     }
 }

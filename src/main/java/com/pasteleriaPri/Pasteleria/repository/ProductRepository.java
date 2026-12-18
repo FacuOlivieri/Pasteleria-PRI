@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.repository;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -13,7 +14,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     List<Product> findAllByProductType_IdProductType(Long productTypeId);
 
     boolean existsByProductType_IdProductType(Long productTypeId);
-    List<Product> findByProdPriceBetweenOrderByProdPriceAsc(Double minPrice, Double maxPrice);
+    List<Product> findByProdPriceBetweenOrderByProdPriceAsc(BigDecimal minPrice, BigDecimal maxPrice);
 
     /**
      * Catalog search where every criterion is optional: a null parameter simply
@@ -30,6 +31,6 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             ORDER BY p.prodPrice ASC
             """)
     List<Product> findAllByFilters(@Param("typeId") Long typeId,
-                                   @Param("minPrice") Double minPrice,
-                                   @Param("maxPrice") Double maxPrice);
+                                   @Param("minPrice") BigDecimal minPrice,
+                                   @Param("maxPrice") BigDecimal maxPrice);
 }

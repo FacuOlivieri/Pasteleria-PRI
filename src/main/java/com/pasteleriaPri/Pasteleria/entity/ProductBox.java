@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.entity;
 
+import java.math.BigDecimal;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -17,7 +18,8 @@ public class ProductBox {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idProductBox;
 
-    private Double totalPrice;
+    @Column(precision = 15, scale = 2)
+    private BigDecimal totalPrice;
 
     @Enumerated(EnumType.STRING)
     private BoxType boxType;

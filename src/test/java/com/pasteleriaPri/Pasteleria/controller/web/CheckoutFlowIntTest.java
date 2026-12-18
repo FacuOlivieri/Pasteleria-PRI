@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.dto.CheckoutFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
@@ -9,25 +10,38 @@ import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.service.IEmailService;
+import jakarta.mail.Multipart;
+import jakarta.mail.Part;
+import jakarta.mail.Session;
+import jakarta.mail.internet.MimeMessage;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 
+import static com.pasteleriaPri.Pasteleria.support.TestAuth.admin;
 import static com.pasteleriaPri.Pasteleria.support.TestAuth.asClient;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -50,11 +64,22 @@ class CheckoutFlowIntTest {
     private ClientRepository clientRepo;
     @Autowired
     private PasswordEncoder encoder;
-    @MockitoBean
+    @MockitoSpyBean
     private IEmailService emailService;
+    @MockitoBean
+    private JavaMailSender mailSender;
+
+    @BeforeEach
+    void stubMailSender() {
+        when(mailSender.createMimeMessage()).thenAnswer(invocation -> new MimeMessage((Session) null));
+    }
 
     private Product saveProduct() {
-        return productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(10.0)
+        return saveProduct("10.00");
+    }
+
+    private Product saveProduct(String price) {
+        return productRepo.save(Product.builder().prodName("P-" + UUID.randomUUID()).prodPrice(new BigDecimal(price))
                 .prodDescription("d").build());
     }
 
@@ -153,5 +178,49 @@ class CheckoutFlowIntTest {
         assertThat(login.getResponse().getRedirectedUrl()).isEqualTo("/pasteleria/checkout");
 
         assertThat(checkoutCart(session, GUEST).getItemsDTO()).hasSize(3);
+    }
+
+    @Test
+    void amountsAreShownExactlyInCartCheckoutConfirmationPanelAndEmails() throws Exception {
+        assertAmountsShown("$ 1.234,50", saveProduct("1234.50"));
+        assertAmountsShown("$ 0,30", saveProduct("0.10"), saveProduct("0.20"));
+    }
+
+    /** Buys one of each product and looks for the exact total in every page and email that prints it. */
+    private void assertAmountsShown(String total, Product... products) throws Exception {
+        org.mockito.Mockito.clearInvocations(mailSender);
+        MockHttpSession session = new MockHttpSession();
+        for (Product product : products) {
+            addToCart(session, product);
+        }
+        String cell = ">" + total + "<";
+        assertThat(html(get("/pasteleria/cart").session(session))).contains(cell);
+        assertThat(html(get("/pasteleria/checkout").session(session))).contains(cell);
+
+        OrderDTO order = confirm(session, GUEST, "marta@test.com");
+
+        assertThat(html(get("/pasteleria/checkout/confirmation").flashAttr("order", order))).contains(cell);
+        assertThat(html(get("/pasteleria/admin/order/" + order.getIdOrderDTO()).with(admin()))).contains(cell);
+        ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass(MimeMessage.class);
+        verify(mailSender, times(2)).send(sent.capture());
+        for (MimeMessage message : sent.getAllValues()) {
+            assertThat(body(message)).contains(cell);
+        }
+    }
+
+    private String html(RequestBuilder request) throws Exception {
+        return mockMvc.perform(request).andExpect(status().isOk()).andReturn()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8);
+    }
+
+    private static String body(Part part) throws Exception {
+        if (!(part.getContent() instanceof Multipart multipart)) {
+            return String.valueOf(part.getContent());
+        }
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < multipart.getCount(); i++) {
+            text.append(body(multipart.getBodyPart(i)));
+        }
+        return text.toString();
     }
 }

@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.entity;
 
+import java.math.BigDecimal;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -19,7 +20,8 @@ public class Product {
     private Long idProduct;
 
     private String prodName;
-    private Double prodPrice;
+    @Column(precision = 10, scale = 2)
+    private BigDecimal prodPrice;
     private String prodDescription;
 
     // EAGER because Mapper.toProductDTO() is reached from callers with no

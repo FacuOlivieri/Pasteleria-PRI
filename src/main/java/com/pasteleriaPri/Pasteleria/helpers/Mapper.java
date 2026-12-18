@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.helpers;
 
+import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.*;
 import com.pasteleriaPri.Pasteleria.entity.*;
 
@@ -178,20 +179,17 @@ public class Mapper {
                 .map(product -> CartItemDTO.builder()
                         .productDTO(toProductDTO(product))
                         .quantityDTO(1)
-                        .subtotalDTO(product.getProdPrice())
+                        .subtotalDTO(Money.lineSubtotal(
+                                product.getProdPrice() != null ? product.getProdPrice() : Money.ZERO, 1))
                         .build())
                 .collect(Collectors.toList());
-
-        double total = items.stream()
-                .mapToDouble(item -> item.getSubtotalDTO() != null ? item.getSubtotalDTO() : 0d)
-                .sum();
 
         return CartDTO.builder()
                 .itemsDTO(items)
                 .productBoxesDTO(cart.getProductBoxes().stream()
                         .map(Mapper::toProductBoxDTO)
                         .collect(Collectors.toList()))
-                .totalDTO(total)
+                .totalDTO(Money.sum(items.stream().map(CartItemDTO::getSubtotalDTO).toList()))
                 .build();
     }
 

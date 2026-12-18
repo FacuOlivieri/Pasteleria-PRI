@@ -4,6 +4,7 @@ import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductTypeDTO;
 import com.pasteleriaPri.Pasteleria.exception.InvalidImageTypeException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidPriceException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -57,6 +58,14 @@ public class AdminProductService implements IAdminProductService {
 
     @Override
     public ProductDTO save(AdminProductFormDTO form) {
+        // Checked before toProductDTO writes the images, so a bad price leaves no orphan files.
+        Validator.priceError(form.getProdPriceDTO()).ifPresent(error -> {
+            // A missing product is a 404, not a data error (spec 004, RF-21).
+            if (form.getIdDTO() != null) {
+                productService.findById(form.getIdDTO());
+            }
+            throw new InvalidPriceException(error);
+        });
         ProductDTO productDTO = toProductDTO(form);
 
         // One method for both because the form is the same form; the id is the

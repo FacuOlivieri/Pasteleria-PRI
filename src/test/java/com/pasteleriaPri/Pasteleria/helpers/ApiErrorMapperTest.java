@@ -9,6 +9,7 @@ import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.exception.ImageStorageException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidImageTypeException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidPriceException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
 import org.junit.jupiter.api.Test;
 import org.springframework.validation.BindException;
@@ -129,6 +130,12 @@ class ApiErrorMapperTest {
                 400, "Bad Request", "No se pudo guardar la imagen.");
         assertError(ApiErrorMapper.map(new InvalidProductDataException("x"), PATH),
                 400, "Bad Request", "Los datos del producto no son válidos.");
+    }
+
+    @Test
+    void invalidPriceMapsTo400WithItsOwnMessage() {
+        assertError(ApiErrorMapper.map(new InvalidPriceException("El precio es obligatorio."), PATH),
+                400, "Bad Request", "El precio es obligatorio.");
     }
 
     @Test

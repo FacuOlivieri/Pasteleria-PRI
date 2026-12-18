@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.dto;
 
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,5 +14,5 @@ public class CartItemDTO {
 
     private ProductDTO productDTO;
     private Integer quantityDTO;
-    private Double subtotalDTO;
+    private BigDecimal subtotalDTO;
 }

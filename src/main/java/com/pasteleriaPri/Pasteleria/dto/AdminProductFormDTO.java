@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.dto;
 
+import java.math.BigDecimal;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -27,7 +28,7 @@ public class AdminProductFormDTO {
     private Long idDTO;
 
     private String prodNameDTO;
-    private Double prodPriceDTO;
+    private BigDecimal prodPriceDTO;
     private String prodDescriptionDTO;
 
     /** Id of an existing ProductType. Optional - a product may have no category. */
