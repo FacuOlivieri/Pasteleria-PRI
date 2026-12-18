@@ -87,11 +87,29 @@
 
                     <h2 class="checkout-form__title">Cupón</h2>
 
-                    <div class="field">
-                        <label for="coupon">Código de descuento <span class="field__optional">(opcional)</span></label>
-                        <input type="text" id="coupon" th:field="*{couponDTO}" maxlength="40">
-                        <small class="field__hint">Todavía no aplicamos descuentos, pero guardá el código.</small>
-                    </div>
+                    <p id="coupon-error" class="form-alert form-alert--error" role="alert"
+                       th:if="${couponError}" th:text="${couponError}"></p>
+
+                    <p class="checkout-form__hint" th:if="${loggedClient == null}">
+                        Iniciá sesión para usar un cupón.
+                        <a th:href="@{/pasteleria/login?origin=%2Fpasteleria%2Fcheckout}">Iniciar sesión</a>
+                    </p>
+
+                    <th:block th:if="${loggedClient != null}">
+                        <div class="field">
+                            <label for="coupon">Código de cupón <span class="field__optional">(opcional)</span></label>
+                            <input type="text" id="coupon" name="couponDTO" th:value="*{couponDTO}" maxlength="40"
+                                   autocomplete="off"
+                                   th:attr="aria-invalid=${couponError != null} ? 'true',
+                                            aria-describedby=${couponError != null} ? 'coupon-error'">
+                        </div>
+                        <input type="hidden" name="appliedCouponDTO" th:if="${couponPreview != null}"
+                               th:value="*{appliedCouponDTO}">
+                        <button class="btn btn--outline" type="submit" formnovalidate
+                                th:formaction="@{/pasteleria/checkout/coupon}">Aplicar</button>
+                        <button class="btn btn--quiet" type="submit" formnovalidate th:if="${couponPreview != null}"
+                                th:formaction="@{/pasteleria/checkout/coupon/remove}">Quitar cupón</button>
+                    </th:block>
 
                     <button class="btn btn--primary" type="submit">Confirmar pedido</button>
                 </form>
@@ -112,9 +130,20 @@
                         </li>
                     </ul>
 
+                    <th:block th:if="${couponPreview != null}">
+                        <div class="checkout-summary__line">
+                            <span>Subtotal</span>
+                            <span th:text="'$ ' + ${#numbers.formatDecimal(couponPreview.subtotalDTO, 1, 'POINT', 2, 'COMMA')}">$ 0,00</span>
+                        </div>
+                        <div class="checkout-summary__line">
+                            <span th:text="'Descuento (' + ${couponPreview.codeDTO} + ')'">Descuento</span>
+                            <span th:text="'− $ ' + ${#numbers.formatDecimal(couponPreview.discountDTO, 1, 'POINT', 2, 'COMMA')}">− $ 0,00</span>
+                        </div>
+                    </th:block>
+
                     <div class="checkout-summary__total">
                         <span>Total</span>
-                        <span th:text="'$ ' + ${#numbers.formatDecimal(cart.totalDTO, 1, 'POINT', 2, 'COMMA')}">
+                        <span th:text="'$ ' + ${#numbers.formatDecimal(couponPreview != null ? couponPreview.totalDTO : cart.totalDTO, 1, 'POINT', 2, 'COMMA')}">
                             $ 0,00
                         </span>
                     </div>

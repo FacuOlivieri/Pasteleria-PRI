@@ -3,7 +3,10 @@ package com.pasteleriaPri.Pasteleria.controller.web;
 import com.pasteleriaPri.Pasteleria.dto.CartDTO;
 import com.pasteleriaPri.Pasteleria.dto.CheckoutFormDTO;
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
+import com.pasteleriaPri.Pasteleria.dto.CouponPreviewDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
+import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
+import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import com.pasteleriaPri.Pasteleria.service.ICartService;
 import com.pasteleriaPri.Pasteleria.service.ICheckoutService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,6 +42,27 @@ public class CheckoutWebController {
         return "checkout/form";
     }
 
+    @PostMapping("/coupon")
+    public String applyCoupon(@ModelAttribute("checkoutForm") CheckoutFormDTO checkoutForm, Model model,
+                              RedirectAttributes redirectAttributes,
+                              @AuthenticationPrincipal ClientDTO client) {
+        if (cartService.getItemCount() == 0) {
+            return emptyCart(redirectAttributes);
+        }
+        return showWithTypedCoupon(checkoutForm, model, client);
+    }
+
+    @PostMapping("/coupon/remove")
+    public String removeCoupon(@ModelAttribute("checkoutForm") CheckoutFormDTO checkoutForm, Model model,
+                               RedirectAttributes redirectAttributes) {
+        if (cartService.getItemCount() == 0) {
+            return emptyCart(redirectAttributes);
+        }
+        checkoutForm.setCouponDTO(null);
+        checkoutForm.setAppliedCouponDTO(null);
+        return show(model);
+    }
+
     @PostMapping
     public String place(@ModelAttribute("checkoutForm") CheckoutFormDTO checkoutForm,
                         RedirectAttributes redirectAttributes,
@@ -47,9 +71,7 @@ public class CheckoutWebController {
         // left the tab open until the session expired, so they land back on the
         // cart instead of a stack trace.
         if (cartService.getItemCount() == 0) {
-            redirectAttributes.addFlashAttribute("cartMessage",
-                    "Tu carrito está vacío, no hay nada que confirmar.");
-            return "redirect:/pasteleria/cart";
+            return emptyCart(redirectAttributes);
         }
 
         OrderDTO order = checkoutService.placeOrder(checkoutForm, client);
@@ -58,6 +80,33 @@ public class CheckoutWebController {
         // an F5 would place the same order twice.
         redirectAttributes.addFlashAttribute("order", order);
         return "redirect:/pasteleria/checkout/confirmation";
+    }
+
+    /** Applies what is in the coupon field; an empty field just leaves no coupon. */
+    private String showWithTypedCoupon(CheckoutFormDTO form, Model model, ClientDTO client) {
+        form.setAppliedCouponDTO(null);
+        if (!CouponRules.normalizeCode(form.getCouponDTO()).isEmpty()) {
+            try {
+                CouponPreviewDTO preview = checkoutService.previewCoupon(form.getCouponDTO(), client);
+                form.setCouponDTO(preview.getCodeDTO());
+                form.setAppliedCouponDTO(preview.getCodeDTO());
+                model.addAttribute("couponPreview", preview);
+            } catch (CouponRejectedException e) {
+                model.addAttribute("couponError", e.getMessage());
+            }
+        }
+        return show(model);
+    }
+
+    private String show(Model model) {
+        model.addAttribute("cart", cartService.getCart());
+        return "checkout/form";
+    }
+
+    private String emptyCart(RedirectAttributes redirectAttributes) {
+        redirectAttributes.addFlashAttribute("cartMessage",
+                "Tu carrito está vacío, no hay nada que confirmar.");
+        return "redirect:/pasteleria/cart";
     }
 
     @GetMapping("/confirmation")
