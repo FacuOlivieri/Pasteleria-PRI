@@ -1,5 +1,6 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
+import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
 import com.pasteleriaPri.Pasteleria.entity.Coupon;
@@ -12,6 +13,8 @@ import com.pasteleriaPri.Pasteleria.repository.CouponClientUsageRepository;
 import com.pasteleriaPri.Pasteleria.repository.CouponRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.service.IEmailService;
+import com.pasteleriaPri.Pasteleria.service.IOrderService;
+import jakarta.mail.MessagingException;
 import com.pasteleriaPri.Pasteleria.support.TestAuth;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,6 +27,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
@@ -31,12 +35,17 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 
 /** Coupons in the web checkout. The cart holds one product of $ 20.000,00. */
 @AutoConfigureMockMvc
@@ -59,6 +68,8 @@ class CheckoutCouponIntTest {
     private CouponRepository coupons;
     @Autowired
     private CouponClientUsageRepository usages;
+    @Autowired
+    private IOrderService orderService;
     @MockitoBean
     private IEmailService emailService;
 
@@ -169,5 +180,97 @@ class CheckoutCouponIntTest {
     @Test
     void applyingNeedsACsrfToken() throws Exception {
         mockMvc.perform(post(APPLY).with(auth).session(session)).andExpect(status().isForbidden());
+    }
+
+    private Coupon reload(Coupon coupon) {
+        return coupons.findById(coupon.getIdCoupon()).orElseThrow();
+    }
+
+    private OrderDTO confirmed(String code) throws Exception {
+        MvcResult result = mockMvc.perform(send(CHECKOUT, code, code).with(auth))
+                .andExpect(redirectedUrl(CHECKOUT + "/confirmation")).andReturn();
+        return (OrderDTO) result.getFlashMap().get("order");
+    }
+
+    @Test
+    void confirmingSavesTheDiscountedOrderAndCountsTheUse() throws Exception {
+        Coupon coupon = coupon("VERANO20", "5000.00");
+        coupon.setPerClientLimit(2);
+        coupons.save(coupon);
+        doThrow(new MessagingException("SMTP is down")).when(emailService).sendOrderConfirmationToShop(any());
+
+        OrderDTO order = confirmed("VERANO20");
+
+        OrderDTO saved = orderService.findById(order.getIdOrderDTO()).orElseThrow();
+        assertThat(saved.getCouponCodeDTO()).isEqualTo("VERANO20");
+        assertThat(saved.getSubtotalDTO()).isEqualByComparingTo("20000.00");
+        assertThat(saved.getDiscountDTO()).isEqualByComparingTo("5000.00");
+        assertThat(saved.getPaymentDTO().getPaymentAmountDTO()).isEqualByComparingTo("15000.00");
+        assertThat(reload(coupon).getUsedCount()).isEqualTo(1);
+        assertThat(usages.findByCouponIdCouponAndClientId(coupon.getIdCoupon(), buyer.getIdClient()))
+                .get().extracting(CouponClientUsage::getUses).isEqualTo(1);
+    }
+
+    /** Applies, changes something behind the buyer's back and confirms. */
+    private void assertRejectedOnConfirm(Consumer<Coupon> change, String message) throws Exception {
+        Coupon coupon = coupon("CAMBIA", "5000.00");
+        assertThat(apply("CAMBIA")).contains("Descuento (CAMBIA)");
+        change.accept(coupon);
+        coupons.save(coupon);
+        int used = coupon.getUsedCount();
+        long orders = orderService.count();
+
+        assertThat(html(send(CHECKOUT, "CAMBIA", "CAMBIA").with(auth)))
+                .contains(message, "value=\"Marta Gomez\"", "value=\"Calle Falsa 123\"", product.getProdName())
+                .doesNotContain("appliedCouponDTO", "Descuento (");
+        assertThat(orderService.count()).isEqualTo(orders);
+        assertThat(reload(coupon).getUsedCount()).isEqualTo(used);
+    }
+
+    @Test
+    void exhaustedBeforeConfirming() throws Exception {
+        assertRejectedOnConfirm(coupon -> coupon.setUsedCount(5), CouponRules.EXHAUSTED);
+    }
+
+    @Test
+    void deactivatedBeforeConfirming() throws Exception {
+        assertRejectedOnConfirm(coupon -> coupon.setActive(false), CouponRules.INVALID);
+    }
+
+    @Test
+    void expiredBeforeConfirming() throws Exception {
+        assertRejectedOnConfirm(coupon -> coupon.setExpiresOn(LocalDate.now().minusDays(1)), CouponRules.EXPIRED);
+    }
+
+    @Test
+    void theDiscountIsRecalculatedWithTheCurrentPrice() throws Exception {
+        coupons.save(new Coupon(null, "DIEZ10", DiscountType.PERCENTAGE, new BigDecimal("10.00"), null,
+                5, null, 0, null, true));
+        assertThat(apply("DIEZ10")).contains("$ 18.000,00");
+        product.setProdPrice(new BigDecimal("30000.00"));
+        products.save(product);
+
+        assertThat(confirmed("DIEZ10").getPaymentDTO().getPaymentAmountDTO()).isEqualByComparingTo("27000.00");
+    }
+
+    @Test
+    void aGuestForcingACodeGetsNoOrder() throws Exception {
+        coupon("VERANO20", "5000.00");
+        long orders = orderService.count();
+
+        assertThat(html(send(CHECKOUT, "VERANO20", ""))).contains(CouponRules.GUEST);
+        assertThat(orderService.count()).isEqualTo(orders);
+    }
+
+    @Test
+    void ordersWithoutACouponStayAsBefore() throws Exception {
+        OrderDTO order = confirmed("");
+
+        assertThat(order.getCouponCodeDTO()).isNull();
+        assertThat(order.getSubtotalDTO()).isNull();
+        assertThat(order.getDiscountDTO()).isNull();
+        assertThat(order.getPaymentDTO().getPaymentAmountDTO()).isEqualByComparingTo("20000.00");
+        verify(emailService).sendOrderConfirmationToClient(any());
+        verify(emailService).sendOrderConfirmationToShop(any());
     }
 }

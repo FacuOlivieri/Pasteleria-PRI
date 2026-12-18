@@ -64,7 +64,7 @@ public class CheckoutWebController {
     }
 
     @PostMapping
-    public String place(@ModelAttribute("checkoutForm") CheckoutFormDTO checkoutForm,
+    public String place(@ModelAttribute("checkoutForm") CheckoutFormDTO checkoutForm, Model model,
                         RedirectAttributes redirectAttributes,
                         @AuthenticationPrincipal ClientDTO client) {
         // Checked here and again in the service: this one is for the visitor who
@@ -74,7 +74,15 @@ public class CheckoutWebController {
             return emptyCart(redirectAttributes);
         }
 
-        OrderDTO order = checkoutService.placeOrder(checkoutForm, client);
+        OrderDTO order;
+        try {
+            order = checkoutService.placeOrder(checkoutForm, client);
+        } catch (CouponRejectedException e) {
+            // Nothing was saved and the cart is intact: drop the coupon and keep what was typed.
+            checkoutForm.setAppliedCouponDTO(null);
+            model.addAttribute("couponError", e.getMessage());
+            return show(model);
+        }
 
         // Post/Redirect/Get: the confirmation must not be a refreshable POST, or
         // an F5 would place the same order twice.
