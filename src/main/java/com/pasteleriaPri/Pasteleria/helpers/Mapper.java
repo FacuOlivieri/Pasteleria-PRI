@@ -204,4 +204,20 @@ public class Mapper {
                 .collect(Collectors.toList()));
         return cart;
     }
+
+    public static CouponDTO toCouponDTO(Coupon coupon, String statusLabel) {
+        return CouponDTO.builder()
+                .idDTO(coupon.getIdCoupon())
+                .codeDTO(coupon.getCode())
+                .discountTypeDTO(coupon.getDiscountType())
+                .discountValueDTO(coupon.getDiscountValue())
+                .maxDiscountDTO(coupon.getMaxDiscount())
+                .usedCountDTO(coupon.getUsedCount())
+                .usageLimitDTO(coupon.getUsageLimit())
+                .perClientLimitDTO(coupon.getPerClientLimit())
+                .expiresOnDTO(coupon.getExpiresOn())
+                .activeDTO(coupon.getActive())
+                .statusLabelDTO(statusLabel)
+                .build();
+    }
 }

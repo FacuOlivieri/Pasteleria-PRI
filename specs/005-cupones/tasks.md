@@ -22,7 +22,7 @@ Reglas para cada tarea: tests primero y en rojo (TDD estricto), después el cód
   - `CouponRules.isExpired`, `rejection(coupon, clientUses, subtotal, today)`, `statusLabel` y `sameCode`.
   - Hecho cuando: `./mvnw test -Dtest=CouponRulesTest` pasa con: cada motivo por separado (null/inactivo → RF-26; vencido el día siguiente y no el mismo día → RF-27; agotado → RF-28; límite del cliente → RF-29; fijo igual o mayor al subtotal → RF-30, y fijo 5.000 sobre 5.000,01 aceptado); combinaciones en el orden de RF-31 (desactivado + vencido → RF-26; agotado + límite del cliente → RF-28); `statusLabel` "Activo"/"Desactivado"/"Vencido" (vencido gana); `sameCode` (" verano20 " = "VERANO20", null = "", "" ≠ "VERANO20", "A" ≠ "B").
 
-[ ] **T4. Servicio del panel.** RF-3, RF-6, RF-15, RF-16, RF-18, RF-19, RF-20, RF-47, RF-52
+[x] **T4. Servicio del panel.** RF-3, RF-6, RF-15, RF-16, RF-18, RF-19, RF-20, RF-47, RF-52
   - `ICouponService`/`CouponService` (`@Transactional`, `@Autowired` de campo): `create`, `findAll`, `activate`, `deactivate`; `InvalidCouponDataException`; `CouponDTO` y `Mapper.toCouponDTO(coupon, statusLabel)`.
   - Hecho cuando: `./mvnw test -Dtest=CouponServiceTest` pasa con: alta guardada en mayúsculas, activa, `usedCount = 0`, y porcentaje, monto fijo y tope con su valor exacto pasado por `Money.normalize` (`10.500` → `10.50`, captor, `isEqualByComparingTo`); un monto con 3 decimales → `InvalidCouponDataException` con RF-47 y `save` no se llama; `existsByCode` no se consulta con formato inválido; código tomado → RF-6; `DataIntegrityViolationException` al guardar → RF-6; listado del más nuevo al más viejo con su etiqueta; activar/desactivar cambian el interruptor; id inexistente → `NotFoundException`; no hay métodos para editar ni borrar.
 
