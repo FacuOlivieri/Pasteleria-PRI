@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 /**
  * What the checkout form collects. It is not an OrderRequestDTO: the address is
  * still split into the fields a person types. CheckoutService
- * sends the applied coupon apart from the request, so the API cannot use it. CheckoutService is what turns one into the other.
+ * sends the applied coupon apart from the request, so the API cannot use it.
  */
 @Builder
 @AllArgsConstructor
