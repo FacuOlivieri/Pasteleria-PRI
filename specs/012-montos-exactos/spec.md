@@ -54,7 +54,7 @@ El número 012 es el siguiente libre: del 005 al 011 ya están usados o reservad
 - RF-16: EL SISTEMA acepta límites del filtro con decimales y mantiene el resto del comportamiento actual del filtro (límites opcionales, orden por precio en la API, límites conservados al volver del detalle de un producto).
 
 ### Datos existentes
-- RF-17: CUANDO se aplica este cambio sobre una base con datos, EL SISTEMA conserva todos los productos, cajas, pedidos, líneas y pagos existentes, con sus montos llevados al centavo con el redondeo al centavo. En la base local esto se hace con un procedimiento manual documentado, que se ejecuta una vez y no recrea la base.
+- RF-17: CUANDO se aplica este cambio sobre una base con datos, EL SISTEMA conserva todos los productos, cajas, pedidos, líneas y pagos existentes, con sus montos llevados al centavo con el redondeo al centavo. Se hace con un procedimiento manual documentado, que se ejecuta una vez. La base local queda exceptuada: se recreó vacía (decisión 1).
 - RF-18: EL SISTEMA muestra los pedidos anteriores al cambio con los montos guardados en su momento, sin recalcularlos, y con el mismo formato de pantalla que tenían.
 
 ## Requisitos no funcionales
@@ -95,10 +95,10 @@ El número 012 es el siguiente libre: del 005 al 011 ya están usados o reservad
 - Todos los RF tienen al menos un test automático y la suite completa (`./mvnw test`) está en verde.
 - Hay un test que comprueba 0,10 + 0,20 = 0,30 exacto en el carrito y en un pedido.
 - El `reviewer` valida la spec RF por RF.
-- Prueba manual con la base MySQL local, después de revisar que no haya productos sin precio y de correr el procedimiento de RF-17: catálogo, carrito, checkout, correo y panel se ven igual que antes, y un pedido viejo se ve con los mismos montos.
+- Prueba manual con la base MySQL local recreada: catálogo, carrito, checkout, correo y panel se ven igual que antes.
 
 ## Decisiones (2026-12-17, aceptadas por el usuario)
-1. Base MySQL local: procedimiento manual (script SQL que cambia el tipo de las columnas de montos a decimal exacto) que conserva los datos. No se recrea la base. La spec de producción (006) lo toma como primera migración.
+1. Base MySQL local (cambiada el 2026-12-17, a pedido del usuario): se borró y se recreó, porque sus datos no importaban. El script SQL no se corrió; queda para la spec de producción (006), que lo toma como primera migración y debe probarlo antes sobre una copia de los datos.
 2. API: los montos salen como número JSON con 2 decimales siempre (`100.00`, `0.30`).
 3. Un precio con más de 2 decimales se rechaza; no se redondea.
 4. No se adelanta ninguna regla de redondeo para descuentos; el redondeo al centavo solo se usa para migrar datos viejos.

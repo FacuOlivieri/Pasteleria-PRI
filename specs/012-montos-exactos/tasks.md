@@ -43,7 +43,8 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
   - A VERIFICAR (Thymeleaf): el HTML del carrito, checkout, confirmación y detalle de pedido del panel, y el HTML del correo (capturado con el mock de `JavaMailSender`), muestran «$ 1.234,50» y «$ 0,30» exactos. **Si falla** (otro separador, otro redondeo o un error de tipo), se para y se consulta al usuario con la salida real; no se cambian las plantillas sin aprobación.
   - Hecho cuando: `./mvnw test -Dtest=ApiMoneyJsonIntTest,CheckoutFlowIntTest` está en verde con esos textos exactos.
 
-[ ] **T9. Script SQL para la base MySQL local.** RF-17, RF-18
+[x] **T9. Script SQL para la base MySQL local.** RF-17, RF-18
+  - **Cambio (2026-12-17):** script escrito pero **no ejecutado**: la base local se recreó (spec, decisión 1) y sus 5 columnas quedaron en `DECIMAL`. Los puntos 1-6 de abajo no se hicieron; hay que hacerlos sobre una copia antes de usar el script en producción (spec 006).
   - `docs/migrations/012-montos-exactos.sql` con los pasos 0 a 5 del plan, comentados.
   - Hecho cuando el usuario, en el MySQL de XAMPP y con la app detenida, comprueba a mano lo siguiente:
     1. Hizo el backup y `SHOW COLUMNS` confirma los nombres.
@@ -62,7 +63,7 @@ Spec: `spec.md` · Plan: `plan.md`. Una tarea por vez, con los tests primero (en
     - carrito y su panel lateral (`cart.js`);
     - checkout y confirmación;
     - los dos correos del pedido;
-    - el panel (alta y edición con precio inválido, listado de productos, listado y detalle de pedidos, incluido un pedido viejo);
+    - el panel (alta y edición con precio inválido, listado de productos, listado y detalle de pedidos);
     - la API (`GET` de un producto y del carrito con 2 decimales, y `POST` de un producto con precio inválido).
   - Hecho cuando: suite en verde, reviewer APROBADO y el usuario confirma la verificación manual.
 

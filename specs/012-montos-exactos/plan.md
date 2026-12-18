@@ -2,6 +2,8 @@
 
 Estado: aprobado (2026-12-17)
 
+Cambio posterior (2026-12-17): la base local se recreó en vez de migrarse (spec, decisión 1). La decisión e, el paso de "Antes de implementar" sobre la base local y la prueba manual de RF-17 ya no aplican a la base local; el script queda para la spec 006, sin probar contra MySQL.
+
 Spec: `spec.md` (aprobada el 2026-12-17). No agrega dependencias: `BigDecimal` es del JDK, y AssertJ ya viene con `spring-boot-starter-test`.
 
 ## Antes de implementar
