@@ -114,4 +114,50 @@ class AdminCouponIntTest {
         mockMvc.perform(post(LIST).with(csrf())).andExpect(status().is3xxRedirection());
         mockMvc.perform(post(LIST).with(TestAuth.admin())).andExpect(status().isForbidden());
     }
+
+    @Test
+    void emptyListSaysSo() throws Exception {
+        couponRepository.deleteAll();
+
+        assertThat(html(get(LIST).with(TestAuth.admin()))).contains("Todavía no hay cupones.");
+    }
+
+    @Test
+    void listShowsEveryColumn() throws Exception {
+        stored("VIEJO1", LocalDate.of(2020, 1, 31));
+
+        assertThat(html(get(LIST).with(TestAuth.admin())))
+                .contains("VIEJO1", "Monto fijo", "$ 5.000,00", "—", "0 de 10", "31/01/2020", "Vencido");
+    }
+
+    @Test
+    void deactivateAndActivate() throws Exception {
+        Coupon coupon = stored("PROMO1", null);
+        String path = LIST + "/" + coupon.getIdCoupon();
+
+        mockMvc.perform(post(path + "/deactivate").with(TestAuth.admin()).with(csrf()))
+                .andExpect(redirectedUrl(LIST))
+                .andExpect(flash().attribute("adminMessage", "Cupón desactivado."));
+        assertThat(html(get(LIST).with(TestAuth.admin()))).contains("Desactivado");
+
+        mockMvc.perform(post(path + "/activate").with(TestAuth.admin()).with(csrf()))
+                .andExpect(flash().attribute("adminMessage", "Cupón activado."));
+        assertThat(coupon.getActive()).isTrue();
+    }
+
+    @Test
+    void thereIsNoEditNorDelete() throws Exception {
+        String path = LIST + "/" + stored("PROMO2", null).getIdCoupon();
+
+        for (MockHttpServletRequestBuilder request : new MockHttpServletRequestBuilder[]{
+                get(path + "/edit"), post(path + "/delete").with(csrf())}) {
+            int code = mockMvc.perform(request.with(TestAuth.admin())).andReturn().getResponse().getStatus();
+            assertThat(code).isIn(404, 405);
+        }
+    }
+
+    @Test
+    void dashboardLinksToTheCoupons() throws Exception {
+        assertThat(html(get("/pasteleria/admin").with(TestAuth.admin()))).contains("href=\"" + LIST + "\"");
+    }
 }
