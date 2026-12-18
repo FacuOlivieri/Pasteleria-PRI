@@ -1,12 +1,15 @@
 package com.pasteleriaPri.Pasteleria.service;
 
 import java.math.BigDecimal;
+import com.pasteleriaPri.Pasteleria.dto.CouponPreviewDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.*;
+import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
+import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
 import com.pasteleriaPri.Pasteleria.helpers.Money;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
@@ -39,8 +42,16 @@ public class OrderService implements IOrderService {
     @Autowired
     private ProductRepository productRepository;
 
+    @Autowired
+    private ICouponService couponService;
+
     @Override
     public OrderDTO createOrder(OrderRequestDTO orderRequestDTO) {
+        return createOrder(orderRequestDTO, null);
+    }
+
+    @Override
+    public OrderDTO createOrder(OrderRequestDTO orderRequestDTO, String couponCode) {
         // Order of checks (RF-29): missing client, then missing products (both 404), and only
         // then the shape of the lines (400). Done here rather than in a controller:
         // OrderRestController and the web checkout both land on this method, and a rule
@@ -84,6 +95,9 @@ public class OrderService implements IOrderService {
 
         Payment payment = new Payment();
         payment.setPaymentAmount(Money.sum(orderDetails.stream().map(OrderProductDetail::getSubtotal).toList()));
+        if (couponCode != null) {
+            applyCoupon(couponCode, order, payment);
+        }
 
         order.setOrderDetails(orderDetails);
         order.setPayment(payment);
@@ -154,6 +168,19 @@ public class OrderService implements IOrderService {
 
 
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
+
+    /** Counts the use in this same transaction: if the order is not saved, neither is the use. */
+    private void applyCoupon(String couponCode, Order order, Payment payment) {
+        if (order.getClient() == null) {
+            throw new CouponRejectedException(CouponRules.GUEST);
+        }
+        CouponPreviewDTO applied = couponService.redeem(couponCode, order.getClient().getIdClient(),
+                payment.getPaymentAmount(), order.getOrderDate());
+        order.setCouponCode(applied.getCodeDTO());
+        order.setSubtotalAmount(applied.getSubtotalDTO());
+        order.setDiscountAmount(applied.getDiscountDTO());
+        payment.setPaymentAmount(applied.getTotalDTO());
+    }
 
     /**
      * The quantity is the one number from the request that this service uses

@@ -125,6 +125,9 @@ public class Mapper {
     public static OrderDTO toOrderDTO(Order order) {
         return OrderDTO.builder()
                 .idOrderDTO(order.getIdOrder())
+                .couponCodeDTO(order.getCouponCode())
+                .subtotalDTO(order.getSubtotalAmount())
+                .discountDTO(order.getDiscountAmount())
                 .destinationAddressDTO(order.getDestinationAddress())
                 .isPaidDTO(order.getIsPaid())
                 .orderDateDTO(order.getOrderDate())

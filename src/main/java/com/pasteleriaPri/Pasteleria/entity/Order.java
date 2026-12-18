@@ -3,6 +3,7 @@ package com.pasteleriaPri.Pasteleria.entity;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -17,6 +18,15 @@ public class Order {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long idOrder;
+
+    // Only filled when a coupon was used; the discounted total is the payment amount.
+    private String couponCode;
+
+    @Column(precision = 15, scale = 2)
+    private BigDecimal subtotalAmount;
+
+    @Column(precision = 15, scale = 2)
+    private BigDecimal discountAmount;
 
     private String destinationAddress;
     private Boolean isPaid;
