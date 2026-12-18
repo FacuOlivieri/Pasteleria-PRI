@@ -131,7 +131,8 @@ public class RoutePermissionsIntTest {
     // ---- RF-3, RF-8, RF-9, RF-10 ----
 
     @ParameterizedTest
-    @ValueSource(strings = {"/pasteleria/admin", "/pasteleria/admin/product", "/pasteleria/admin/order"})
+    @ValueSource(strings = {"/pasteleria/admin", "/pasteleria/admin/product", "/pasteleria/admin/order",
+            "/pasteleria/admin/coupon/new"})
     void adminSeesThePanel(String path) throws Exception {
         assertThat(get(path, TestAuth.admin()).getStatus()).isEqualTo(200);
     }
