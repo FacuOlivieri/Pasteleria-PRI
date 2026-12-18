@@ -11,7 +11,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
 
@@ -45,7 +44,18 @@ public class CouponRules {
     private static final Pattern CODE_PATTERN = Pattern.compile("[A-Z0-9]{4,20}");
 
     public static String normalizeCode(String raw) {
-        return raw == null ? "" : raw.trim().toUpperCase(Locale.ROOT);
+        if (raw == null) {
+            return "";
+        }
+        // Only a-z: toUpperCase alone would turn "ß" into "SS" and let it pass the format check.
+        StringBuilder code = new StringBuilder(raw.trim());
+        for (int i = 0; i < code.length(); i++) {
+            char c = code.charAt(i);
+            if (c >= 'a' && c <= 'z') {
+                code.setCharAt(i, Character.toUpperCase(c));
+            }
+        }
+        return code.toString();
     }
 
     /** Expects a code already passed through {@link #normalizeCode}. */

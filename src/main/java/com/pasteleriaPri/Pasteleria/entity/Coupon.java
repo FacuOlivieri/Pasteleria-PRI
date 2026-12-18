@@ -2,6 +2,7 @@ package com.pasteleriaPri.Pasteleria.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.DynamicUpdate;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -9,6 +10,8 @@ import java.time.LocalDate;
 // Wrapper types on purpose: ddl-auto=update cannot add NOT NULL columns to existing rows.
 @Entity
 @Table(name = "coupons")
+// Only changed columns are written: switching a coupon must not overwrite usedCount.
+@DynamicUpdate
 @Getter
 @Setter
 @NoArgsConstructor

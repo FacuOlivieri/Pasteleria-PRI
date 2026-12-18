@@ -160,4 +160,23 @@ class AdminCouponIntTest {
     void dashboardLinksToTheCoupons() throws Exception {
         assertThat(html(get("/pasteleria/admin").with(TestAuth.admin()))).contains("href=\"" + LIST + "\"");
     }
+
+    @Test
+    void thePanelKeepsTheAdminHeader() throws Exception {
+        for (String path : new String[]{LIST, LIST + "/new"}) {
+            mockMvc.perform(get(path).with(TestAuth.admin()))
+                    .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.model()
+                            .attribute("isAdmin", true));
+        }
+    }
+
+    /** number inputs: the browser always sends a dot, whatever the language shows. */
+    @Test
+    void amountsAreNumberInputsAndTheCodeIsNeverCut() throws Exception {
+        String page = html(get(LIST + "/new").with(TestAuth.admin()));
+
+        assertThat(page).containsPattern("type=\"number\"[^>]*name=\"valueDTO\"")
+                .containsPattern("type=\"number\"[^>]*name=\"capDTO\"")
+                .doesNotContain("maxlength=\"20\"");
+    }
 }

@@ -109,4 +109,19 @@ class CouponRepositoryTest {
         assertThatThrownBy(() -> usages.save(new CouponClientUsage(null, coupon, 7L, 1)))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
+
+    /** The panel's switch must not write back the counter it read before an order (RNF-1). */
+    @Test
+    void switchingACouponKeepsTheUsesCountedMeanwhile() {
+        Coupon coupon = save("REPODYN", 0, true, null);
+        Long id = coupon.getIdCoupon();
+
+        transaction.executeWithoutResult(status -> {
+            Coupon loaded = coupons.findById(id).orElseThrow();
+            coupons.incrementUsage(id, TODAY);
+            loaded.setActive(false);
+        });
+
+        assertThat(usedCount(coupon)).isEqualTo(1);
+    }
 }

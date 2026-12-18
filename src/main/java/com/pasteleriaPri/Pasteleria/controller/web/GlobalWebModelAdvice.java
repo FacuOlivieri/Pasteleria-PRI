@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
  */
 @ControllerAdvice(assignableTypes = {
         AdminWebController.class,
+        AdminCouponWebController.class,
         HomeWebController.class,
         ProductWebController.class,
         CartWebController.class,

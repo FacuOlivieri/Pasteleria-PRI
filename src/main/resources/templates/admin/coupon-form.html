@@ -31,7 +31,7 @@
 
                 <div class="field">
                     <label for="codeDTO">Código</label>
-                    <input type="text" id="codeDTO" name="codeDTO" th:value="*{codeDTO}" maxlength="20" autocomplete="off">
+                    <input type="text" id="codeDTO" name="codeDTO" th:value="*{codeDTO}" autocomplete="off">
                 </div>
 
                 <div class="field">
@@ -45,12 +45,12 @@
 
                 <div class="field">
                     <label for="valueDTO">Porcentaje o monto</label>
-                    <input type="text" id="valueDTO" name="valueDTO" th:value="*{valueDTO}" inputmode="decimal">
+                    <input type="number" id="valueDTO" name="valueDTO" th:value="*{valueDTO}" min="0" step="0.01">
                 </div>
 
                 <div class="field">
                     <label for="capDTO">Tope en $ (solo para porcentaje con tope)</label>
-                    <input type="text" id="capDTO" name="capDTO" th:value="*{capDTO}" inputmode="decimal">
+                    <input type="number" id="capDTO" name="capDTO" th:value="*{capDTO}" min="0" step="0.01">
                 </div>
 
                 <div class="field">

@@ -279,4 +279,11 @@ class CouponRulesTest {
         assertThat(CouponRules.sameCode("", "VERANO20")).isFalse();
         assertThat(CouponRules.sameCode("A", "B")).isFalse();
     }
+
+    /** Upper-casing must not turn letters outside a-z into valid ones (RF-5). */
+    @ParameterizedTest
+    @ValueSource(strings = {"groß", "ſale2026", "ﬁesta"})
+    void rejectsLettersThatUpperCaseIntoPlainOnes(String code) {
+        assertThat(errors(form().codeDTO(code))).containsExactly(CouponRules.CODE_FORMAT);
+    }
 }
