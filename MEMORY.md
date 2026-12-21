@@ -45,6 +45,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
   2. 004: autorización de la API REST con la misma sesión (sin JWT), 401/403 en JSON y 404 en update (rama `feature/spec-004-api-rest-sesion`).
   - 005: cupones (iniciativa del usuario; renumeración del 2026-12-15, lo que sigue corre un lugar).
   3. 006: producción y escalado (Flyway, Spring Session JDBC, imágenes compartidas, perfil `prod` sin seeder).
+     - Adelantado el 2026-12-21 (auditoría, punto 1): perfil `prod` con MariaDB por variables de entorno y `ddl-auto=validate`, sin H2 automático, y esquema inicial en `docs/migrations/000-esquema-inicial.sql` (base para la primera migración de Flyway). Queda para la 006: Flyway, Spring Session JDBC e imágenes compartidas.
   4. 007: arquitectura de pagos con un puerto `IPaymentGateway` y un gateway falso, estados de pago, idempotencia y la cadena `/api/webhooks/**`.
   5. 008: arquitectura de notificaciones con un puerto `INotificationSender`, eventos `@Async` y WhatsApp solo en el log.
   6. 009 y 011, lo último (la 010 ya es recuperar contraseña): conexión real con Mercado Pago y con WhatsApp, solo como adaptadores.
