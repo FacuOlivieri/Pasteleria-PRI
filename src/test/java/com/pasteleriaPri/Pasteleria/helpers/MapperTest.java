@@ -124,4 +124,18 @@ class MapperTest {
     void toCartDTOGivesZeroWithScaleTwoWhenEmpty() {
         assertThat(cartOf().getTotalDTO()).isEqualTo(new BigDecimal("0.00"));
     }
+
+    @Test
+    void toOrderDTOCopiesTheCoupon() {
+        Order order = new Order();
+        order.setCouponCode("VERANO20");
+        order.setSubtotalAmount(new BigDecimal("100.00"));
+        order.setDiscountAmount(new BigDecimal("20.00"));
+
+        OrderDTO dto = Mapper.toOrderDTO(order);
+
+        assertThat(dto.getCouponCodeDTO()).isEqualTo("VERANO20");
+        assertThat(dto.getSubtotalDTO()).isEqualByComparingTo("100.00");
+        assertThat(dto.getDiscountDTO()).isEqualByComparingTo("20.00");
+    }
 }

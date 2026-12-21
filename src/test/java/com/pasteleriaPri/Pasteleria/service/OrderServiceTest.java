@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -47,6 +48,9 @@ public class OrderServiceTest {
 
     @Mock
     private ProductRepository productRepoMock;
+
+    @Mock
+    private ICouponService couponServiceMock;
 
     @InjectMocks
     private OrderService orderService;
@@ -303,5 +307,56 @@ public class OrderServiceTest {
                 .prodName(name)
                 .prodPrice(price)
                 .build();
+    }
+
+    @Test
+    void anOrderWithACouponIsChargedWithTheDiscount() {
+        when(clientRepoMock.findById(3L)).thenReturn(Optional.of(Client.builder().idClient(3L).build()));
+        when(productRepoMock.findById(1L))
+                .thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
+        when(couponServiceMock.redeem(org.mockito.ArgumentMatchers.eq("VERANO20"),
+                org.mockito.ArgumentMatchers.eq(3L), org.mockito.ArgumentMatchers.eq(new BigDecimal("37000.00")),
+                org.mockito.ArgumentMatchers.eq(java.time.LocalDate.now())))
+                .thenReturn(new com.pasteleriaPri.Pasteleria.dto.CouponPreviewDTO("VERANO20",
+                        new BigDecimal("37000.00"), new BigDecimal("5000.00"), new BigDecimal("32000.00")));
+        when(orderRepoMock.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
+        OrderRequestDTO request = guestRequest(line(1L, 2));
+        request.setClientIdDTO(3L);
+
+        orderService.createOrder(request, "VERANO20");
+
+        verify(orderRepoMock).save(orderCaptor.capture());
+        Order saved = orderCaptor.getValue();
+        assertThat(saved.getCouponCode()).isEqualTo("VERANO20");
+        assertThat(saved.getSubtotalAmount()).isEqualByComparingTo("37000.00");
+        assertThat(saved.getDiscountAmount()).isEqualByComparingTo("5000.00");
+        assertThat(saved.getPayment().getPaymentAmount()).isEqualByComparingTo("32000.00");
+    }
+
+    @Test
+    void anOrderWithoutACouponKeepsTheCouponFieldsEmpty() {
+        when(productRepoMock.findById(1L))
+                .thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
+        when(orderRepoMock.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
+
+        orderService.createOrder(guestRequest(line(1L, 1)));
+
+        verify(orderRepoMock).save(orderCaptor.capture());
+        assertThat(orderCaptor.getValue().getCouponCode()).isNull();
+        assertThat(orderCaptor.getValue().getSubtotalAmount()).isNull();
+        assertThat(orderCaptor.getValue().getDiscountAmount()).isNull();
+        verifyNoInteractions(couponServiceMock);
+    }
+
+    @Test
+    void aGuestCannotUseACoupon() {
+        when(productRepoMock.findById(1L))
+                .thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
+
+        assertThatThrownBy(() -> orderService.createOrder(guestRequest(line(1L, 1)), "VERANO20"))
+                .isInstanceOf(com.pasteleriaPri.Pasteleria.exception.CouponRejectedException.class)
+                .hasMessage(com.pasteleriaPri.Pasteleria.helpers.CouponRules.GUEST);
+
+        verify(orderRepoMock, never()).save(any());
     }
 }

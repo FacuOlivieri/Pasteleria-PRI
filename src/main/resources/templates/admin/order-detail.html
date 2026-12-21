@@ -65,6 +65,17 @@
                     </li>
                 </ul>
 
+                <th:block th:if="${order.couponCodeDTO != null}">
+                    <div class="checkout-summary__line">
+                        <span>Subtotal</span>
+                        <span th:text="'$ ' + ${#numbers.formatDecimal(order.subtotalDTO, 1, 'POINT', 2, 'COMMA')}">$ 0,00</span>
+                    </div>
+                    <div class="checkout-summary__line">
+                        <span th:text="'Descuento (' + ${order.couponCodeDTO} + ')'">Descuento</span>
+                        <span th:text="'− $ ' + ${#numbers.formatDecimal(order.discountDTO, 1, 'POINT', 2, 'COMMA')}">− $ 0,00</span>
+                    </div>
+                </th:block>
+
                 <div class="checkout-summary__total" th:if="${order.paymentDTO != null}">
                     <span>Total</span>
                     <span th:text="'$ ' + ${#numbers.formatDecimal(order.paymentDTO.paymentAmountDTO, 1, 'POINT', 2, 'COMMA')}">

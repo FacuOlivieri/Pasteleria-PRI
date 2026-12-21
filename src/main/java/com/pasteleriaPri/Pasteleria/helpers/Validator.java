@@ -27,7 +27,6 @@ public class Validator {
     static final String PASSWORD_TOO_LONG = "La contraseña es demasiado larga (máximo 72 caracteres sin acentos).";
     static final String PASSWORD_TOO_WEAK = "La contraseña debe tener al menos 8 caracteres e incluir una mayúscula, una minúscula, un número y un carácter especial.";
 
-    private static final BigDecimal MAX_PRICE = new BigDecimal("99999999.99");
     static final String PRICE_REQUIRED = "El precio es obligatorio.";
     static final String PRICE_POSITIVE = "El precio debe ser mayor a 0.";
     static final String PRICE_DECIMALS = "El precio no puede tener más de 2 decimales.";
@@ -106,11 +105,10 @@ public class Validator {
         if (price.signum() <= 0) {
             return Optional.of(PRICE_POSITIVE);
         }
-        // Trailing zeros are not extra decimals: 10.500 is valid.
-        if (price.stripTrailingZeros().scale() > 2) {
+        if (!Money.hasAtMostTwoDecimals(price)) {
             return Optional.of(PRICE_DECIMALS);
         }
-        if (price.compareTo(MAX_PRICE) > 0) {
+        if (price.compareTo(Money.MAX_AMOUNT) > 0) {
             return Optional.of(PRICE_MAX);
         }
         return Optional.empty();

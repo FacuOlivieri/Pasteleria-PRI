@@ -125,6 +125,9 @@ public class Mapper {
     public static OrderDTO toOrderDTO(Order order) {
         return OrderDTO.builder()
                 .idOrderDTO(order.getIdOrder())
+                .couponCodeDTO(order.getCouponCode())
+                .subtotalDTO(order.getSubtotalAmount())
+                .discountDTO(order.getDiscountAmount())
                 .destinationAddressDTO(order.getDestinationAddress())
                 .isPaidDTO(order.getIsPaid())
                 .orderDateDTO(order.getOrderDate())
@@ -203,5 +206,21 @@ public class Mapper {
                 .map(Mapper::toProductBox)
                 .collect(Collectors.toList()));
         return cart;
+    }
+
+    public static CouponDTO toCouponDTO(Coupon coupon, String statusLabel) {
+        return CouponDTO.builder()
+                .idDTO(coupon.getIdCoupon())
+                .codeDTO(coupon.getCode())
+                .discountTypeDTO(coupon.getDiscountType())
+                .discountValueDTO(coupon.getDiscountValue())
+                .maxDiscountDTO(coupon.getMaxDiscount())
+                .usedCountDTO(coupon.getUsedCount())
+                .usageLimitDTO(coupon.getUsageLimit())
+                .perClientLimitDTO(coupon.getPerClientLimit())
+                .expiresOnDTO(coupon.getExpiresOn())
+                .activeDTO(coupon.getActive())
+                .statusLabelDTO(statusLabel)
+                .build();
     }
 }

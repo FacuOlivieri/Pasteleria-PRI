@@ -48,6 +48,16 @@
                         </table>
 
                         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" th:if="${order.paymentDTO != null}">
+                            <th:block th:if="${order.couponCodeDTO != null}">
+                            <tr>
+                                <td style="font-size:14px; color:#41104F;">Subtotal</td>
+                                <td style="font-size:14px; color:#41104F; text-align:right;" th:text="'$ ' + ${#numbers.formatDecimal(order.subtotalDTO, 1, 'POINT', 2, 'COMMA')}">$ 0,00</td>
+                            </tr>
+                            <tr>
+                                <td style="font-size:14px; color:#41104F;" th:text="'Descuento (' + ${order.couponCodeDTO} + ')'">Descuento</td>
+                                <td style="font-size:14px; color:#41104F; text-align:right;" th:text="'− $ ' + ${#numbers.formatDecimal(order.discountDTO, 1, 'POINT', 2, 'COMMA')}">− $ 0,00</td>
+                            </tr>
+                            </th:block>
                             <tr>
                                 <td style="font-size:16px; font-weight:bold; color:#640081;">Total</td>
                                 <td style="font-size:16px; font-weight:bold; color:#640081; text-align:right;"

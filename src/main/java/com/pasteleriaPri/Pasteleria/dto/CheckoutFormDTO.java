@@ -7,8 +7,8 @@ import lombok.NoArgsConstructor;
 
 /**
  * What the checkout form collects. It is not an OrderRequestDTO: the address is
- * still split into the fields a person types, and the coupon has no meaning to
- * the order layer yet. CheckoutService is what turns one into the other.
+ * still split into the fields a person types. CheckoutService
+ * sends the applied coupon apart from the request, so the API cannot use it.
  */
 @Builder
 @AllArgsConstructor
@@ -28,10 +28,9 @@ public class CheckoutFormDTO {
     private String postalCodeDTO;
     private String cityDTO;
 
-    /**
-     * Collected but not used yet: there is no discount logic anywhere in the
-     * project, so nothing reads this and nothing persists it. It exists so the
-     * form is the shape it needs to be when that logic arrives.
-     */
+    /** What the buyer typed in the coupon field. */
     private String couponDTO;
+
+    /** The coupon whose discount the buyer has seen; travels in a hidden field. */
+    private String appliedCouponDTO;
 }

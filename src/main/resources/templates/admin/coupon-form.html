@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{fragments/layout :: head('Cupón', 'admin.css')}"></head>
+
+<body>
+
+<header th:replace="~{fragments/layout :: header}"></header>
+
+<main>
+
+    <section class="page-head" data-hero>
+        <div class="page-head__inner">
+            <p class="section__eyebrow" data-hero-item>Panel</p>
+            <h1 class="page-head__title" data-hero-item>Nuevo cupón</h1>
+        </div>
+    </section>
+
+    <section class="section" data-reveal>
+        <div class="section__inner section__inner--narrow">
+
+            <div class="form-alert form-alert--error" role="alert" th:if="${couponErrors}">
+                <ul>
+                    <li th:each="error : ${couponErrors}" th:text="${error}"></li>
+                </ul>
+            </div>
+
+            <!-- Sin validación del navegador: los mensajes de la spec los da el servidor. -->
+            <form class="admin-form" method="post" novalidate
+                  th:action="@{/pasteleria/admin/coupon}" th:object="${couponForm}">
+
+                <div class="field">
+                    <label for="codeDTO">Código</label>
+                    <input type="text" id="codeDTO" name="codeDTO" th:value="*{codeDTO}" autocomplete="off">
+                </div>
+
+                <div class="field">
+                    <label for="typeDTO">Tipo de descuento</label>
+                    <select id="typeDTO" name="typeDTO">
+                        <option value="PERCENTAGE" th:selected="*{typeDTO == 'PERCENTAGE'}">Porcentaje</option>
+                        <option value="FIXED_AMOUNT" th:selected="*{typeDTO == 'FIXED_AMOUNT'}">Monto fijo</option>
+                        <option value="CAPPED_PERCENTAGE" th:selected="*{typeDTO == 'CAPPED_PERCENTAGE'}">Porcentaje con tope</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label for="valueDTO">Porcentaje o monto</label>
+                    <input type="number" id="valueDTO" name="valueDTO" th:value="*{valueDTO}" min="0" step="0.01">
+                </div>
+
+                <div class="field">
+                    <label for="capDTO">Tope en $ (solo para porcentaje con tope)</label>
+                    <input type="number" id="capDTO" name="capDTO" th:value="*{capDTO}" min="0" step="0.01">
+                </div>
+
+                <div class="field">
+                    <label for="usageLimitDTO">Límite total de usos</label>
+                    <input type="text" id="usageLimitDTO" name="usageLimitDTO" th:value="*{usageLimitDTO}" inputmode="numeric">
+                </div>
+
+                <div class="field">
+                    <label for="perClientLimitDTO">Límite de usos por cliente (opcional)</label>
+                    <input type="text" id="perClientLimitDTO" name="perClientLimitDTO" th:value="*{perClientLimitDTO}" inputmode="numeric">
+                </div>
+
+                <div class="field">
+                    <label for="expiresOnDTO">Vence el (opcional)</label>
+                    <input type="date" id="expiresOnDTO" name="expiresOnDTO" th:value="*{expiresOnDTO}">
+                </div>
+
+                <div class="admin-form__actions">
+                    <button class="btn btn--primary" type="submit">Crear cupón</button>
+                    <a class="btn btn--quiet" th:href="@{/pasteleria/admin/coupon}">Cancelar</a>
+                </div>
+            </form>
+
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+
+</body>
+</html>

@@ -9,11 +9,19 @@ public class Money {
 
     public static final BigDecimal ZERO = new BigDecimal("0.00");
 
+    /** Largest price or coupon amount: fits DECIMAL(10,2). */
+    public static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999.99");
+
     private static final int MAX_EXPONENT = 20;
 
     /** Only for already validated prices: throws instead of rounding. */
     public static BigDecimal normalize(BigDecimal amount) {
         return amount.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
+    /** Trailing zeros are not extra decimals: 10.500 is valid. */
+    public static boolean hasAtMostTwoDecimals(BigDecimal amount) {
+        return amount.stripTrailingZeros().scale() <= 2;
     }
 
     public static BigDecimal lineSubtotal(BigDecimal unitPrice, int quantity) {

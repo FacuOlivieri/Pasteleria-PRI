@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -16,6 +17,11 @@ import java.util.List;
 public class OrderDTO {
 
     private Long idOrderDTO;
+
+    // Null when no coupon was used.
+    private String couponCodeDTO;
+    private BigDecimal subtotalDTO;
+    private BigDecimal discountDTO;
     private String destinationAddressDTO;
     private Boolean isPaidDTO;
     private LocalDate orderDateDTO;
