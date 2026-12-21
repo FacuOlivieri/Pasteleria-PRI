@@ -9,10 +9,13 @@ import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import jakarta.mail.MessagingException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -126,6 +129,26 @@ public class CheckoutServiceTest {
         assertEquals("Av. Siempre Viva 742", form.getStreetDTO());
     }
 
+    @ParameterizedTest
+    @CsvSource({"street, La dirección es obligatoria.", "postalCode, El código postal es obligatorio.",
+            "city, La ciudad es obligatoria."})
+    void anIncompleteAddressCreatesNothing(String field, String message) {
+        when(cartServiceMock.getCart()).thenReturn(nonEmptyCart());
+        CheckoutFormDTO form = form();
+        switch (field) {
+            case "street" -> form.setStreetDTO(" ");
+            case "postalCode" -> form.setPostalCodeDTO(null);
+            default -> form.setCityDTO("");
+        }
+
+        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
+                () -> checkoutService.placeOrder(form, null));
+
+        assertEquals(message, error.getMessage());
+        verifyNoInteractions(orderServiceMock);
+        verify(cartServiceMock, never()).clear();
+    }
+
     /////////////////////////////////////// Métodos HELPERS  ///////////////////////////////////////
 
     private OrderRequestDTO savedRequest() {
@@ -156,6 +179,7 @@ public class CheckoutServiceTest {
                 .recipientEmailDTO("ana@example.com")
                 .recipientPhoneDTO("1155667788")
                 .streetDTO("Av. Siempre Viva 742")
+                .postalCodeDTO("1425")
                 .cityDTO("Buenos Aires")
                 .build();
     }

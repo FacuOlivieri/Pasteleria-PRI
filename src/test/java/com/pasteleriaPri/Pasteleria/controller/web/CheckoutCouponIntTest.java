@@ -119,6 +119,18 @@ class CheckoutCouponIntTest {
     }
 
     @Test
+    void anInvalidEmailShowsTheReasonAndKeepsTheCouponAndTheCart() throws Exception {
+        coupon("VERANO20", "5000.00");
+        MockHttpServletRequestBuilder request = send(CHECKOUT, "VERANO20", "VERANO20").with(auth);
+        request.with(r -> { r.setParameter("recipientEmailDTO", "marta"); return r; });
+
+        assertThat(html(request))
+                .contains("El email no es válido.", "value=\"Calle Falsa 123\"", "$ 15.000,00")
+                .containsPattern("name=\"appliedCouponDTO\"[^>]*value=\"VERANO20\"");
+        assertThat(html(get(CHECKOUT).session(session))).contains(product.getProdName());
+    }
+
+    @Test
     void aGuestSeesTheNoticeInsteadOfTheField() throws Exception {
         assertThat(html(get(CHECKOUT).session(session)))
                 .contains(CouponRules.GUEST).doesNotContain("name=\"couponDTO\"");

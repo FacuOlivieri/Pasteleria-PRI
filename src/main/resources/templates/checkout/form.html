@@ -33,6 +33,9 @@
                       th:action="@{/pasteleria/checkout}"
                       th:object="${checkoutForm}">
 
+                    <p class="form-alert form-alert--error" role="alert"
+                       th:if="${orderError}" th:text="${orderError}"></p>
+
                     <p class="checkout-form__hint" th:if="${loggedClient == null}">
                         ¿Ya tenés cuenta?
                         <a th:href="@{/pasteleria/login?origin=%2Fpasteleria%2Fcheckout}">Iniciá sesión</a>

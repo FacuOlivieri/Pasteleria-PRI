@@ -104,7 +104,7 @@ class CheckoutFlowIntTest {
         MvcResult result = mockMvc.perform(post("/pasteleria/checkout").with(csrf()).with(auth).session(session)
                         .param("recipientNameDTO", "Marta Gómez").param("recipientEmailDTO", email)
                         .param("recipientPhoneDTO", "1155").param("streetDTO", "Calle Falsa 123")
-                        .param("cityDTO", "Rosario"))
+                        .param("postalCodeDTO", "2000").param("cityDTO", "Rosario"))
                 .andExpect(status().isFound()).andReturn();
         assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("/pasteleria/checkout/confirmation");
         return (OrderDTO) result.getFlashMap().get("order");
