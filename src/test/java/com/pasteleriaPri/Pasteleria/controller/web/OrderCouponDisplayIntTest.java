@@ -61,6 +61,7 @@ class OrderCouponDisplayIntTest {
         return orderService.createOrder(OrderRequestDTO.builder()
                 .clientIdDTO(client.getIdClient())
                 .recipientNameDTO("Ana")
+                .recipientEmailDTO("ana@test.com").recipientPhoneDTO("1550")
                 .destinationAddressDTO("Calle 1")
                 .productDetailsDTO(List.of(OrderLineRequestDTO.builder()
                         .productIdDTO(product.getIdProduct()).quantityDTO(1).build()))

@@ -17,13 +17,14 @@ Los hallazgos salen de leer el código. No se ejecutó nada para reproducirlos.
 - **Si se deja:** al reiniciar se borran los pedidos y las cuentas.
 - **Resuelto (2026-12-21):** además, sin perfil la app ya no arranca con H2, y `docs/migrations/000-esquema-inicial.sql` crea las tablas.
 
-### [ ] 2. Se puede comprar sin nombre, email ni dirección
+### [x] 2. Se puede comprar sin nombre, email ni dirección
 
 - **Dónde:** `service/CheckoutService.java:72-108`, `service/OrderService.java`
 - **Qué es:** el paso que convierte el carrito en pedido.
 - **Problema:** solo el HTML exige esos campos. El servidor no los revisa, y la API tampoco.
 - **Arreglo:** validarlos en `OrderService.createOrder`, por donde pasan la web y la API.
 - **Si se deja:** llegan pedidos que no se pueden entregar.
+- **Resuelto (2026-12-21):** reglas en `Validator.orderDataError` (también el teléfono); la web exige además calle, código postal y ciudad. No se validan los pedidos ya guardados.
 
 ### [ ] 3. Las cantidades no tienen máximo
 

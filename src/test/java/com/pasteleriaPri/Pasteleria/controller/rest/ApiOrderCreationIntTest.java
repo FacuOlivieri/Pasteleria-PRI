@@ -101,6 +101,13 @@ class ApiOrderCreationIntTest {
     }
 
     @Test
+    void orderWithoutDeliveryDataIs400() throws Exception {
+        long before = orderRepo.count();
+        assertRejected(send("{\"productDetailsDTO\":[{\"productIdDTO\":" + product.getIdProduct()
+                + ",\"quantityDTO\":1}]}"), 400, "El nombre de quien recibe es obligatorio.", before);
+    }
+
+    @Test
     void missingProductIs404AndNothingIsCreated() throws Exception {
         long before = orderRepo.count();
         assertRejected(create(null, line(999999L, 1)), 404, ApiErrorMapper.NOT_FOUND, before);

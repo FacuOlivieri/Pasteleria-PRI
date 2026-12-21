@@ -16,6 +16,8 @@ import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
@@ -235,6 +237,7 @@ public class OrderServiceTest {
         OrderRequestDTO request = OrderRequestDTO.builder()
                 .clientIdDTO(7L)
                 .recipientNameDTO("Facu Olivieri")
+                .recipientEmailDTO("facu@test.com").recipientPhoneDTO("1550").destinationAddressDTO("Calle 1")
                 .productDetailsDTO(List.of(line(1L, 1)))
                 .build();
 
@@ -282,6 +285,33 @@ public class OrderServiceTest {
         Order order = new Order();
         order.setIdOrder(id);
         return order;
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "null", value = {
+            "name, null, El nombre de quien recibe es obligatorio.",
+            "name, '  ', El nombre de quien recibe es obligatorio.",
+            "email, null, El email es obligatorio.",
+            "email, ana.example.com, El email no es válido.",
+            "phone, '', El teléfono es obligatorio.",
+            "address, null, La dirección es obligatoria."})
+    void anOrderWithoutDeliveryDataIsRejected(String field, String value, String message) {
+        when(productRepoMock.findById(1L))
+                .thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
+        OrderRequestDTO request = guestRequest(line(1L, 1));
+        switch (field) {
+            case "name" -> request.setRecipientNameDTO(value);
+            case "email" -> request.setRecipientEmailDTO(value);
+            case "phone" -> request.setRecipientPhoneDTO(value);
+            default -> request.setDestinationAddressDTO(value);
+        }
+
+        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
+                () -> orderService.createOrder(request, "VERANO20"));
+
+        assertEquals(message, error.getMessage());
+        verify(orderRepoMock, never()).save(any());
+        verifyNoInteractions(couponServiceMock);
     }
 
     private OrderRequestDTO guestRequest(OrderLineRequestDTO... lines) {

@@ -6,6 +6,7 @@ import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.CouponPreviewDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import com.pasteleriaPri.Pasteleria.service.ICartService;
 import com.pasteleriaPri.Pasteleria.service.ICheckoutService;
@@ -89,6 +90,10 @@ public class CheckoutWebController {
             checkoutForm.setAppliedCouponDTO(null);
             model.addAttribute("couponError", e.getMessage());
             return show(model);
+        } catch (InvalidOrderDataException e) {
+            // Same as above, but the coupon stays: show it again with what was typed.
+            model.addAttribute("orderError", e.getMessage());
+            return showWithTypedCoupon(checkoutForm, model, client);
         }
 
         // Post/Redirect/Get: the confirmation must not be a refreshable POST, or

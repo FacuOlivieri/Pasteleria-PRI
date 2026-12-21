@@ -1,6 +1,7 @@
 package com.pasteleriaPri.Pasteleria.helpers;
 
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.Cart;
 import com.pasteleriaPri.Pasteleria.entity.ProductBox;
 import org.springframework.web.multipart.MultipartFile;
@@ -95,6 +96,26 @@ public class Validator {
     /** BCrypt only uses the first 72 bytes, so longer inputs must be rejected before encode/matches. */
     public static boolean exceedsMaxPasswordBytes(String rawPassword) {
         return rawPassword != null && rawPassword.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES;
+    }
+
+    /** First failing delivery-data rule of an order, or empty. The address arrives already joined. */
+    public static Optional<String> orderDataError(OrderRequestDTO order) {
+        if (isBlank(order.getRecipientNameDTO())) {
+            return Optional.of("El nombre de quien recibe es obligatorio.");
+        }
+        if (isBlank(order.getRecipientEmailDTO())) {
+            return Optional.of("El email es obligatorio.");
+        }
+        if (!isValidEmail(order.getRecipientEmailDTO())) {
+            return Optional.of("El email no es válido.");
+        }
+        if (isBlank(order.getRecipientPhoneDTO())) {
+            return Optional.of("El teléfono es obligatorio.");
+        }
+        if (isBlank(order.getDestinationAddressDTO())) {
+            return Optional.of("La dirección es obligatoria.");
+        }
+        return Optional.empty();
     }
 
     /** First failing price rule, or empty when the price is valid. */

@@ -9,6 +9,7 @@ import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
+import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import jakarta.mail.MessagingException;
 import org.slf4j.Logger;
@@ -82,6 +83,11 @@ public class CheckoutService implements ICheckoutService {
             throw new CouponRejectedException(CouponRules.GUEST);
         }
 
+        // Checked here, not in OrderService: once joined, a postal code alone looks like an address.
+        requireFilled(form.getStreetDTO(), "La dirección es obligatoria.");
+        requireFilled(form.getPostalCodeDTO(), "El código postal es obligatorio.");
+        requireFilled(form.getCityDTO(), "La ciudad es obligatoria.");
+
         // OrderLineRequestDTO cannot carry a price even by accident, which is the
         // point: OrderService reads every price from the product rows. Trusting a
         // price that travelled through the browser is how a cart ends up billing
@@ -147,6 +153,12 @@ public class CheckoutService implements ICheckoutService {
         addIfPresent(parts, form.getCityDTO());
 
         return String.join(", ", parts);
+    }
+
+    private void requireFilled(String value, String message) {
+        if (isBlank(value)) {
+            throw new InvalidOrderDataException(message);
+        }
     }
 
     private String fullName(ClientDTO client) {

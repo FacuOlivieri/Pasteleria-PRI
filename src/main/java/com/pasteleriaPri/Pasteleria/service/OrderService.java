@@ -12,6 +12,7 @@ import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import com.pasteleriaPri.Pasteleria.helpers.Mapper;
 import com.pasteleriaPri.Pasteleria.helpers.Money;
+import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
 import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
@@ -53,7 +54,7 @@ public class OrderService implements IOrderService {
     @Override
     public OrderDTO createOrder(OrderRequestDTO orderRequestDTO, String couponCode) {
         // Order of checks (RF-29): missing client, then missing products (both 404), and only
-        // then the shape of the lines (400). Done here rather than in a controller:
+        // then the lines and the delivery data (400). Done here rather than in a controller:
         // OrderRestController and the web checkout both land on this method, and a rule
         // that only one of the two doors enforces is not a rule.
         // Guest checkout: no client id means no account behind the order. The
@@ -67,6 +68,9 @@ public class OrderService implements IOrderService {
         List<OrderLineRequestDTO> lines = orderRequestDTO.getProductDetailsDTO();
         List<Product> products = findProducts(lines);
         validateLines(lines);
+        Validator.orderDataError(orderRequestDTO).ifPresent(message -> {
+            throw new InvalidOrderDataException(message);
+        });
 
         List<OrderProductDetail> orderDetails = new ArrayList<>();
         Order order = createNewOrder(orderRequestDTO, client);
