@@ -5,11 +5,10 @@ Spring Boot 4.1.0 / Java 21 e-commerce backend and frontend with Thymeleaf for a
 ## Commands
 
 ```bash
-./mvnw spring-boot:run                                 # run the app (no active profile is forced, see below)
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev  # run the app; a profile is required (dev = H2, local = MariaDB/XAMPP)
 ./mvnw test                                            # run all tests
 ./mvnw test -Dtest=ClientServiceTest                   # run a single test class
 ./mvnw test -Dtest=ClientServiceTest#createClient      # run a single test method
-./mvnw spring-boot:run -Dspring-boot.run.profiles=dev  # run with a specific profile (dev = H2, local = MySQL/XAMPP)
 ```
 
 Use the Maven wrapper (`./mvnw`, or `.\mvnw.cmd` in PowerShell): `mvn` is not on the PATH of this machine's shell.
@@ -81,8 +80,14 @@ Small changes that don't deserve a spec go through `/feature`. The user approves
 
 ### Persistence / profiles
 
-- Spring profiles via `application-{dev,prod,test,local}.properties`; `application.properties` holds the common settings (including `app.base-url`); no active profile is forced there.
+- Spring profiles via `application-{dev,prod,test,local}.properties`; `application.properties` holds the common settings (including `app.base-url`). A profile is required: with none, startup fails on purpose (`spring.datasource.embedded-database-connection=none`) instead of silently using in-memory H2.
 - `test` profile: H2 in-memory (`create-drop`), used by `@SpringBootTest`/`@ActiveProfiles("test")` integration tests.
+- `prod` profile: MariaDB from `DB_URL`, `DB_USERNAME` and `DB_PASSWORD` (no defaults: startup fails if one is missing or wrong), `ddl-auto=validate`. Hibernate never changes the production tables, so every entity change needs its own script in `docs/migrations/`. Adding an enum constant needs one too: enums are native `ENUM` columns, and don't count on `validate` to catch it.
+- First production deploy:
+  1. Create an empty database and run `docs/migrations/000-esquema-inicial.sql` (not `012`, already included).
+  2. Give the app its own database user, not `root`, with only `SELECT, INSERT, UPDATE, DELETE`.
+  3. Set `SPRING_PROFILES_ACTIVE=prod`, the three `DB_*` variables and `APP_BASE_URL`.
+  4. Create the admin: register on the web, run `UPDATE clients SET role='ADMIN' WHERE email='...'`, sign in again. `DevDataSeeder` must never run in `prod`.
 - MySQL driver (`mysql-connector-j`) is a runtime dependency for non-test/dev use; H2 console dependency is also present.
 - `application-local.properties` is git-ignored (it holds local DB credentials). Create it by copying `application-local.properties.example`; never commit real credentials.
 - Email sending config (`config/EmailConfig.java`) reads `email.username`/`email.password` from `classpath:email.properties` and builds the `JavaMailSender` bean for Gmail SMTP. `EmailService` sends the home-page contact message and the order-confirmation emails (to the shop and to the order's recipient). `CheckoutService` calls them after the order is saved and only logs a failure — a broken mail server must never make a saved order look failed. `EmailService` also sends the password reset link and the password changed notice. `EmailConfig` sets SMTP timeouts.

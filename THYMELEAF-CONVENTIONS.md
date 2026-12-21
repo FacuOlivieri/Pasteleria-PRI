@@ -102,5 +102,5 @@ Follow the project's existing workflow rule — propose before editing:
 2. Confirm the DTO(s) needed already exist; add to `Mapper.java`/service only if a genuine gap exists.
 3. Create the template(s) under `templates/<entity>/`, reusing fragments from `templates/fragments/`.
 4. Add CSS/JS only if the page needs page-specific styling/interactivity.
-5. Run `mvn spring-boot:run` and manually click through the page in a browser before calling it done — Thymeleaf rendering bugs won't show up in `mvn test` unless you specifically write a `MockMvc` view test for it.
+5. Run `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev` and manually click through the page in a browser before calling it done — Thymeleaf rendering bugs won't show up in `mvn test` unless you specifically write a `MockMvc` view test for it.
 6. List what you tested (which routes, forms, redirects) and what you didn't.
