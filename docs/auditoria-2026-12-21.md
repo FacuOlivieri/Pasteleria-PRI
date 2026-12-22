@@ -96,13 +96,14 @@ Los hallazgos salen de leer el código. No se ejecutó nada para reproducirlos.
 - **Si se deja:** el panel se pone lento a medida que crecen los pedidos.
 - **Resuelto (2026-12-22):** 20 pedidos por página en el panel y en la API, que ahora responde `{ orders, page, totalPages, totalOrders }`. Las relaciones se cargan por grupos: listar 20 pedidos pasó de 102 consultas a 7 (medido en H2). Siguen sin paginar los pedidos de un cliente, los productos y los cupones.
 
-### [ ] 11. Hay código que no se usa
+### [x] 11. Hay código que no se usa
 
 - **Dónde:** `PaymentService`, `IPaymentService`, `EmailService.sendEmail`, métodos vacíos de `Validator`
 - **Qué es:** restos de etapas anteriores.
 - **Problema:** nadie los llama, y los métodos vacíos devuelven `null`.
 - **Arreglo:** borrarlos (unas 110 líneas).
 - **Si se deja:** confunden a quien lee el código.
+- **Resuelto (2026-12-22):** borrados, junto con `PaymentRepository` y `EmailDTO`, que solo usaba ese código. La entidad `Payment` sigue: los pedidos la guardan en cascada.
 
 ## Sin revisar
 
