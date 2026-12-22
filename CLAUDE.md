@@ -78,6 +78,10 @@ Small changes that don't deserve a spec go through `/feature`. The user approves
 
 `OrderService.createOrder` is the main write path worth understanding before touching order logic: it resolves the client and each requested product, builds `OrderProductDetail` lines with computed subtotals, sums the total into a new `Payment`, and cascades the save through `Order`.
 
+`OrderService.findNewestFirst(state, page)` is the only listing of all orders: 20 per page, pages start at 1. `GET /api/pasteleria/order?page=N` returns `OrderPageDTO` (`orders`, `page`, `totalPages`, `totalOrders`): page < 1 gives 400 and a page past the end comes back empty. The admin panel shows the nearest valid page instead. `GET /order/client/{id}` is not paginated.
+
+`hibernate.default_batch_fetch_size=20` (all profiles) loads relations in groups instead of one query per order. Don't `JOIN FETCH` a collection in a paginated query: Hibernate would load every row and page in memory. `OrderListQueryCountIntTest` fails if the number of queries grows with the orders.
+
 ### Persistence / profiles
 
 - Spring profiles via `application-{dev,prod,test,local}.properties`; `application.properties` holds the common settings (including `app.base-url`). A profile is required: with none, startup fails on purpose (`spring.datasource.embedded-database-connection=none`) instead of silently using in-memory H2.

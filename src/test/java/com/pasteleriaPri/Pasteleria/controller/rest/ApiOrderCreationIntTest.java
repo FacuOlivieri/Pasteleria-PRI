@@ -5,6 +5,7 @@ import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
+import com.pasteleriaPri.Pasteleria.entity.Order;
 import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.helpers.ApiErrorMapper;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
@@ -25,6 +26,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -166,12 +169,54 @@ class ApiOrderCreationIntTest {
     }
 
     @Test
-    void listOfOrdersWithNoneIs200EmptyArray() throws Exception {
+    void listOfOrdersWithNoneIs200WithAnEmptyPage() throws Exception {
         orderRepo.deleteAll();
-        MockHttpServletResponse r = getAsAdmin("/order");
+        assertPage(getAsAdmin("/order"), 1, 0, 0);
+    }
+
+    private void assertPage(MockHttpServletResponse r, int page, int totalPages, int totalOrders, Long... ids)
+            throws Exception {
         assertThat(r.getStatus()).isEqualTo(200);
-        assertThat(json(r).isArray()).isTrue();
-        assertThat(json(r).size()).isZero();
+        JsonNode body = json(r);
+        assertThat(body.propertyNames()).containsExactlyInAnyOrder("orders", "page", "totalPages", "totalOrders");
+        assertThat(body.path("page").asInt()).isEqualTo(page);
+        assertThat(body.path("totalPages").asInt()).isEqualTo(totalPages);
+        assertThat(body.path("totalOrders").asInt()).isEqualTo(totalOrders);
+        assertThat(body.path("orders").isArray()).isTrue();
+        List<Long> found = new ArrayList<>();
+        body.path("orders").forEach(order -> found.add(order.path("idOrderDTO").asLong()));
+        assertThat(found).containsExactly(ids);
+    }
+
+    private Long saveOrder(LocalDate date) {
+        Order order = new Order();
+        order.setOrderDate(date);
+        return orderRepo.save(order).getIdOrder();
+    }
+
+    @Test
+    void listOfOrdersIsNewestFirstAndEmptyPastTheEnd() throws Exception {
+        orderRepo.deleteAll();
+        Long older = saveOrder(LocalDate.of(2026, 1, 1));
+        Long newer = saveOrder(LocalDate.of(2026, 3, 1));
+        Long middle = saveOrder(LocalDate.of(2026, 2, 1));
+
+        assertPage(getAsAdmin("/order"), 1, 1, 3, newer, middle, older);
+        assertPage(getAsAdmin("/order?page=2"), 2, 1, 3);
+        assertPage(getAsAdmin("/order?page=2147483647"), Integer.MAX_VALUE, 1, 3);
+        orderRepo.deleteAll(); // no rollback in this class, and these orders are incomplete
+    }
+
+    @Test
+    void invalidPageIs400InTheUniqueFormat() throws Exception {
+        MockHttpServletResponse zero = getAsAdmin("/order?page=0");
+        assertThat(zero.getStatus()).isEqualTo(400);
+        assertThat(json(zero).path("message").asString()).isEqualTo("El número de página debe ser al menos 1.");
+        assertThat(json(zero).path("path").asString()).isEqualTo(BASE + "/order");
+
+        MockHttpServletResponse text = getAsAdmin("/order?page=abc");
+        assertThat(text.getStatus()).isEqualTo(400);
+        assertThat(json(text).path("status").asInt()).isEqualTo(400);
     }
 
     @Test

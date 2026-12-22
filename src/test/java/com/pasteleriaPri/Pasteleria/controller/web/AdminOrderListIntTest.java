@@ -52,6 +52,8 @@ public class AdminOrderListIntTest {
 
     @BeforeEach
     void seed() {
+        // The database is shared: leftovers from other classes could push these rows to page 2.
+        emptyTheDatabase();
         old = save(LocalDate.of(2026, 3, 1), OrderState.confirmation);
         sameDayEarlier = save(LocalDate.of(2026, 3, 5), OrderState.preparation);
         oldest = save(LocalDate.of(2026, 2, 1), OrderState.preparation);
@@ -230,6 +232,93 @@ public class AdminOrderListIntTest {
     void invalidStateIsNotReflected() throws Exception {
         assertThat(html(list("?state=%3Cscript%3Ealert(1)%3C%2Fscript%3E")))
                 .doesNotContain("<script>alert").doesNotContain("alert(1)");
+    }
+
+    // ---- Pagination ----
+
+    private static final String PAGES_NAV = "<nav aria-label=\"Páginas de pedidos\"";
+
+    /** 17 more in preparation on top of the 4 seeded: 21 orders in total, 19 in preparation. */
+    private void seedUntilTwentyOne() {
+        for (int i = 0; i < 17; i++) save(LocalDate.of(2026, 4, 1), OrderState.preparation);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<OrderDTO> shown(MvcResult result) {
+        return (List<OrderDTO>) result.getModelAndView().getModel().get("orders");
+    }
+
+    private static String pagesNavOf(String html) {
+        int start = html.indexOf(PAGES_NAV);
+        assertThat(start).as("pages nav present").isNotNegative();
+        return html.substring(start, html.indexOf("</nav>", start));
+    }
+
+    @Test
+    void twentyOneOrdersSpanTwoPages() throws Exception {
+        seedUntilTwentyOne();
+        MvcResult first = list("");
+        assertThat(shown(first)).hasSize(20);
+        assertThat(seededIds(first)).containsExactly(sameDayLater, sameDayEarlier, old);
+        assertThat(shown(list("?page=2"))).extracting(OrderDTO::getIdOrderDTO).containsExactly(oldest);
+    }
+
+    @Test
+    void pageLinksOmitTheOneThatDoesNotApply() throws Exception {
+        seedUntilTwentyOne();
+        String first = pagesNavOf(html(list("")));
+        assertThat(first).contains("Página 1 de 2").doesNotContain("Anterior");
+        assertThat(linkTag(first, "Siguiente")).contains("href=\"" + LIST + "?page=2\"");
+
+        String last = pagesNavOf(html(list("?page=2")));
+        assertThat(last).contains("Página 2 de 2").doesNotContain("Siguiente");
+        assertThat(linkTag(last, "Anterior")).contains("href=\"" + LIST + "?page=1\"");
+    }
+
+    @Test
+    void pageLinksKeepTheFilterAndFilterLinksGoBackToPageOne() throws Exception {
+        seedUntilTwentyOne();
+        save(LocalDate.of(2026, 4, 1), OrderState.preparation);
+        save(LocalDate.of(2026, 4, 1), OrderState.preparation);
+
+        String first = html(list("?state=preparation"));
+        assertThat(linkTag(pagesNavOf(first), "Siguiente"))
+                .contains("href=\"" + LIST + "?state=preparation&amp;page=2\"");
+
+        String last = html(list("?state=preparation&page=2"));
+        assertThat(linkTag(pagesNavOf(last), "Anterior"))
+                .contains("href=\"" + LIST + "?state=preparation&amp;page=1\"");
+        assertThat(navOf(last)).doesNotContain("page=");
+    }
+
+    @Test
+    void noPagesNavWithASinglePageOrNoOrders() throws Exception {
+        assertThat(html(list(""))).doesNotContain(PAGES_NAV);
+        seedUntilTwentyOne();
+        // 21 orders in total, but this filter fits in one page.
+        assertThat(html(list("?state=preparation"))).doesNotContain(PAGES_NAV);
+        emptyTheDatabase();
+        assertThat(html(list("?page=3"))).contains(NO_ORDERS_AT_ALL).doesNotContain(PAGES_NAV);
+    }
+
+    @Test
+    void pageOutOfRangeShowsTheNearestOne() throws Exception {
+        seedUntilTwentyOne();
+        for (String page : List.of("0", "-3")) {
+            assertThat(pagesNavOf(html(list("?page=" + page)))).as(page).contains("Página 1 de 2");
+        }
+        for (String page : List.of("3", "2147483647")) {
+            MvcResult result = list("?page=" + page);
+            assertThat(pagesNavOf(html(result))).as(page).contains("Página 2 de 2");
+            assertThat(seededIds(result)).as(page).containsExactly(oldest);
+        }
+        assertThat(shown(list("?state=preparation&page=99"))).hasSize(19)
+                .allMatch(o -> o.getOrderStateDTO() == OrderState.preparation);
+    }
+
+    @Test
+    void pageThatIsNotANumberIs400() throws Exception {
+        assertThat(list("?page=abc").getResponse().getStatus()).isEqualTo(400);
     }
 
     // ---- T5: the filter survives list -> detail (RF-13, RF-15, RF-16) ----

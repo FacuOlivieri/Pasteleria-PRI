@@ -1,7 +1,7 @@
 package com.pasteleriaPri.Pasteleria.controller.web;
 
 import com.pasteleriaPri.Pasteleria.dto.AdminProductFormDTO;
-import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderPageDTO;
 import com.pasteleriaPri.Pasteleria.entity.OrderState;
 import com.pasteleriaPri.Pasteleria.exception.InvalidProductDataException;
 import com.pasteleriaPri.Pasteleria.helpers.OrderStateFilter;
@@ -20,8 +20,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.util.List;
 
 /**
  * The pastry shop's panel.
@@ -50,7 +48,7 @@ public class AdminWebController {
     @GetMapping
     public String dashboard(Model model) {
         model.addAttribute("productCount", adminProductService.findAll().size());
-        model.addAttribute("orderCount", orderService.findAll().size());
+        model.addAttribute("orderCount", orderService.count());
         return "admin/dashboard";
     }
 
@@ -111,13 +109,21 @@ public class AdminWebController {
     }
 
     @GetMapping("/order")
-    public String orderList(@RequestParam(required = false) String state, Model model) {
+    public String orderList(@RequestParam(required = false) String state,
+                            @RequestParam(defaultValue = "1") int page, Model model) {
         OrderState activeState = OrderStateFilter.parse(state).orElse(null);
-        List<OrderDTO> orders = orderService.findNewestFirst(activeState);
-        model.addAttribute("orders", orders);
+        OrderPageDTO orderPage = orderService.findNewestFirst(activeState, Math.max(page, 1));
+        // Past the end (old link, or orders deleted meanwhile): show the last page instead of an empty one.
+        if (orderPage.getOrders().isEmpty() && orderPage.getTotalPages() > 0) {
+            orderPage = orderService.findNewestFirst(activeState, orderPage.getTotalPages());
+        }
+        model.addAttribute("orders", orderPage.getOrders());
+        model.addAttribute("page", orderPage.getPage());
+        model.addAttribute("totalPages", orderPage.getTotalPages());
         model.addAttribute("invalidState", OrderStateFilter.isInvalid(state));
         // count() only runs when a filter came back empty: it tells "no orders at all" from "none in this state".
-        model.addAttribute("noOrdersAtAll", orders.isEmpty() && (activeState == null || orderService.count() == 0));
+        model.addAttribute("noOrdersAtAll", orderPage.getOrders().isEmpty()
+                && (activeState == null || orderService.count() == 0));
         model.addAttribute("orderStates", OrderState.values());
         model.addAttribute("activeState", activeState);
         return "admin/order-list";

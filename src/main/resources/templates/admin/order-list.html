@@ -95,6 +95,14 @@
                 </table>
             </div>
 
+            <nav aria-label="Páginas de pedidos" class="admin-toolbar" th:if="${totalPages > 1}">
+                <a class="btn btn--outline" th:if="${page > 1}"
+                   th:href="${activeState != null} ? @{/pasteleria/admin/order(state=${activeState.name()},page=${page - 1})} : @{/pasteleria/admin/order(page=${page - 1})}">Anterior</a>
+                <span th:text="|Página ${page} de ${totalPages}|">Página 2 de 5</span>
+                <a class="btn btn--outline" th:if="${page < totalPages}"
+                   th:href="${activeState != null} ? @{/pasteleria/admin/order(state=${activeState.name()},page=${page + 1})} : @{/pasteleria/admin/order(page=${page + 1})}">Siguiente</a>
+            </nav>
+
         </div>
     </section>
 
