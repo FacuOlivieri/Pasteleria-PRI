@@ -11,12 +11,15 @@ import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
+import com.pasteleriaPri.Pasteleria.helpers.HourlyCap;
 import jakarta.mail.MessagingException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +45,14 @@ public class CheckoutService implements ICheckoutService {
 
     @Autowired
     private ICouponService couponService;
+
+    private HourlyCap orderEmailCap;
+
+    // One slot per order, covering both of its emails.
+    @Value("${app.checkout.max-order-emails-per-hour}")
+    void setMaxOrderEmailsPerHour(int maxOrderEmailsPerHour) {
+        orderEmailCap = new HourlyCap(maxOrderEmailsPerHour);
+    }
 
     @Override
     public CheckoutFormDTO prefillForm(ClientDTO client) {
@@ -129,6 +140,11 @@ public class CheckoutService implements ICheckoutService {
      * failure only gets logged, never thrown back at the caller.
      */
     private void sendOrderEmails(OrderDTO order) {
+        // Anyone can order with someone else's email: over the limit the order stays, the emails don't go.
+        if (!orderEmailCap.tryAcquire(Instant.now())) {
+            log.warn("Hourly order email limit reached: no confirmation sent for order {}", order.getIdOrderDTO());
+            return;
+        }
         try {
             emailService.sendOrderConfirmationToShop(order);
             emailService.sendOrderConfirmationToClient(order);
