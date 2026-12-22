@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.CouponPreviewDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderPageDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.*;
 import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
@@ -18,6 +19,9 @@ import com.pasteleriaPri.Pasteleria.repository.OrderRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +39,8 @@ public class OrderService implements IOrderService {
 
     // idOrder breaks ties between orders placed the same day (orderDate has no time part).
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "orderDate", "idOrder");
+
+    static final int PAGE_SIZE = 20;
 
     @Autowired
     private OrderRepository orderRepository;
@@ -121,21 +127,22 @@ public class OrderService implements IOrderService {
     }
 
     @Override
-    public List<OrderDTO> findAll() {
-        List<Order> orders = orderRepository.findAll();
-        List<OrderDTO> orderDTOs = new ArrayList<>();
-        for (Order order : orders) {
-            orderDTOs.add(Mapper.toOrderDTO(order));
+    public OrderPageDTO findNewestFirst(OrderState state, int page) {
+        if (page < 1) {
+            throw new InvalidOrderDataException("El número de página debe ser al menos 1.");
         }
-        return orderDTOs;
-    }
-
-    @Override
-    public List<OrderDTO> findNewestFirst(OrderState state) {
-        List<Order> orders = state == null
-                ? orderRepository.findAll(NEWEST_FIRST)
-                : orderRepository.findByOrderState(state, NEWEST_FIRST);
-        return orders.stream().map(Mapper::toOrderDTO).toList();
+        // The query takes the offset as an int: a huge page number would overflow it.
+        int cappedPage = Math.min(page, Integer.MAX_VALUE / PAGE_SIZE);
+        Pageable pageable = PageRequest.of(cappedPage - 1, PAGE_SIZE, NEWEST_FIRST);
+        Page<Order> orders = state == null
+                ? orderRepository.findAll(pageable)
+                : orderRepository.findByOrderState(state, pageable);
+        return OrderPageDTO.builder()
+                .orders(orders.stream().map(Mapper::toOrderDTO).toList())
+                .page(page)
+                .totalPages(orders.getTotalPages())
+                .totalOrders(orders.getTotalElements())
+                .build();
     }
 
     @Override

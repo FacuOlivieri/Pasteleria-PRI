@@ -75,7 +75,7 @@ Esta spec no cambia lo que el detalle del pedido muestra ni hace, ni el cambio d
 
 - Buscar por nombre o por número de pedido.
 - Filtrar por rango de fechas o por cliente.
-- Paginación.
+- Paginación. (Agregada después, el 2026-12-22, por el punto 10 de `docs/auditoria-2026-12-21.md`: 20 pedidos por página.)
 - Ordenar por estado o por otra columna, o invertir el orden por fecha.
 - Contar pedidos por estado en las opciones del filtro.
 - Listado de "Mis pedidos" para el cliente y listado en la API REST.

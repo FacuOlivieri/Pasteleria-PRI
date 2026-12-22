@@ -78,6 +78,8 @@
     box-shadow: var(--shadow-soft);
 }
 
+.admin-table__scroll + .admin-toolbar { margin-top: 1.6rem; }
+
 .admin-table {
     width: 100%;
     border-collapse: collapse;

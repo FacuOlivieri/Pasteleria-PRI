@@ -2,6 +2,7 @@ package com.pasteleriaPri.Pasteleria.controller.rest;
 
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderPageDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.OrderState;
 import com.pasteleriaPri.Pasteleria.exception.ForbiddenException;
@@ -43,8 +44,8 @@ public class OrderRestController {
     }
 
     @GetMapping
-    public ResponseEntity<List<OrderDTO>> getAllOrders() {
-        return ResponseEntity.ok(orderService.findAll());
+    public ResponseEntity<OrderPageDTO> getAllOrders(@RequestParam(defaultValue = "1") int page) {
+        return ResponseEntity.ok(orderService.findNewestFirst(null, page));
     }
 
     @DeleteMapping("/{id}")

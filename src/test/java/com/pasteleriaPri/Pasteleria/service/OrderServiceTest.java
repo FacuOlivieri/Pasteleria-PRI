@@ -3,6 +3,7 @@ package com.pasteleriaPri.Pasteleria.service;
 import java.math.BigDecimal;
 import com.pasteleriaPri.Pasteleria.dto.OrderDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderLineRequestDTO;
+import com.pasteleriaPri.Pasteleria.dto.OrderPageDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
 import com.pasteleriaPri.Pasteleria.entity.Client;
 import com.pasteleriaPri.Pasteleria.entity.Order;
@@ -18,11 +19,16 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 
 import java.util.Collections;
@@ -305,27 +311,60 @@ public class OrderServiceTest {
 
     private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "orderDate", "idOrder");
 
+    private static Pageable pageAt(int zeroBasedIndex) {
+        return PageRequest.of(zeroBasedIndex, OrderService.PAGE_SIZE, NEWEST_FIRST);
+    }
+
     @Test
     void nullStateListsAllNewestFirst() {
-        Order newer = order(2L);
-        Order older = order(1L);
-        when(orderRepoMock.findAll(NEWEST_FIRST)).thenReturn(List.of(newer, older));
+        when(orderRepoMock.findAll(pageAt(0))).thenReturn(new PageImpl<>(List.of(order(2L), order(1L))));
 
-        List<OrderDTO> result = orderService.findNewestFirst(null);
+        OrderPageDTO result = orderService.findNewestFirst(null, 1);
 
-        assertEquals(List.of(2L, 1L), result.stream().map(OrderDTO::getIdOrderDTO).toList());
+        assertEquals(List.of(2L, 1L), result.getOrders().stream().map(OrderDTO::getIdOrderDTO).toList());
         verify(orderRepoMock, never()).findByOrderState(any(), any());
     }
 
     @Test
     void stateFiltersWithTheSameNewestFirstSort() {
-        when(orderRepoMock.findByOrderState(OrderState.confirmation, NEWEST_FIRST))
-                .thenReturn(List.of(order(5L), order(3L)));
+        when(orderRepoMock.findByOrderState(OrderState.confirmation, pageAt(0)))
+                .thenReturn(new PageImpl<>(List.of(order(5L), order(3L))));
 
-        List<OrderDTO> result = orderService.findNewestFirst(OrderState.confirmation);
+        OrderPageDTO result = orderService.findNewestFirst(OrderState.confirmation, 1);
 
-        assertEquals(List.of(5L, 3L), result.stream().map(OrderDTO::getIdOrderDTO).toList());
-        verify(orderRepoMock, never()).findAll(any(Sort.class));
+        assertEquals(List.of(5L, 3L), result.getOrders().stream().map(OrderDTO::getIdOrderDTO).toList());
+        verify(orderRepoMock, never()).findAll(any(Pageable.class));
+    }
+
+    @Test
+    void pageNumbersAreOneBasedAndTotalsAreReported() {
+        when(orderRepoMock.findAll(pageAt(2))).thenReturn(new PageImpl<>(List.of(order(1L)), pageAt(2), 41));
+
+        OrderPageDTO result = orderService.findNewestFirst(null, 3);
+
+        assertEquals(3, result.getPage());
+        assertEquals(3, result.getTotalPages());
+        assertEquals(41L, result.getTotalOrders());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, -1, Integer.MIN_VALUE})
+    void pageBelowOneIsRejected(int page) {
+        assertThatThrownBy(() -> orderService.findNewestFirst(null, page))
+                .isInstanceOf(InvalidOrderDataException.class)
+                .hasMessage("El número de página debe ser al menos 1.");
+        verifyNoInteractions(orderRepoMock);
+    }
+
+    /** The database takes the offset as an int, so it must not go past Integer.MAX_VALUE. */
+    @Test
+    void hugePageDoesNotOverflowTheOffset() {
+        ArgumentCaptor<Pageable> asked = ArgumentCaptor.forClass(Pageable.class);
+        when(orderRepoMock.findAll(asked.capture())).thenReturn(Page.empty());
+
+        orderService.findNewestFirst(null, Integer.MAX_VALUE);
+
+        assertThat(asked.getValue().getOffset()).isBetween(0L, (long) Integer.MAX_VALUE);
     }
 
     @Test

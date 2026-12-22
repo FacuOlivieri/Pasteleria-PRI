@@ -33,6 +33,7 @@ Estado del proyecto y decisiones. Lo actualiza el coordinador al terminar cada f
 - API de clientes: error de validación → 400 con los mensajes; email duplicado → 409.
 - Spec 002: el principal es `ClientDTO` (`@AuthenticationPrincipal`); permisos en un solo lugar (`RouteAccess`, cerrado por defecto); CSRF activo solo en formularios web, API de admin y API del carrito; sesión de 2 h, HttpOnly y SameSite=Lax; el checkout admite invitados; consola H2 solo en `dev`; logout exento de CSRF.
 - Spec 004: API con la misma sesión, CSRF en toda escritura, 401/403/404/409 en JSON único, propiedad con `ApiOwnership`, el PUT de cliente ignora contraseña y rol, borrar con dependencias da 409. Los invitados pueden crear órdenes (riesgo aceptado en la constitución).
+- Listado de pedidos paginado (auditoría, punto 10, 2026-12-22): 20 por página, fijo. El usuario eligió que `GET /api/pasteleria/order` devuelva `{ orders, page, totalPages, totalOrders }` en vez de una lista. "Volver a pedidos" conserva el filtro pero vuelve a la página 1. Sin paginar: pedidos por cliente, productos y cupones.
 
 ## Pendiente
 - Aprobar o ajustar `docs/constitution.md`.

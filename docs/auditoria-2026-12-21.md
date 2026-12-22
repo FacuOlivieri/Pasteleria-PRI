@@ -87,13 +87,14 @@ Los hallazgos salen de leer el código. No se ejecutó nada para reproducirlos.
 - **Si se deja:** un pedido se prepara y se cobra dos veces.
 - **Resuelto (2026-12-22):** sin token. Las confirmaciones de una misma sesión se atienden de a una; la segunda encuentra el carrito vacío y muestra el pedido ya creado. Vale para un solo servidor y no cubre los pedidos creados por la API.
 
-### [ ] 10. Las listas traen todo de una vez
+### [x] 10. Las listas traen todo de una vez
 
 - **Dónde:** `service/OrderService.java:117-133`
 - **Qué es:** el listado de pedidos del panel y de la API.
 - **Problema:** no hay paginado, y cada pedido dispara consultas extra para sus líneas y su pago.
 - **Arreglo:** paginar.
 - **Si se deja:** el panel se pone lento a medida que crecen los pedidos.
+- **Resuelto (2026-12-22):** 20 pedidos por página en el panel y en la API, que ahora responde `{ orders, page, totalPages, totalOrders }`. Las relaciones se cargan por grupos: listar 20 pedidos pasó de 102 consultas a 7 (medido en H2). Siguen sin paginar los pedidos de un cliente, los productos y los cupones.
 
 ### [ ] 11. Hay código que no se usa
 
