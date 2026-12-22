@@ -10,6 +10,7 @@ import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import com.pasteleriaPri.Pasteleria.service.ICartService;
 import com.pasteleriaPri.Pasteleria.service.ICheckoutService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -19,10 +20,13 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.util.WebUtils;
 
 @Controller
 @RequestMapping("/pasteleria/checkout")
 public class CheckoutWebController {
+
+    private static final String LAST_ORDER = "lastOrder";
 
     @Autowired
     private ICheckoutService checkoutService;
@@ -66,13 +70,25 @@ public class CheckoutWebController {
 
     @PostMapping
     public String place(@ModelAttribute("checkoutForm") CheckoutFormDTO checkoutForm, Model model,
-                        RedirectAttributes redirectAttributes,
+                        RedirectAttributes redirectAttributes, HttpSession session,
                         @AuthenticationPrincipal ClientDTO client) {
+        // One confirmation at a time per session: the second click of a double click waits
+        // here and then finds the cart already emptied by the first.
+        // shortcut: in-memory lock, needs a shared one if the app ever runs on several servers.
+        synchronized (WebUtils.getSessionMutex(session)) {
+            return placeOnce(checkoutForm, model, redirectAttributes, session, client);
+        }
+    }
+
+    private String placeOnce(CheckoutFormDTO checkoutForm, Model model, RedirectAttributes redirectAttributes,
+                             HttpSession session, ClientDTO client) {
         // Checked here and again in the service: this one is for the visitor who
         // left the tab open until the session expired, so they land back on the
         // cart instead of a stack trace.
         if (cartService.getItemCount() == 0) {
-            return emptyCart(redirectAttributes);
+            // The browser shows the answer to the second click, so it must be the order, not an empty cart.
+            OrderDTO lastOrder = (OrderDTO) session.getAttribute(LAST_ORDER);
+            return lastOrder == null ? emptyCart(redirectAttributes) : confirmed(lastOrder, redirectAttributes);
         }
 
         // Never charge a discount the buyer has not seen, nor drop one without saying so.
@@ -96,6 +112,11 @@ public class CheckoutWebController {
             return showWithTypedCoupon(checkoutForm, model, client);
         }
 
+        session.setAttribute(LAST_ORDER, order);
+        return confirmed(order, redirectAttributes);
+    }
+
+    private String confirmed(OrderDTO order, RedirectAttributes redirectAttributes) {
         // Post/Redirect/Get: the confirmation must not be a refreshable POST, or
         // an F5 would place the same order twice.
         redirectAttributes.addFlashAttribute("order", order);

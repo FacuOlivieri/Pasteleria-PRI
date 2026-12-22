@@ -45,7 +45,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 
 /** Coupons in the web checkout. The cart holds one product of $ 20.000,00. */
@@ -311,8 +310,7 @@ class CheckoutCouponIntTest {
         mockMvc.perform(send(CHECKOUT, " verano20 ", "VERANO20").with(auth))
                 .andExpect(redirectedUrl(CHECKOUT + "/confirmation"));
         mockMvc.perform(send(CHECKOUT, "VERANO20", "VERANO20").with(auth))
-                .andExpect(redirectedUrl("/pasteleria/cart"))
-                .andExpect(flash().attribute("cartMessage", "Tu carrito está vacío, no hay nada que confirmar."));
+                .andExpect(redirectedUrl(CHECKOUT + "/confirmation"));
 
         assertThat(orderService.count()).isEqualTo(orders + 1);
         assertThat(reload(coupon).getUsedCount()).isEqualTo(1);
