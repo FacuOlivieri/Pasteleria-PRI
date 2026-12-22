@@ -44,13 +44,14 @@ Los hallazgos salen de leer el código. No se ejecutó nada para reproducirlos.
 - **Si se deja:** llegan pedidos basura y Gmail puede bloquear la cuenta.
 - **Resuelto en parte (2026-12-22):** por hora, 10 pedidos con correo y 5 mensajes de contacto. Sobre el tope, el pedido se guarda sin correos (tampoco el aviso a la tienda) y el contacto muestra un error. Sigue pendiente: los pedidos basura se crean igual, un script puede agotar el cupo de la hora, no hay límite por destinatario ni tope diario.
 
-### [ ] 5. El login permite intentos sin límite
+### [x] 5. El login permite intentos sin límite
 
 - **Dónde:** `config/ClientAuthenticationProvider.java`
 - **Qué es:** la comprobación de email y contraseña.
 - **Problema:** un script puede probar contraseñas sin parar, también contra la admin.
 - **Arreglo:** frenar tras varios fallos seguidos por email.
 - **Si se deja:** una contraseña adivinable termina cayendo.
+- **Resuelto (2026-12-22):** 20 intentos por email cada 15 minutos (`helpers/LoginAttemptLimiter`); entrar bien borra la cuenta. Se cuenta en memoria y por email: quien conozca un email puede dejarlo bloqueado, y no frena a quien prueba una contraseña en muchos emails.
 
 ## Convendría arreglar
 

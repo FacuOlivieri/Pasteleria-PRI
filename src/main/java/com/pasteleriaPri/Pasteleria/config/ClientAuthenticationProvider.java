@@ -2,6 +2,7 @@ package com.pasteleriaPri.Pasteleria.config;
 
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.entity.ClientRole;
+import com.pasteleriaPri.Pasteleria.helpers.LoginAttemptLimiter;
 import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import com.pasteleriaPri.Pasteleria.service.IClientService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,12 +13,15 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Component;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 /**
  * Authenticates by email and password through IClientService.login, which keeps the
  * null / over-72-bytes guards. Every failure is the same BadCredentialsException so
- * the result never reveals whether the email exists.
+ * the result never reveals whether the email exists. Too many attempts on one email fail
+ * the same way, even with the right password.
  */
 @Component
 public class ClientAuthenticationProvider implements AuthenticationProvider {
@@ -26,6 +30,8 @@ public class ClientAuthenticationProvider implements AuthenticationProvider {
 
     @Autowired
     private IClientService clientService;
+
+    private final LoginAttemptLimiter attemptLimiter = new LoginAttemptLimiter(20, Duration.ofMinutes(15));
 
     @Override
     public Authentication authenticate(Authentication authentication) {
@@ -36,8 +42,12 @@ public class ClientAuthenticationProvider implements AuthenticationProvider {
         if (Validator.isBlank(email) || Validator.isBlank(password)) {
             throw new BadCredentialsException(BAD_CREDENTIALS);
         }
+        if (!attemptLimiter.tryAcquire(email, Instant.now())) {
+            throw new BadCredentialsException(BAD_CREDENTIALS);
+        }
         ClientDTO client = clientService.login(email, password)
                 .orElseThrow(() -> new BadCredentialsException(BAD_CREDENTIALS));
+        attemptLimiter.reset(email);
 
         return UsernamePasswordAuthenticationToken.authenticated(client, null, authoritiesOf(client));
     }

@@ -137,6 +137,28 @@ public class LoginIntTest {
         assertThat(form.getPasswordDTO()).isNull();
     }
 
+    @Test
+    void afterTwentyFailuresTheCorrectPasswordIsRejectedToo() throws Exception {
+        String email = registerClient();
+        for (int i = 0; i < 20; i++) {
+            assertGenericError(email, "Wrong1234!");
+        }
+
+        assertGenericError(email, PASSWORD);
+    }
+
+    @Test
+    void successfulLoginResetsTheFailureCount() throws Exception {
+        String email = registerClient();
+        for (int round = 0; round < 2; round++) {
+            for (int i = 0; i < 19; i++) {
+                assertGenericError(email, "Wrong1234!");
+            }
+            MvcResult result = login(new MockHttpSession(), email, PASSWORD, null);
+            assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("/pasteleria");
+        }
+    }
+
     private void assertGenericError(String email, String password) throws Exception {
         MockHttpSession session = new MockHttpSession();
         MvcResult result = login(session, email, password, null);
