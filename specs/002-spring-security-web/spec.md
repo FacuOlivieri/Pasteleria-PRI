@@ -123,7 +123,7 @@ Nota para el plan: esta spec requiere una dependencia nueva de seguridad. Según
 - Dos pestañas abiertas: cerrar sesión o iniciarla en una deja inválido el token de la otra; su próxima acción que modifica datos se rechaza con el mensaje de RF-21, sin perder datos (RF-20).
 - Sesión vencida con el formulario del checkout abierto: al enviarlo se muestra el mensaje de RF-21 y la persona vuelve a armar el carrito (RF-30).
 - Sesión vencida y botón de sumar en el carrito: aviso visible de RF-29, el carrito no cambia.
-- Doble clic o reenvío del mismo formulario con el mismo token: el token se acepta igual que hoy (es por sesión, no de un solo uso). En el checkout, el segundo envío no duplica la orden porque el carrito queda vacío tras la primera confirmación. Un doble envío realmente simultáneo queda fuera de alcance.
+- Doble clic o reenvío del mismo formulario con el mismo token: el token se acepta igual que hoy (es por sesión, no de un solo uso). En el checkout, el segundo envío no duplica la orden porque el carrito queda vacío tras la primera confirmación. Un doble envío realmente simultáneo quedaba fuera de alcance; lo resolvió la auditoría del 2026-12-21 (punto 9).
 - Petición de solo lectura a la ruta de cierre de sesión (por ejemplo, pegada en el navegador): 405 y no cierra la sesión (RF-17).
 - Cierre de sesión enviado sin token, con token viejo, desde una pestaña vieja, con la sesión vencida o sin sesión: se completa y la persona queda en la página de inicio sin error (RF-17).
 - Persona autenticada que envía el inicio de sesión (con o sin token válido): se ignora y va al inicio, sin cambiar de cuenta y sin error de CSRF (RF-14).
@@ -157,7 +157,7 @@ Queda para specs futuras o no se hace:
 - Limitar el tamaño o frecuencia de peticiones.
 - Tocar el voseo de los textos existentes.
 - Exigir CSRF al cierre de sesión: queda exento por decisión del usuario. Riesgo aceptado: un sitio ajeno puede forzar el cierre de sesión (molestia, no robo de datos).
-- Doble envío realmente simultáneo del checkout.
+- Doble envío realmente simultáneo del checkout (resuelto después: auditoría del 2026-12-21, punto 9).
 - Crear un ícono del sitio (`/favicon.ico`).
 
 ## Criterios de finalización

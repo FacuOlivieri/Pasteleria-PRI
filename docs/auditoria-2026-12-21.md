@@ -78,13 +78,14 @@ Los hallazgos salen de leer el código. No se ejecutó nada para reproducirlos.
 - **Arreglo:** si las cajas no se usan, borrar la función. Si se usan, buscar los productos por id y validar el precio.
 - **Si se deja:** error 500 y precios inválidos.
 
-### [ ] 9. Un doble clic puede crear dos pedidos
+### [x] 9. Un doble clic puede crear dos pedidos
 
 - **Dónde:** `controller/web/CheckoutWebController.java:66-98`
 - **Qué es:** el botón de confirmar.
 - **Problema:** dos envíos casi simultáneos leen el carrito antes de que el primero lo vacíe.
 - **Arreglo:** un token de un solo uso en el formulario, comprobado en el servidor.
 - **Si se deja:** un pedido se prepara y se cobra dos veces.
+- **Resuelto (2026-12-22):** sin token. Las confirmaciones de una misma sesión se atienden de a una; la segunda encuentra el carrito vacío y muestra el pedido ya creado. Vale para un solo servidor y no cubre los pedidos creados por la API.
 
 ### [ ] 10. Las listas traen todo de una vez
 

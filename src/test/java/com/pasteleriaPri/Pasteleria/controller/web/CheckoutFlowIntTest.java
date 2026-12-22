@@ -10,6 +10,7 @@ import com.pasteleriaPri.Pasteleria.entity.Product;
 import com.pasteleriaPri.Pasteleria.repository.ClientRepository;
 import com.pasteleriaPri.Pasteleria.repository.ProductRepository;
 import com.pasteleriaPri.Pasteleria.service.IEmailService;
+import com.pasteleriaPri.Pasteleria.service.IOrderService;
 import jakarta.mail.Multipart;
 import jakarta.mail.Part;
 import jakarta.mail.Session;
@@ -34,11 +35,18 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static com.pasteleriaPri.Pasteleria.support.TestAuth.admin;
 import static com.pasteleriaPri.Pasteleria.support.TestAuth.asClient;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -66,6 +74,8 @@ class CheckoutFlowIntTest {
     private PasswordEncoder encoder;
     @MockitoSpyBean
     private IEmailService emailService;
+    @MockitoSpyBean
+    private IOrderService orderService;
     @MockitoBean
     private JavaMailSender mailSender;
 
@@ -178,6 +188,76 @@ class CheckoutFlowIntTest {
         assertThat(login.getResponse().getRedirectedUrl()).isEqualTo("/pasteleria/checkout");
 
         assertThat(checkoutCart(session, GUEST).getItemsDTO()).hasSize(3);
+    }
+
+    @Test
+    void twoSimultaneousConfirmationsCreateOneOrderAndBothShowIt() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        addToCart(session, saveProduct());
+        // Keeps the first order open long enough for the second click to arrive before the cart is emptied.
+        doAnswer(invocation -> {
+            Thread.sleep(500);
+            return invocation.callRealMethod();
+        }).when(orderService).createOrder(any());
+        CyclicBarrier bothReady = new CyclicBarrier(2);
+        Callable<OrderDTO> click = () -> {
+            bothReady.await(10, TimeUnit.SECONDS);
+            return confirm(session, GUEST, "marta@test.com");
+        };
+
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            Future<OrderDTO> first = pool.submit(click);
+            Future<OrderDTO> second = pool.submit(click);
+
+            assertThat(first.get(30, TimeUnit.SECONDS).getIdOrderDTO())
+                    .isEqualTo(second.get(30, TimeUnit.SECONDS).getIdOrderDTO());
+        } finally {
+            pool.shutdownNow();
+        }
+        verify(orderService, times(1)).createOrder(any());
+    }
+
+    @Test
+    void aLateSecondConfirmationShowsTheSameOrderAndANewCartCreatesAnother() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        addToCart(session, saveProduct());
+
+        OrderDTO order = confirm(session, GUEST, "marta@test.com");
+        OrderDTO repeated = confirm(session, GUEST, "marta@test.com");
+        addToCart(session, saveProduct());
+        OrderDTO next = confirm(session, GUEST, "marta@test.com");
+
+        assertThat(repeated.getIdOrderDTO()).isEqualTo(order.getIdOrderDTO());
+        assertThat(next.getIdOrderDTO()).isNotEqualTo(order.getIdOrderDTO());
+        verify(orderService, times(2)).createOrder(any());
+    }
+
+    @Test
+    void afterADoubleClickTheNextPurchaseShowsItsOwnConfirmation() throws Exception {
+        MockHttpSession session = new MockHttpSession();
+        addToCart(session, saveProduct());
+        confirm(session, GUEST, "marta@test.com");
+        confirm(session, GUEST, "marta@test.com");
+        mockMvc.perform(get("/pasteleria/checkout/confirmation").session(session)).andExpect(status().isOk());
+        addToCart(session, saveProduct());
+
+        OrderDTO next = confirm(session, GUEST, "marta@test.com");
+
+        MvcResult page = mockMvc.perform(get("/pasteleria/checkout/confirmation").session(session))
+                .andExpect(status().isOk()).andReturn();
+        OrderDTO shown = (OrderDTO) page.getModelAndView().getModel().get("order");
+        assertThat(shown.getIdOrderDTO()).isEqualTo(next.getIdOrderDTO());
+    }
+
+    @Test
+    void confirmingAnEmptyCartWithoutAPreviousOrderGoesBackToTheCart() throws Exception {
+        MvcResult result = mockMvc.perform(post("/pasteleria/checkout").with(csrf()))
+                .andExpect(status().isFound()).andReturn();
+
+        assertThat(result.getResponse().getRedirectedUrl()).isEqualTo("/pasteleria/cart");
+        assertThat(result.getFlashMap().get("cartMessage"))
+                .isEqualTo("Tu carrito está vacío, no hay nada que confirmar.");
     }
 
     @Test
