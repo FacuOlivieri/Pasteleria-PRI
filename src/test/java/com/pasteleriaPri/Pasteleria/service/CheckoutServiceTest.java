@@ -12,6 +12,7 @@ import com.pasteleriaPri.Pasteleria.exception.CouponRejectedException;
 import com.pasteleriaPri.Pasteleria.exception.InvalidOrderDataException;
 import com.pasteleriaPri.Pasteleria.helpers.CouponRules;
 import jakarta.mail.MessagingException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -59,6 +60,25 @@ public class CheckoutServiceTest {
 
     @InjectMocks
     private CheckoutService checkoutService;
+
+    @BeforeEach
+    void allowOneOrderEmailPerHour() {
+        checkoutService.setMaxOrderEmailsPerHour(1);
+    }
+
+    @Test
+    void orderOverTheEmailLimitIsSavedWithoutEmails() {
+        checkoutService.setMaxOrderEmailsPerHour(0);
+        OrderDTO savedOrder = OrderDTO.builder().idOrderDTO(1L).build();
+        when(cartServiceMock.getCart()).thenReturn(nonEmptyCart());
+        when(orderServiceMock.createOrder(any(OrderRequestDTO.class))).thenReturn(savedOrder);
+
+        OrderDTO result = checkoutService.placeOrder(form(), null);
+
+        assertEquals(savedOrder, result);
+        verify(cartServiceMock).clear();
+        verifyNoInteractions(emailServiceMock);
+    }
 
     @Test
     void placeOrderSendsBothConfirmationEmails() throws MessagingException {

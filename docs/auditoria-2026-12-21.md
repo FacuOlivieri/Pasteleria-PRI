@@ -35,13 +35,14 @@ Los hallazgos salen de leer el código. No se ejecutó nada para reproducirlos.
 - **Si se deja:** cualquiera provoca errores, y por la API se aceptan pedidos absurdos.
 - **Resuelto (2026-12-22):** máximo de 100 unidades por producto (`Validator.MAX_QUANTITY_PER_PRODUCT`). El carrito recorta a 100 sin avisar; el pedido suma las líneas del mismo producto y responde 400. No hay límite de productos distintos.
 
-### [ ] 4. Cualquiera puede usar el Gmail de la tienda para mandar correos
+### [x] 4. Cualquiera puede usar el Gmail de la tienda para mandar correos
 
 - **Dónde:** checkout de invitado y `POST /pasteleria/contact`
 - **Qué es:** la confirmación de pedido y el formulario de contacto.
 - **Problema:** no hay límite de envíos. Un script puede crear pedidos falsos con el email de otra persona.
 - **Arreglo:** un límite por hora, como el `HourlyCap` de la recuperación de contraseña.
 - **Si se deja:** llegan pedidos basura y Gmail puede bloquear la cuenta.
+- **Resuelto en parte (2026-12-22):** por hora, 10 pedidos con correo y 5 mensajes de contacto. Sobre el tope, el pedido se guarda sin correos (tampoco el aviso a la tienda) y el contacto muestra un error. Sigue pendiente: los pedidos basura se crean igual, un script puede agotar el cupo de la hora, no hay límite por destinatario ni tope diario.
 
 ### [ ] 5. El login permite intentos sin límite
 
