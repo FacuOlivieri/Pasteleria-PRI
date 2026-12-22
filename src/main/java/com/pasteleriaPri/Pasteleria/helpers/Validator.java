@@ -17,6 +17,9 @@ import java.util.regex.Pattern;
 
 public class Validator {
 
+    /** Most units of one product a cart or an order can hold. */
+    public static final int MAX_QUANTITY_PER_PRODUCT = 100;
+
     private static final Pattern UPPERCASE = Pattern.compile("[A-Z]");
     private static final Pattern LOWERCASE = Pattern.compile("[a-z]");
     private static final Pattern DIGIT = Pattern.compile("[0-9]");

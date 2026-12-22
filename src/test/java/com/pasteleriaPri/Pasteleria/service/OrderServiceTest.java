@@ -136,6 +136,62 @@ public class OrderServiceTest {
         assertInvalidLine(1L, null, BAD_QUANTITY);
     }
 
+    private static final String TOO_MANY = "No se pueden pedir más de 100 unidades de un mismo producto.";
+
+    @Test
+    void quantityOverTheMaximumIsRejected() {
+        assertInvalidLine(1L, 101, TOO_MANY);
+    }
+
+    /** Splitting one product over several lines must not get around the maximum. */
+    @Test
+    void linesOfTheSameProductAreAddedUpAgainstTheMaximum() {
+        when(productRepoMock.findById(1L))
+                .thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
+
+        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
+                () -> orderService.createOrder(guestRequest(line(1L, 60), line(1L, 41))));
+
+        assertEquals(TOO_MANY, error.getMessage());
+        verify(orderRepoMock, never()).save(any());
+    }
+
+    /** The running sum itself must not overflow into a negative number. */
+    @Test
+    void aHugeSecondLineCannotOverflowTheSum() {
+        when(productRepoMock.findById(1L))
+                .thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
+
+        InvalidOrderDataException error = assertThrows(InvalidOrderDataException.class,
+                () -> orderService.createOrder(guestRequest(line(1L, 1), line(1L, Integer.MAX_VALUE))));
+
+        assertEquals(TOO_MANY, error.getMessage());
+    }
+
+    @Test
+    void theMaximumAppliesToEachProductSeparately() {
+        when(productRepoMock.findById(1L))
+                .thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
+        when(productRepoMock.findById(2L))
+                .thenReturn(Optional.of(product(2L, "Alfajor", new BigDecimal("900.00"))));
+        when(orderRepoMock.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
+
+        orderService.createOrder(guestRequest(line(1L, 60), line(1L, 40), line(2L, 100)));
+
+        verify(orderRepoMock).save(any());
+    }
+
+    @Test
+    void theMaximumItselfIsAccepted() {
+        when(productRepoMock.findById(1L))
+                .thenReturn(Optional.of(product(1L, "Torta Violeta", new BigDecimal("18500.00"))));
+        when(orderRepoMock.save(any(Order.class))).thenAnswer(call -> call.getArgument(0));
+
+        orderService.createOrder(guestRequest(line(1L, 100)));
+
+        verify(orderRepoMock).save(any());
+    }
+
     @Test
     void missingProductIdIsRejected() {
         assertInvalidLine(null, 1, NO_PRODUCT);

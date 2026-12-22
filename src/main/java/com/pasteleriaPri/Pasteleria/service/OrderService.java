@@ -24,7 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 @Service
@@ -197,12 +199,20 @@ public class OrderService implements IOrderService {
             throw new InvalidOrderDataException("El pedido necesita al menos un producto.");
         }
 
+        Map<Long, Integer> unitsByProduct = new HashMap<>();
         for (OrderLineRequestDTO line : lines) {
             if (line == null || line.getProductIdDTO() == null) {
                 throw new InvalidOrderDataException("Cada línea del pedido necesita un producto.");
             }
             if (line.getQuantityDTO() == null || line.getQuantityDTO() < 1) {
                 throw new InvalidOrderDataException("La cantidad de cada producto debe ser al menos 1.");
+            }
+            // Added up per product; each line is capped first so the sum cannot overflow.
+            int units = unitsByProduct.merge(line.getProductIdDTO(),
+                    Math.min(line.getQuantityDTO(), Validator.MAX_QUANTITY_PER_PRODUCT + 1), Integer::sum);
+            if (units > Validator.MAX_QUANTITY_PER_PRODUCT) {
+                throw new InvalidOrderDataException("No se pueden pedir más de "
+                        + Validator.MAX_QUANTITY_PER_PRODUCT + " unidades de un mismo producto.");
             }
         }
     }

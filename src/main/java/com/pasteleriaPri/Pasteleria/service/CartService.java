@@ -6,6 +6,7 @@ import com.pasteleriaPri.Pasteleria.dto.CartItemDTO;
 import com.pasteleriaPri.Pasteleria.dto.ProductDTO;
 import com.pasteleriaPri.Pasteleria.exception.NotFoundException;
 import com.pasteleriaPri.Pasteleria.helpers.Money;
+import com.pasteleriaPri.Pasteleria.helpers.Validator;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.annotation.SessionScope;
@@ -31,7 +32,9 @@ public class CartService implements ICartService {
     public void addProduct(Long productId, Integer quantity) {
         int amount = (quantity == null || quantity < 1) ? 1 : quantity;
         productService.findById(productId);
-        quantitiesByProductId.merge(productId, amount, Integer::sum);
+        // Capped before adding, so the sum cannot overflow into a negative number.
+        quantitiesByProductId.merge(productId, Math.min(amount, Validator.MAX_QUANTITY_PER_PRODUCT),
+                (current, added) -> Math.min(current + added, Validator.MAX_QUANTITY_PER_PRODUCT));
     }
 
     @Override
