@@ -26,13 +26,14 @@ Los hallazgos salen de leer el código. No se ejecutó nada para reproducirlos.
 - **Si se deja:** llegan pedidos que no se pueden entregar.
 - **Resuelto (2026-12-21):** reglas en `Validator.orderDataError` (también el teléfono); la web exige además calle, código postal y ciudad. No se validan los pedidos ya guardados.
 
-### [ ] 3. Las cantidades no tienen máximo
+### [x] 3. Las cantidades no tienen máximo
 
 - **Dónde:** `service/CartService.java:31-35`, `OrderService.validateLines`
 - **Qué es:** sumar productos al carrito.
 - **Problema:** agregar 2147483647 dos veces da una cantidad negativa. La página muestra totales negativos y la compra falla.
 - **Arreglo:** un tope (por ejemplo, 100) en el carrito y en `validateLines`.
 - **Si se deja:** cualquiera provoca errores, y por la API se aceptan pedidos absurdos.
+- **Resuelto (2026-12-22):** máximo de 100 unidades por producto (`Validator.MAX_QUANTITY_PER_PRODUCT`). El carrito recorta a 100 sin avisar; el pedido suma las líneas del mismo producto y responde 400. No hay límite de productos distintos.
 
 ### [ ] 4. Cualquiera puede usar el Gmail de la tienda para mandar correos
 

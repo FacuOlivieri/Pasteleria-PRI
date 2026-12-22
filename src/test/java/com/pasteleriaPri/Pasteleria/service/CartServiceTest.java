@@ -29,6 +29,25 @@ class CartServiceTest {
     }
 
     @Test
+    void addingAHugeQuantityTwiceStaysAtTheMaximum() {
+        givenProduct(1L, new BigDecimal("10.00"));
+        cartService.addProduct(1L, Integer.MAX_VALUE);
+        cartService.addProduct(1L, Integer.MAX_VALUE);
+
+        assertThat(cartService.getItemCount()).isEqualTo(100);
+        assertThat(cartService.getCart().getTotalDTO()).isEqualTo(new BigDecimal("1000.00"));
+    }
+
+    @Test
+    void severalAddsDoNotPassTheMaximum() {
+        givenProduct(1L, BigDecimal.ONE);
+        cartService.addProduct(1L, 60);
+        cartService.addProduct(1L, 60);
+
+        assertThat(cartService.getItemCount()).isEqualTo(100);
+    }
+
+    @Test
     void getCartAddsDecimalPricesExactly() {
         givenProduct(1L, new BigDecimal("0.10"));
         givenProduct(2L, new BigDecimal("0.20"));
