@@ -2,8 +2,6 @@ package com.pasteleriaPri.Pasteleria.helpers;
 
 import com.pasteleriaPri.Pasteleria.dto.ClientDTO;
 import com.pasteleriaPri.Pasteleria.dto.OrderRequestDTO;
-import com.pasteleriaPri.Pasteleria.entity.Cart;
-import com.pasteleriaPri.Pasteleria.entity.ProductBox;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
@@ -171,17 +169,5 @@ public class Validator {
         }
         String extension = filename.substring(dot).toLowerCase(Locale.ROOT);
         return ALLOWED_IMAGE_EXTENSIONS.contains(extension);
-    }
-
-    Boolean validatePaymentState(Boolean isPaid) {
-        return null;
-    }
-
-    Boolean validateEmptyCart(Cart cart) {
-        return null;
-    }
-
-    Boolean validateEmptyProductBox(ProductBox productBox) {
-        return null;
     }
 }
